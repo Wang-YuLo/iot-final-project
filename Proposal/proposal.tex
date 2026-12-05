@@ -21,19 +21,25 @@
 \noindent\textit{Submitted together with Option B (drone authentication). I would like the instructor to choose one.}
 
 \section{Background and Motivation}
-A company that deploys thousands of IoT devices must give each one its own
-identity and keys before use (``onboarding''). Setting up each device by hand
-does not scale, and shipping every device with the same default key is how
-botnets such as Mirai took over cameras and routers.
+FIDO Device Onboard (FDO) lets a new IoT device set itself up: it is powered on,
+finds its owner, and both sides prove who they are, with no one typing in a key.
+While reading the FDO 2.0 specification, two sentences caught my attention:
 
-FIDO Device Onboard (FDO) is the industry standard for zero-touch onboarding:
-the device is powered on and checks in with its owner by itself, with a unique
-key. However, FDO assumes that the device is on the Internet over a stable
-connection, and if the connection breaks, it restarts from the beginning (FDO
-spec \S4.2). A device that only has LoRa must relay through a gateway that may
-be unreliable or even malicious. FDO messages are several KB, while a LoRa packet
-carries at most 255 bytes, so every restart costs many seconds of airtime. When
-the gateway drops or cuts the connection often, onboarding may never finish.
+\begin{itemize}
+  \item \S1.6: devices without IP ``MAY use FDO by tunneling the FDO message layer
+        across a \emph{reliable} non-IP connection.''
+  \item \S4.2: ``Dropping a stream connection constitutes a failure of the
+        protocol, causing the client to \emph{restart}.''
+\end{itemize}
+
+Yet the devices that need zero-touch setup the most, cheap battery-powered
+sensors, often have only LoRa or Bluetooth. Their messages must be relayed by a
+gateway that someone else may own, over a link that drops packets, and the
+gateway itself may drop or delay messages on purpose. FDO's messages are several
+KB, while a LoRa packet holds at most 255 bytes, so each restart costs many
+seconds of airtime. If the connection keeps breaking, onboarding may never
+finish. This project asks what happens to FDO in this case, and how to fix it
+without trusting the gateway.
 
 \section{Proposed Idea}
 This project will be done in three phases.
@@ -46,30 +52,27 @@ This project will be done in three phases.
   \item Phase 2: Secure resumption. Once the session key exists, a device that
         reconnects proves who it is and where it stopped, and continues instead
         of restarting. The gateway has no key, so it cannot fake a resumption.
-  \item Phase 3: After onboarding, the device sends encrypted sensor readings. The
+  \item Phase 3: After onboarding, the device sends encrypted PM2.5 readings. The
         gateway's touchscreen shows what the gateway sees: only ciphertext.
 \end{itemize}
 
-\newpage
 \section{Main Components}
 \textbf{Hardware}
 \begin{itemize}
   \item Arduino Uno $\times$2 with Dragino LoRa shield $\times$2: one is the device, one is the gateway's radio
   \item Raspberry Pi 4 with 7'' touchscreen: the untrusted gateway
-  \item Temperature \& humidity sensor and 0.96'' OLED on the device
+  \item PM2.5 sensor (as in the CH5 lab) and 0.96'' OLED on the device
   \item Laptop: the owner's server
 \end{itemize}
 
 \textbf{Software / Communication}
 \begin{itemize}
-  \item LoRa point-to-point: device $\leftrightarrow$ gateway (arduino-LoRa)
+  \item LoRa point-to-point: device $\leftrightarrow$ gateway at 915.3\,MHz (RadioHead, as in the CH4 lab; its reliable-datagram mode resends lost packets)
   \item USB serial and Wi-Fi/TCP: gateway radio $\leftrightarrow$ Raspberry Pi $\leftrightarrow$ owner server (Python)
   \item Cryptography: ECDSA and ECDH P-256 on the Uno (micro-ecc), AES-GCM and HMAC-SHA256 (Arduino Cryptography Library); Python \texttt{cryptography} on the owner side
 \end{itemize}
 
 \section{Security Design and Validation}
-The gateway is treated as the attacker.
-
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -90,10 +93,8 @@ and the two versions are compared by success rate, time, and bytes sent.
 \section{Expected Outcome}
 \begin{itemize}
   \item Phase 1 (core): Onboarding over LoRa through the untrusted gateway
-  \item Phase 2 (core): A chart of success rate against outage rate, one line for each version
-  \item A side-by-side demo: The original version keeps restarting; the resumable one finishes
-  \item A short table mapping each attack to the defense that blocks it
-  \item Phase 3 (stretch): Encrypted sensor data and the gateway dashboard
+  \item Phase 2 (core): A chart of success rate against outage rate for both versions, and a demo where the original keeps restarting while the resumable one finishes
+  \item Phase 3 (stretch): Encrypted PM2.5 data and the gateway dashboard
 \end{itemize}
 
 \end{document}

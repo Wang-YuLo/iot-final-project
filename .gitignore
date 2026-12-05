@@ -1,0 +1,24 @@
+# LaTeX 編譯產物
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+*.bbl
+*.blg
+*.toc
+
+# 課程／規格資料（版權屬原作者，不上傳）
+FIDO-Device-Onboard-PS-v2.02.pdf
+checklist.png
+report_elements.png
+
+# 金鑰與本機設定
+*.pem
+*.key
+secrets*
+.env
+.vscode/
+__pycache__/

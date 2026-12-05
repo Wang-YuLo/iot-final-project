@@ -1,0 +1,366 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Red placeholders: search for \TODO before submitting.
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\yes}{\checkmark}
+\newcommand{\no}{$\times$}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{Zero-Touch Onboarding for Bluetooth-Only IoT Devices through Untrusted Gateways}
+
+\author{\IEEEauthorblockN{Hang Wu Lin}
+\IEEEauthorblockA{Student ID: b09605011\\
+\TODO{Department, University, Email}}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Organizations that deploy many small IoT devices must onboard each one: give it
+a unique identity and credentials and bind it to its owner. The FIDO Device
+Onboard (FDO) standard does this without human involvement, but it assumes that the
+device has a stable IP connection, and it restarts the whole protocol on every
+disconnection. Many low-cost, battery-powered devices have only Bluetooth Low
+Energy (BLE) and must go through a gateway that the owner may not trust. We build a
+prototype on an ESP32, a Raspberry Pi~4, and an Arduino Uno that runs a simplified FDO TO2
+protocol over BLE through an untrusted gateway. We then add \emph{resumable onboarding}, which continues
+from the last message after a drop instead of restarting. At a message-drop rate of
+\TODO{X}\%, resumption raises the onboarding success rate from \TODO{Y}\% to \TODO{Z}\%,
+and a malicious gateway can still neither read, alter, nor hijack the session.
+\end{abstract}
+
+\begin{IEEEkeywords}
+device onboarding, FIDO Device Onboard, Bluetooth Low Energy, session resumption, IoT security
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+This report follows the NABCDR structure. Section~\ref{sec:need} states the need, Section~\ref{sec:approach} the
+IoT-based approach, Section~\ref{sec:benefit} the benefits, and Section~\ref{sec:comp} the
+competition. Section~\ref{sec:deliver} shows that the solution can be built, and Section~\ref{sec:resource} lists
+the resources. Section~\ref{sec:results} presents qualitative and quantitative results
+(before vs.\ after), and Section~\ref{sec:conclusion} concludes with a valuation and
+an outlook.
+
+Our contributions are:
+\begin{itemize}
+  \item A working prototype of FDO TO2 over BLE through an untrusted Raspberry Pi
+        gateway, built on Arduino-framework firmware.
+  \item To our knowledge, the first measurements of how message drops affect FDO
+        onboarding success over BLE.
+  \item A resumable TO2 design, a security argument for it, and a comparison with
+        the original protocol.
+\end{itemize}
+
+% =====================================================================
+\section{Need (N): Whose Problem, and What Problem?}
+\label{sec:need}
+\textbf{Who.} Organizations that deploy hundreds to thousands of small IoT devices, such as
+warehouse sensors, smart-building door locks, and asset tags. The device makers and
+installers who serve them have the same need.
+
+\textbf{Problem 1: manual onboarding does not scale.} If a technician pairs each device with a
+phone app or a QR code, the cost grows linearly with the number of devices, and mistakes are common.
+
+\textbf{Problem 2: the zero-touch standard assumes a good network.} FDO~\cite{fdo2}
+lets a device find and authenticate its owner automatically. However, it assumes that the
+device can reach the Internet, and if the connection breaks, the protocol restarts from the
+beginning (\S4.2 of~\cite{fdo2}).
+
+\textbf{Problem 3: BLE-only devices and untrusted gateways.} Battery-powered devices
+often have only BLE, so a gateway must relay their onboarding messages. FDO messages are
+several kilobytes, while a BLE packet carries 20--512 bytes. BLE links drop often, and a
+gateway owned by a third party may drop or delay messages on purpose. FDO's cryptography stops
+eavesdropping and tampering, but it cannot stop such drops. The result is onboarding
+that keeps failing. \TODO{Insert the week-1 measurement that shows this (MTU, number of
+fragments, failure rate).}
+
+% =====================================================================
+\section{Approach (A): Our IoT Solution}
+\label{sec:approach}
+
+\subsection{System Architecture}
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox{0.92\columnwidth}{\centering\small
+  Arduino Uno (app MCU) $\xleftrightarrow{\text{UART}}$ ESP32 (BLE + crypto)\\[2pt]
+  $\big\updownarrow$ BLE GATT\\[2pt]
+  Raspberry Pi 4 (\emph{untrusted} gateway)\\[2pt]
+  $\big\updownarrow$ Wi-Fi / TCP\\[2pt]
+  Owner server (laptop, Python)}}
+  % \includegraphics[width=\columnwidth]{figures/architecture.pdf}
+  \caption{System architecture. \TODO{Replace with a drawn diagram.}}
+  \label{fig:arch}
+\end{figure}
+
+Fig.~\ref{fig:arch} shows the system architecture. The roles are as follows:
+\begin{itemize}
+  \item \textbf{ESP32 (device):} runs the device side of TO2 in the Arduino framework, with
+        NimBLE-Arduino~\cite{nimble} for BLE and mbedTLS (bundled in the ESP32 Arduino
+        core~\cite{arduinoesp32}) for ECDH, ECDSA, and AES-GCM.
+  \item \textbf{Arduino Uno (application MCU):} the product's application processor. It shows
+        the onboarding state on LEDs (red, yellow, green) and starts its application,
+        such as sending sensor readings, only after the ESP32 reports a successful onboarding. The Uno alone
+        cannot run FDO: it has 2\,KB of SRAM and no radio. This is why many real products pair
+        such a microcontroller with a connectivity module.
+  \item \textbf{Raspberry Pi 4 (gateway):} a BLE central (bleak~\cite{bleak}) that relays
+        fragments to the owner over Wi-Fi. It is treated as \emph{untrusted}. For the
+        experiments, it injects drops, delays, tampering, and replays.
+  \item \textbf{Owner server (laptop):} runs the owner side of TO2 in Python (\texttt{cryptography}).
+\end{itemize}
+
+\subsection{Background: FDO TO2}
+FDO has four phases: DI (at the factory), TO0 (the owner registers with the rendezvous server), TO1 (the device
+looks up its owner), and TO2 (the device and the owner authenticate each other and exchange credentials)~\cite{fdo2}. We implement only TO2, which is a
+lock-step exchange of 12 message types. Each message carries a hash of the previous one,
+so tampering with any message is detected. \TODO{Brief message-flow figure.}
+
+\subsection{Fragmentation over BLE}
+Each TO2 message is split into fragments that fit the negotiated ATT MTU. Each fragment carries
+a message number, a fragment index, and a total count, and the receiver reassembles them.
+Fragmentation alone is not novel (compare CoAP block-wise transfer~\cite{rfc7959} and Matter's
+BLE transport), so we do not claim it as a contribution.
+
+\subsection{Threat Model}
+The gateway can eavesdrop on, modify, drop, delay, reorder, and replay any message. It cannot
+forge signatures or learn session keys. Physical attacks on the device are out of scope.
+
+\subsection{Resumable TO2 (Key Contribution)}
+\label{sec:resume}
+Once both halves of the key exchange have been exchanged (after message~4 of our
+simplified flow), the device and the owner share a session key $K$. From it they derive a
+separate resumption key $K_r = \mathrm{HKDF}(K, \text{``resume''})$, so that $K$ itself is never reused for this purpose. When the device
+reconnects:
+\begin{enumerate}
+  \item the device sends \textsc{ResumeHello}(GUID);
+  \item the owner replies with a fresh nonce $n$;
+  \item the device sends $\tau = \mathrm{HMAC}_{K_r}(\text{GUID}\,\|\,i\,\|\,n)$, where $i$ is the
+        number of the last message it received;
+  \item the owner checks $\tau$ and continues from message $i+1$.
+\end{enumerate}
+A drop before the key exchange falls back to a normal restart. This part of the protocol is short.
+\TODO{Finalize the design and state the timeout values.}
+
+\textbf{Why it is safe.} The gateway does not know $K_r$, so it cannot forge $\tau$.
+An old $\tau$ is bound to an old nonce, so replaying it fails. The owner accepts only
+$i$ at or beyond its own position, so the protocol cannot be rolled back. All later messages are still protected
+by AES-GCM and the hash chain.
+
+% =====================================================================
+\section{Benefits (B): Who Benefits, and How?}
+\label{sec:benefit}
+\begin{table}[t]
+  \centering
+  \caption{Benefits by group}
+  \label{tab:benefit}
+  \small
+  \begin{tabularx}{\columnwidth}{@{}lY@{}}
+    \toprule
+    \textbf{Group} & \textbf{Benefit} \\
+    \midrule
+    Deploying company & Devices are onboarded automatically when powered on. No technician time is spent per unit, and fewer revisits are needed. \\
+    Installer & Installation is faster and works where the radio connection is poor. \\
+    Device maker & No customer-specific credentials on the production line. One firmware build fits any customer. \\
+    Battery device & Less data is sent again after a drop, so the radio is on for less time. \\
+    Security & Each device has its own identity. A gateway cannot read, change, or take over the onboarding. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+Table~\ref{tab:benefit} summarizes who benefits. \TODO{Add one or two sentences per group
+that link each benefit to a measured result in Section~\ref{sec:results}.}
+
+% =====================================================================
+\section{Competition (C): Our Advantage}
+\label{sec:comp}
+\begin{table}[t]
+  \centering
+  \caption{Comparison with competing solutions}
+  \label{tab:comp}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\columnwidth}{@{}Ycccc@{}}
+    \toprule
+    \textbf{Solution} & \textbf{Zero-} & \textbf{BLE-} & \textbf{Untrusted} & \textbf{Survives} \\
+                      & \textbf{touch} & \textbf{only} & \textbf{gateway}   & \textbf{drops} \\
+    \midrule
+    Manual app / QR            & \no  & \yes & --   & \no \\
+    Matter BLE~\cite{matter}   & \no  & \no  & \yes & \no \\
+    AWS / Azure~\cite{awsfleet,azuredps} & \yes & \no & -- & -- \\
+    FDO 2.0~\cite{fdo2}        & \yes & tunnel & \yes & \no \\
+    \textbf{Ours}              & \yes & \yes & \yes & \yes \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Table~\ref{tab:comp} compares our solution with its competitors.
+\begin{itemize}
+  \item \textbf{Manual pairing} requires a person for every device.
+  \item \textbf{Matter}~\cite{matter} uses BLE only for commissioning. It needs a
+        person with a phone to scan a setup code, and the device then needs an IP network
+        (Wi-Fi or Thread).
+  \item \textbf{Cloud fleet provisioning} (AWS IoT~\cite{awsfleet}, Azure
+        DPS~\cite{azuredps}) is zero-touch, but the device must reach the cloud over IP, and the
+        customer is tied to one vendor.
+  \item \textbf{FDO 2.0}~\cite{fdo2} allows non-IP devices to tunnel through a gateway (\S1.6),
+        but it restarts on every disconnection (\S4.2).
+  \item \textbf{ASOP}~\cite{asop} discusses BLE devices behind IP gateways, but it assumes a key that the device and the gateway already share, and it is not implemented.
+\end{itemize}
+Ours is the only solution in Table~\ref{tab:comp} with all four properties. \TODO{Double-check
+each cell against the sources before submitting.}
+
+% =====================================================================
+\section{Deliverability (D): Seeing Is Believing}
+\label{sec:deliver}
+
+\subsection{Prototype and Demo}
+\TODO{Photo of the hardware setup.} In the live demo, the Raspberry Pi gateway breaks the
+connection in the middle of onboarding. The original version restarts, and its Uno LED stays yellow.
+The resumable version continues, and its LED turns green. Video: \TODO{link}. Code:
+\url{https://github.com/Wang-YuLo/iot-final-project}.
+
+\subsection{Experimental Setup}
+\begin{itemize}
+  \item Drop rates injected at the gateway: 0, 10, 20, and 30\% per message.
+  \item 10 runs per drop rate per version. \TODO{Distance, BLE MTU, timeout values.}
+  \item Metrics: success rate (onboarding finished within \TODO{T} s), onboarding time,
+        bytes sent over BLE, and number of restarts.
+  \item Timing: \texttt{millis()}/\texttt{esp\_timer} on the ESP32 and a monotonic clock in Python.
+\end{itemize}
+
+\subsection{Simplifications}
+We implement TO2 only (no DI, TO0, or TO1) and a single cipher suite (P-256, AES-GCM). We use raw public keys instead of X.509 certificate
+chains and an ownership voucher with only 1--2 entries. Message sizes approximate the
+real CBOR/COSE encodings.
+
+% =====================================================================
+\section{Resources (R)}
+\label{sec:resource}
+\begin{table}[t]
+  \centering
+  \caption{Resources used}
+  \label{tab:res}
+  \small
+  \begin{tabularx}{\columnwidth}{@{}lY@{}}
+    \toprule
+    \textbf{Type} & \textbf{Item} \\
+    \midrule
+    Hardware & ESP32-S, Raspberry Pi 4, Arduino Uno, laptop (all already owned); LEDs, resistors, level divider (about NT\$100) \\
+    Software & Arduino IDE + ESP32 core, NimBLE-Arduino, Python (bleak, cryptography), GitHub (all free) \\
+    Knowledge & FDO 2.0 spec, BLE GATT/MTU, applied cryptography \\
+    Time & \TODO{actual person-hours} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+Table~\ref{tab:res} lists the resources used.
+
+% =====================================================================
+\section{Results: Before vs.\ After}
+\label{sec:results}
+
+\subsection{Qualitative}
+\begin{table}[t]
+  \centering
+  \caption{Before vs.\ after (qualitative)}
+  \label{tab:qual}
+  \small
+  \begin{tabularx}{\columnwidth}{@{}lYY@{}}
+    \toprule
+     & \textbf{Before} & \textbf{After} \\
+    \midrule
+    Who acts & A technician pairs each device & Nobody; the device onboards when powered on \\
+    Link drop & The whole TO2 restarts & Continues from the last message \\
+    Bad gateway & Can stall onboarding indefinitely & Can only slow it down \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+Table~\ref{tab:qual} compares the situation before and after our solution.
+
+\subsection{Quantitative}
+\begin{figure}[t]
+  \centering
+  % \includegraphics[width=\columnwidth]{figures/success_vs_drop.pdf}
+  \fbox{\parbox[c][3cm][c]{0.9\columnwidth}{\centering\TODO{Main figure}}}
+  \caption{Onboarding success rate vs.\ message-drop rate for the original and resumable TO2.}
+  \label{fig:success}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Average onboarding time and bytes sent (10 runs each)}
+  \label{tab:quant}
+  \small
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    Drop & \multicolumn{2}{c}{Original} & \multicolumn{2}{c}{Resumable} \\
+    rate & time (s) & bytes & time (s) & bytes \\
+    \midrule
+    0\%  & & & & \\
+    10\% & & & & \\
+    20\% & & & & \\
+    30\% & & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+Fig.~\ref{fig:success} and Table~\ref{tab:quant} show the measured results. \TODO{Describe the trend in one paragraph.}
+
+\subsection{Malicious-Gateway Tests}
+\begin{table}[t]
+  \centering
+  \caption{Malicious-gateway tests}
+  \label{tab:attacks}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Attack & Expected & Observed \\
+    \midrule
+    Eavesdrop & Unreadable & \\
+    Tamper with a fragment & Rejected & \\
+    Replay an old message & Rejected & \\
+    Replay an old resume token & Rejected & \\
+    Forge a resume token & Rejected & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+Table~\ref{tab:attacks} lists the attacks tested and their outcomes.
+
+% =====================================================================
+\section{Conclusion and Outlook}
+\label{sec:conclusion}
+
+\subsection{Conclusion}
+\TODO{One sentence on how much resumption improves success, then the main lesson.}
+
+\subsection{Valuation (V)}
+For a site with $N$ devices, the savings are
+\begin{equation}
+  S = N\,t_\text{m}\,w \;+\; N\,(f_\text{orig} - f_\text{ours})\,c_\text{r},
+\end{equation}
+where $t_\text{m}$ is the manual onboarding time per device, $w$ the technician's hourly wage, $f$ the
+fraction of devices whose onboarding fails at a realistic drop rate (taken from Fig.~\ref{fig:success}), and
+$c_\text{r}$ the cost of one revisit. As an illustration with \emph{assumed} values, $N=2000$,
+$t_\text{m}=5$\,min, and $w=\text{NT\$}600$/h give a first term of NT\$100{,}000 per site.
+\TODO{Replace the assumed values with sourced figures, and add the second term once $f$ has been measured.}
+
+\subsection{Limitations and Future Work}
+The limitations are the simplifications listed above: TO2 only, a single cipher suite, and a laptop as the owner. Future work could
+run the gateway on a second ESP32, measure energy per onboarding, and prepare for
+post-quantum signatures, which FDO 2.0 expects to make messages much larger (\S3.1).
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

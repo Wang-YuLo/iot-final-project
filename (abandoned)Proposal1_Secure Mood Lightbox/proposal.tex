@@ -1,0 +1,86 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\setlist[itemize]{itemsep=3pt,parsep=0pt,topsep=3pt}
+
+\title{\textbf{Secure Mood Lightbox}\\[0.4em]\large IoT Final Project Proposal}
+\author{Lin, Hang Wu (b09605011)}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Background and Motivation}
+My partner and I live together. One issue that troubles us is that he has no idea when and how he can interrupt me when I am in my room and he is in the living room. This is where the idea of a mood lightbox came from: if I can show my emotion and needs on the lightbox, he can check it without asking me.
+
+However, this raises some important concerns. What if someone hacked the device and changed the message? What if someone else could read our messages? Either case could lead to a serious argument or a false signal. So in this project I am building a secure device that displays these messages.
+
+\section{Proposed Idea}
+This project will be done in three phases. In each phase, security is treated as the main concern. By the end, a device that is secure by design will be delivered.
+
+\begin{itemize}
+  \item Phase 1: The lightbox is remotely controlled by a physical button over the Internet. In this case, there is no need for an app or web page to change the displayed state~--- just a single press.
+  \item Phase 2: Using Bluetooth Low Energy (BLE), a personal message is entered on my phone and sent to the button device, which then passes it on to the lightbox. Free-text messages are thus added on top of the preset states.
+  \item Phase 3: When a state change is received by the lightbox, a notification is sent to another phone for remote alerting. My partner is thus informed even when he is not home.
+\end{itemize}
+
+\newpage
+\section{Main Components}
+\textbf{Hardware}
+\begin{itemize}
+  \item ESP32 $\times$2 (built-in Wi-Fi and BLE), one for the button device, one for the lightbox
+  \item 3--4 push buttons, one per preset state
+  \item LED matrix display, for icons and scrolling text
+  \item Enclosure (3D-printed or laser-cut)
+\end{itemize}
+
+\textbf{Software / Communication}
+\begin{itemize}
+  \item Wi-Fi with MQTT: button device $\leftrightarrow$ lightbox (Phase 1), lightbox $\rightarrow$ notification (Phase 3); via a lightweight broker (Mosquitto), monitored with MyMQTT
+  \item BLE: phone $\leftrightarrow$ button device, for custom text (Phase 2)
+  \item LINE Messaging API: lightbox $\rightarrow$ partner's phone, for remote notification \mbox{(Phase 3)}
+\end{itemize}
+
+\section{Security Design and Validation}
+In each phase, the communication is protected as follows:
+
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Phase} & \textbf{Channel} & \textbf{Threat} & \textbf{Design} \\
+\midrule
+1 & button $\leftrightarrow$ lightbox (Wi-Fi / MQTT)
+  & a state is forged or replayed
+  & per-device key (not hard-coded), command authentication (HMAC), replay protection \\
+\addlinespace
+2 & phone $\leftrightarrow$ button device (BLE)
+  & the text is changed by an unauthorized connection
+  & BLE pairing / authentication, bonding \\
+\addlinespace
+3 & lightbox $\leftrightarrow$ phone (notification)
+  & a notification is intercepted or forged
+  & encrypted connection, identity check \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+To validate Phase 1, a second button device with a shared, hard-coded key will be built. Reading the firmware from one device reveals the key, which then controls every device of the same model --- the same root cause behind the Philips Hue and Gogoro cases. The secure version, with a unique per-device key, does not have this flaw.
+
+\section{Expected Outcome}
+\begin{itemize}
+  \item Phase 1 (core): A working button-and-lightbox pair with the security design above
+  \item A side-by-side demo: The insecure (hard-coded-key) device is taken over, the secure one is not
+  \item A short table mapping each defense to the attack it blocks
+  \item Phase 2 (stretch): Custom text over BLE
+  \item Phase 3 (stretch): Remote notification to my partner's phone
+\end{itemize}
+
+\end{document}

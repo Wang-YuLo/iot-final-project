@@ -17,7 +17,7 @@
 \newcommand{\yes}{\checkmark}
 \newcommand{\no}{$\times$}
 
-\title{\textbf{Zero-Touch Onboarding for LoRa-Only IoT Devices\\through Untrusted Gateways}\\[0.4em]\large IoT Final Project Proposal}
+\title{\textbf{Zero-Touch Onboarding for LoRa-Only IoT Devices\\through Untrusted Gateways}\\[0.4em]\large IoT Final Project Proposal --- Option A}
 \author{Lin, Hang Wu (b09605011)}
 \date{\today}
 
@@ -25,12 +25,14 @@
 
 \maketitle
 
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep}{\small This is \textbf{Option A}. It is submitted together with \textbf{Option B} (capture-resilient authentication for drones). I would like the instructor to choose one.}}
+
 \section*{One-Sentence Summary}
 A battery-powered IoT device that has only a LoRa radio should be able to
 securely ``check in'' with its owner, without anyone touching it, even when the
 gateway that relays its messages is unreliable or malicious. This project
 builds that on Arduino Uno boards with LoRa shields and a Raspberry Pi, and adds
-\emph{resumption}, so that a dropped packet does not force the whole process to
+\emph{resumption}, so that a broken connection does not force the whole process to
 start again.
 
 \section{N --- Need: Whose Problem, and What Problem?}
@@ -52,8 +54,11 @@ sensors. Their device makers and installers have the same need.
         They must go through a gateway that the owner may not trust. A LoRa
         packet carries at most 255 bytes, while FDO messages are several KB, so
         one message becomes many packets. LoRa links lose packets often, and a
-        gateway can silently drop or delay them. In this case, onboarding may
-        fail again and again.
+        gateway can silently drop, delay, or cut the connection.
+  \item FDO is acceptable on wired or Wi-Fi networks because disconnections there
+        are rare and a restart takes about a second. Here both assumptions fail:
+        disconnections are frequent, and each restart costs many seconds of
+        airtime and battery. Onboarding may fail again and again.
 \end{itemize}
 
 \section{A --- Approach: What Is Our Solution? (IoT-Based)}
@@ -78,7 +83,9 @@ Owner server (laptop)
         Arduino Cryptography Library~[7]. The device key and GUID are stored in EEPROM.
   \item \textbf{Fragmentation over LoRa}, because FDO messages are several KB. Large
         messages are hashed as they arrive, so the Uno never stores a whole
-        message in its 2\,KB of RAM.
+        message in its 2\,KB of RAM. Lost packets are retransmitted one by one
+        (in both versions); this handles occasional loss but not a broken or
+        stalled connection, which is what resumption addresses.
   \item \textbf{Resumable onboarding (the key contribution).} After the session key exists, a
         reconnecting device sends a \emph{resumption token}: an HMAC, under a key derived from the session key, over the device GUID, the last
         received message number, and a fresh nonce from the owner. The owner then continues
@@ -113,6 +120,8 @@ Security / society & Each device has its own identity. A compromised gateway can
 \midrule
 Manual app / QR pairing          & \no  & \yes & --   & \no \\
 Matter commissioning~[2]         & \no  & \no$^a$ & \yes & \no \\
+ASOP (research proposal)~[9]     & \no$^e$ & \no & -- & \no \\
+BRSKI (IETF RFC 8995)~[10]       & \yes & \no$^f$ & \yes & \no \\
 LoRaWAN OTAA join~[3]            & \no$^b$ & \yes & \yes & \yes \\
 Cloud fleet provisioning~[4,5]   & \yes & \no$^c$ & -- & -- \\
 FDO 2.0 as specified~[1]         & \yes & tunnel & \yes & \no$^d$ \\
@@ -122,7 +131,9 @@ FDO 2.0 as specified~[1]         & \yes & tunnel & \yes & \no$^d$ \\
 {\small $^a$needs Wi-Fi/Thread (IP) and a person with a phone; $^b$each device's
 AppKey must be registered with the owner's server in advance, and a change of
 owner needs a manual key handover; $^c$needs an IP connection to AWS/Azure;
-$^d$restarts on any disconnection (\S4.2).}
+$^d$restarts on any disconnection (\S4.2); $^e$a person must operate a
+smartphone, and the paper excludes industrial use; it has no implementation;
+$^f$the device needs IP and an online connection to the manufacturer's server.}
 
 \medskip
 \textbf{Our advantage:} this solution is the only one in the table that is zero-touch, works for non-IP (LoRa-only) devices, and keeps
@@ -137,14 +148,15 @@ onboarding and its measurement.
         (arduino-LoRa~[8]), P-256 ECDH/ECDSA on 8-bit AVR (micro-ecc~[6]),
         SHA-256/HMAC/AES-GCM on the Uno~[7], and a Python gateway on the Raspberry Pi.
         The novelty is in how they are combined and in the resumption design, not in new hardware.
-  \item \textbf{Feasibility check first:} by 12/7 we measure the time of each
+  \item \textbf{Feasibility check first:} by 12/10 we measure the time of each
         P-256 operation on the Uno and the flash/RAM usage with all libraries
         linked. A fallback is ready if it does not fit (Section~\ref{sec:steps}).
   \item \textbf{Live demo:} the Raspberry Pi gateway drops packets during
         onboarding. The original version restarts from the beginning and stays ``in progress'' on the OLED. The resumable version
         continues, shows ``onboarded'', and starts sending encrypted sensor data. A recorded video serves as backup.
-  \item \textbf{Measured evidence:} onboarding success rate and time at packet-drop rates
-        of 0\%, 10\%, 20\%, and 30\%, with 10 runs per setting, for both versions.
+  \item \textbf{Measured evidence:} onboarding success rate, time, and bytes sent
+        at different gateway outage rates (how often the gateway cuts the
+        connection), with 10 runs per setting, for both versions.
   \item \textbf{Attack tests} by a malicious gateway: eavesdropping, tampering, replaying old messages, and forging a resumption.
   \item \textbf{Fallback layers:} (1) baseline over LoRa plus measurements; (2) adds
         resumption and a comparison; (3) adds attack tests, the gateway dashboard, and a second device.
@@ -155,9 +167,9 @@ onboarding and its measurement.
 \toprule
 \textbf{Dates} & \textbf{Step and checkpoint} \\
 \midrule
-12/5--12/7   & LoRa link between two Unos; crypto benchmark on the Uno (time, flash, RAM); Raspberry Pi reads the gateway Uno over USB. \emph{Checkpoint:} all libraries fit, or switch to the fallback (precomputed device key pair, or a second Uno as a crypto co-processor). \\
-12/8--12/14  & Fragmentation and the gateway program with adjustable drop rate; owner server in Python; device-side TO2 on the Uno. \emph{Checkpoint:} one full onboarding over LoRa at 0\% drop. \\
-12/15--12/20 & Baseline measurements; implement resumption; same measurements again; attack tests; encrypted sensor data after onboarding. \emph{Checkpoint:} comparison chart and attack table. \\
+12/8--12/10  & LoRa link between two Unos; crypto benchmark on the Uno (time, flash, RAM); Raspberry Pi reads the gateway Uno over USB. \emph{Checkpoint:} all libraries fit, or switch to the fallback (precomputed device key pair, or a second Uno as a crypto co-processor). \\
+12/11--12/15 & Fragmentation and the gateway program with adjustable drop and outage rates; owner server in Python; device-side TO2 on the Uno. \emph{Checkpoint:} one full onboarding over LoRa with no outages. \\
+12/16--12/20 & Baseline measurements; implement resumption; same measurements again; attack tests; encrypted sensor data after onboarding. \emph{Checkpoint:} comparison chart and attack table. \\
 12/21--12/24 & Gateway dashboard, demo video, report, and slides. \\
 \bottomrule
 \end{tabularx}
@@ -171,7 +183,7 @@ Hardware (owned) & Arduino Uno $\times$3 (device, gateway radio, spare), Dragino
 Hardware (to buy) & None required; jumper wires and a breadboard are available to borrow \\
 Software (free) & Arduino IDE / arduino-cli, arduino-LoRa, micro-ecc, Arduino Cryptography Library, U8g2, Python 3 (pyserial, cryptography), GitHub \\
 Knowledge & FDO 2.0 spec (\S1.6, \S4.2, \S5.5), LoRa basics (spreading factor, airtime), ECDH/ECDSA/AES-GCM \\
-Time & About 60 person-hours from 12/5 to 12/24 \\
+Time & About 55 person-hours from 12/8 to 12/24 \\
 \bottomrule
 \end{tabularx}
 
@@ -203,6 +215,8 @@ Time & About 60 person-hours from 12/5 to 12/24 \\
   \item K. MacKay, micro-ecc. \url{https://github.com/kmackay/micro-ecc}
   \item R. Weatherley, Arduino Cryptography Library. \url{https://rweather.github.io/arduinolibs/crypto.html}
   \item S. Mistry, arduino-LoRa. \url{https://github.com/sandeepmistry/arduino-LoRa}
+  \item K. Reaz and G. Wunder, ``ASOP: A Sovereign and Secure Device Onboarding Protocol,'' arXiv:2403.13020, 2024. \url{https://arxiv.org/abs/2403.13020}
+  \item M. Pritikin et al., ``Bootstrapping Remote Secure Key Infrastructure (BRSKI),'' RFC 8995, 2021. \url{https://www.rfc-editor.org/rfc/rfc8995}
 \end{enumerate}
 
 \end{document}

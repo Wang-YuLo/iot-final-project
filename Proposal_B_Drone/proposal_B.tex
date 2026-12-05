@@ -12,91 +12,49 @@
 
 \title{\textbf{Capture-Resilient Authentication\\for Drones over Untrusted Radio}\\[0.4em]\large IoT Final Project Proposal --- Option B}
 \author{Lin, Hang Wu (b09605011)}
-\date{\today}
+\date{2026/12/5}
 
 \begin{document}
 
 \maketitle
 
-\noindent\textit{Submitted together with Option A (FDO onboarding). I would like the instructor to choose one.}
-
-\section{Background and Motivation}
-Drones flying over hostile territory must prove to their ground station, and the
-ground station to them, who they are. The enemy can listen to and inject radio
-messages, no trusted third party (such as a certificate authority) can be
-reached, and a drone that is shot down can be opened. On a low-cost
-microcontroller, a hard-coded key can be read out in minutes with a USB
-programmer. The attacker can then build a clone that is accepted as a friendly
-drone forever, and decrypt all traffic recorded earlier.
-
-If the attacker holds the device and all of its secrets, no protocol can tell it
-apart from the real one. So this project does not try to stop that. Instead it
-makes a stolen key stop working quickly, makes a clone detectable, and keeps past
-traffic secret.
+\section{Problem Statement}
+A drone and its ground station must authenticate each other over a radio link the
+enemy can read and inject into, with no trusted third party, even though a
+captured drone's key can be read out. A perfect clone cannot be told apart from
+the original.
 
 \section{Proposed Idea}
-This project will be done in three phases.
-
+The base loads a separate key into each drone. Drone and ground station
+authenticate each other over LoRa with encrypted, authenticated messages, and
+a stolen key is limited in what it is worth:
 \begin{itemize}
-  \item Phase 1: The drone and the ground station authenticate each other over
-        LoRa. Before the mission, the base gives each drone its own key over a
-        cable, so no third party is needed. A hard-coded-key version is also
-        built for comparison.
-  \item Phase 2: The key changes at every step and the old one is erased (key
-        ratchet). Each drone must send a heartbeat every $\tau$ seconds; if it
-        misses one, the ground station revokes it. Reading out the key takes
-        time, so the stolen key is already revoked.
-  \item Phase 3: Clone detection. If the original and a clone both keep
-        talking, the ground station sees two valid messages for the same step
-        and raises an alarm. The Raspberry Pi touchscreen shows the fleet's status.
+  \item The key changes at every step and the old one is erased, so past traffic stays secret.
+  \item A drone that misses its heartbeat (every $\tau$ seconds) is revoked.
+  \item Two messages for the same step reveal a clone flying next to the original.
 \end{itemize}
 
-\newpage
 \section{Main Components}
 \textbf{Hardware}
 \begin{itemize}
   \item Arduino Uno $\times$3: the drone, the ground station's radio, and the clone
-  \item Dragino LoRa shield $\times$2--3 (the third is borrowed, so that the original and the clone can transmit at the same time)
-  \item Raspberry Pi 4 with 7'' touchscreen: the ground station and its dashboard
-  \item OLED on the drone, to show its state
+  \item Dragino LoRa shield $\times$3 (two required)
+  \item Raspberry Pi 4 with 7'' touchscreen: the ground station
+  \item OLED on the drone
 \end{itemize}
 
 \textbf{Software / Communication}
 \begin{itemize}
-  \item LoRa point-to-point: drone $\leftrightarrow$ ground station (arduino-LoRa)
-  \item USB serial: ground station radio $\leftrightarrow$ Raspberry Pi (Python)
-  \item Cryptography: HMAC-SHA256 and AES-128 only (Arduino Cryptography Library), which run on the Uno in milliseconds
-  \item avrdude: reads the drone's EEPROM to play the attacker who captures it
+  \item LoRa at 915.3\,MHz (RadioHead): drone $\leftrightarrow$ ground station
+  \item Cryptography: HMAC-SHA256 and AES-128 (Arduino Cryptography Library, Python \texttt{cryptography})
+  \item avrdude: reads the drone's key to simulate capture
 \end{itemize}
-
-\section{Security Design and Validation}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Threat} & \textbf{Design} \\
-\midrule
-radio messages are read, changed, or replayed & AES-128, HMAC, and a message counter \\
-\addlinespace
-a fake drone or a fake ground station & challenge--response in both directions over fresh nonces \\
-\addlinespace
-the key is read from a captured drone & key ratchet (old keys erased) and heartbeat revocation \\
-\addlinespace
-a clone flies next to the original & the ground station detects two messages for the same step \\
-\bottomrule
-\end{tabularx}
-
-\medskip
-To validate, the drone's key is read with avrdude and flashed into a second Uno.
-The time until the clone is revoked or detected is measured for several $\tau$
-(10 runs each).
 
 \section{Expected Outcome}
 \begin{itemize}
-  \item Phase 1 (core): Mutual authentication over LoRa
-  \item Phase 2 (core): A chart of how long a stolen key still works against $\tau$
-  \item A side-by-side demo: The clone is accepted by the old version and rejected or detected by the new one
-  \item A short table mapping each attack to the defense that blocks it
-  \item Phase 3 (stretch): Clone detection and the fleet dashboard
+  \item Authentication over LoRa where a stolen key soon stops working: a clone accepted with a hard-coded key is rejected with our design
+  \item A measurement of how long a stolen key still works for different heartbeat intervals
+  \item Stretch goal: detecting a clone that flies next to the original
 \end{itemize}
 
 \end{document}

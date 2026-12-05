@@ -1,0 +1,225 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\setlist[itemize]{itemsep=3pt,parsep=0pt,topsep=3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\yes}{\checkmark}
+\newcommand{\no}{$\times$}
+
+\title{\textbf{Capture-Resilient Mutual Authentication for Drones\\over Untrusted Radio Links}\\[0.4em]\large IoT Final Project Proposal --- Option B}
+\author{Lin, Hang Wu (b09605011)}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep}{\small This is \textbf{Option B}. It is submitted together with \textbf{Option A} (zero-touch FDO onboarding through untrusted gateways). I would like the instructor to choose one.}}
+
+\section*{One-Sentence Summary}
+Drones flying over hostile territory must prove to their ground station, and the
+ground station to them, who they are, over a radio link the enemy can listen to
+and tamper with, with no trusted third party, and even though a shot-down drone
+can be opened and its key read out. This project makes a stolen key
+\emph{expire quickly} and makes a \emph{cloned drone detectable}, and measures how
+fast that happens on Arduino Uno boards with LoRa radios.
+
+\section{N --- Need: Whose Problem, and What Problem?}
+\textbf{Who:} operators of drone fleets in hostile or unattended areas: military
+and public-safety units, and civilian fleets for delivery, agriculture, and
+infrastructure inspection. The same problem applies to any unattended IoT device
+that can be stolen and opened, such as roadside sensors and cameras.
+
+\textbf{Problem:}
+\begin{itemize}
+  \item \textbf{The radio link is untrusted.} The enemy can record, replay, and
+        inject messages. A fake drone could join the fleet, or a fake ground
+        station could send commands.
+  \item \textbf{No trusted third party is reachable.} During a mission there is
+        no online certificate authority (CA) and no revocation server. The fleet
+        must rely only on what it carried from base.
+  \item \textbf{Keys can be stolen physically.} Drones are lost and captured; a
+        well-known case is the U.S. RQ-170 captured by Iran in 2011~[1]. On a
+        low-cost microcontroller, a key stored in flash or EEPROM can be read out
+        in minutes with a USB programmer. With a hard-coded key, the attacker can
+        build a clone that is accepted as a friendly drone \emph{forever}, and
+        can decrypt all traffic recorded earlier.
+\end{itemize}
+
+\textbf{What cannot be solved, and what we solve instead.} If the attacker holds
+the device and \emph{all} of its secrets, no protocol can tell it apart from the
+real device. We therefore aim to (1) make a stolen key useless as soon as
+possible, (2) detect a clone when it appears, and (3) keep past traffic secret
+after a capture.
+
+\section{A --- Approach: What Is Our Solution? (IoT-Based)}
+\begin{center}
+\small
+\begin{tabular}{c}
+Drone: Arduino Uno + Dragino LoRa shield (+ sensor, OLED)\\[2pt]
+$\big\updownarrow$ LoRa (untrusted: attacker can listen, replay, inject)\\[2pt]
+Ground station: Arduino Uno + LoRa shield $\xleftrightarrow{\text{USB}}$ Raspberry Pi 4\\
+(7'' touchscreen shows fleet status and alarms)
+\end{tabular}
+\end{center}
+LoRa fits the scenario: long-range, low-power radios of this kind are widely used
+for drone control and telemetry links.
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Pre-mission provisioning (no external third party).} Before take-off,
+        the ground station gives each drone its own random 256-bit root key over a
+        cable. The base itself is the trust anchor; no CA is used, and no two
+        drones share a key.
+  \item \textbf{Mutual authentication.} Challenge--response in both directions
+        with HMAC-SHA256 over fresh nonces, with different labels for each
+        direction. Data messages are encrypted (AES-128) and carry a counter, so
+        replayed or modified messages are rejected.
+  \item \textbf{Key ratchet (forward secrecy).} At every step $n$ both sides
+        replace the key: $K_{n+1} = \text{HMAC}(K_n, \text{``ratchet''})$, and the
+        drone erases $K_n$. A key stolen at step $n$ cannot recover earlier keys,
+        so recorded traffic stays secret.
+  \item \textbf{Heartbeat revocation.} Each drone must send an authenticated
+        heartbeat every $\tau$ seconds. If it misses the deadline, the ground
+        station revokes that drone. Reading out a key takes the attacker time and
+        usually means powering the drone off, so by then the key is already
+        revoked.
+  \item \textbf{Clone detection.} The ground station tracks each drone's step
+        counter. If the original and a clone both keep transmitting, the station
+        sees two valid messages for the same step, or a counter that goes
+        backwards. It raises an alarm and revokes the drone.
+  \item \textbf{Bonus: no stored key (PUF).} Derive the root key from the random
+        start-up pattern of the Uno's SRAM, which is unique to each chip, so that
+        no key is stored in EEPROM.
+\end{enumerate}
+
+\section{B --- Benefits: Who Benefits, and How?}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Group} & \textbf{Benefit} \\
+\midrule
+Fleet operator (user) & One captured drone does not compromise the fleet: only that drone is revoked, automatically and within seconds, instead of recalling and re-keying every drone. \\
+Mission / data owner & Traffic recorded before the capture stays secret. Fake drones and fake ground stations are rejected. \\
+Drone maker & Works on low-cost microcontrollers with only symmetric cryptography and no extra secure chip, so it adds no hardware cost. \\
+Civilian IoT & The same method protects stolen field devices (sensors, cameras, meters) from being cloned. \\
+\bottomrule
+\end{tabularx}
+
+\section{C --- Competition: Who Are the Competitors, and Our Advantage}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}CCCCC@{}}
+\toprule
+\textbf{Solution} & \textbf{No online 3rd party} & \textbf{Untrusted link} & \textbf{Stolen key expires} & \textbf{Clone detected} & \textbf{Low-cost MCU} \\
+\midrule
+Hard-coded shared key            & \yes & \no  & \no  & \no  & \yes \\
+MAVLink 2 message signing~[2]    & \yes & \yes & \no  & \no  & \yes \\
+Certificates + online CA (TLS)   & \no  & \yes & \no$^a$ & \no & \no \\
+Secure element only~[3]          & \yes & \yes & \no$^b$ & \no & \yes \\
+\textbf{This project}            & \yes & \yes & \yes & \yes & \yes \\
+\bottomrule
+\end{tabularx}
+{\small $^a$revocation needs a reachable revocation server; $^b$makes reading the key
+much harder, but if it is read anyway, nothing limits the damage. A secure element
+is complementary and can be combined with this project.}
+
+\medskip
+\textbf{Our advantage:} hard-coded keys and MAVLink 2 signing (a shared secret
+key with timestamps) stop outsiders but trust a stolen key forever. PKI needs a
+CA that is not reachable in the field. Our design needs no third party, limits
+how long a stolen key works, detects clones, and runs on an 8-bit Uno.
+Many drone authentication schemes in the literature are evaluated by analysis or
+simulation; we provide measurements on real LoRa hardware.
+
+\section{D --- Deliverability: How Do We Know It Can Be Built? (Seeing Is Believing)}
+\begin{itemize}
+  \item \textbf{Proven parts:} LoRa point-to-point with the Dragino shield was
+        done in the course labs (\emph{IoT ABC}, Ch.~5~[4]). HMAC-SHA256 and AES-128
+        run on the Uno in milliseconds with the Arduino Cryptography
+        Library~[5]; no public-key cryptography is needed on the drone.
+  \item \textbf{Live demo:} we read the drone's EEPROM with \texttt{avrdude} (a
+        USB programmer) and flash the key into a second Uno.
+        With a hard-coded key, the clone is accepted.
+        With our design, the ground station screen shows ``key revoked'' or
+        ``clone detected''. A recorded video serves as backup.
+  \item \textbf{Measured evidence:} time from capture to detection as a function of
+        the heartbeat interval $\tau$; the window in which a stolen key still works;
+        extra bytes and milliseconds per message; 10 runs per setting.
+  \item \textbf{Attack tests:} eavesdropping, replay, message injection, fake
+        ground station, a clone running alongside the original, and a lone
+        clone after capture.
+  \item \textbf{Fallback layers:} (1) baseline plus key ratchet and heartbeat
+        revocation, with measurements; (2) adds clone detection and the
+        ground-station dashboard; (3) adds the SRAM PUF and several drones.
+\end{itemize}
+
+\section{Steps and Schedule}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Dates} & \textbf{Step and checkpoint} \\
+\midrule
+12/8--12/10  & LoRa link between two Unos; HMAC and AES timing on the Uno; read EEPROM with \texttt{avrdude}. Python model of the protocol on the laptop. \emph{Checkpoint:} protocol runs in Python. \\
+12/11--12/15 & Baseline (hard-coded key) and our version on the Unos; ground station on the Raspberry Pi. \emph{Checkpoint:} key ratchet and heartbeat revocation work over LoRa. \\
+12/16--12/20 & Clone detection; capture-and-clone experiments at several $\tau$; attack tests. \emph{Checkpoint:} detection-time chart and attack table. \\
+12/21--12/24 & Dashboard, demo video, report, and slides. \\
+\bottomrule
+\end{tabularx}
+
+\section{R --- Resources Needed}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Type} & \textbf{Item} \\
+\midrule
+Hardware (owned) & Arduino Uno $\times$3 (drone, ground-station radio, clone), Dragino LoRa shield with antenna $\times$2 (one borrowed), Raspberry Pi 4 with 7'' touchscreen, OLED, sensors, laptop \\
+Hardware (to borrow) & A third LoRa shield, so that the original and the clone can transmit at the same time. Without it, the ground station injects the clone's messages in software. \\
+Software (free) & Arduino IDE / arduino-cli, avrdude, arduino-LoRa~[6], Arduino Cryptography Library, Python 3 (pyserial, cryptography), GitHub \\
+Knowledge & HMAC, AES, key ratchets and forward secrecy, replay attacks, LoRa basics \\
+Time & About 55 person-hours from 12/8 to 12/24 \\
+\bottomrule
+\end{tabularx}
+
+\section{Expected Results and Valuation}
+\begin{itemize}
+  \item \textbf{Qualitative (before vs.\ after):} before, a key read from one
+        captured drone gives the attacker a permanent, undetected clone and
+        access to recorded traffic. After, the key stops working within
+        $\tau$ seconds, a clone triggers an alarm, and past traffic stays secret.
+  \item \textbf{Quantitative (before vs.\ after):} a chart of the stolen-key
+        window against $\tau$ (unbounded before, about $\tau$ after);
+        clone-detection time; overhead per message.
+  \item \textbf{Valuation (V):} with a fleet-wide or never-revoked key, one capture forces
+        recalling and re-keying the whole fleet. Savings per capture
+        $= (N-1)\times c_\text{rekey} + c_\text{incident}$, where $N$ is the
+        fleet size, $c_\text{rekey}$ the cost of recalling and re-keying one drone,
+        and $c_\text{incident}$ the expected loss from an undetected clone.
+        \emph{Illustration with assumed values:} $N=50$ and
+        $c_\text{rekey}=\text{NT\$}2{,}000$ give NT\$98{,}000 per capture, before
+        counting $c_\text{incident}$.
+  \item \textbf{Stated limitation:} an attacker who reads the key without the
+        drone missing a heartbeat, and then destroys the original, cannot be
+        detected by any protocol. Only tamper-resistant hardware (a secure
+        element or a PUF) addresses this case.
+\end{itemize}
+
+\section*{References}
+\small
+\begin{enumerate}[label={[\arabic*]},leftmargin=*]
+  \item ``Iran--U.S. RQ-170 incident,'' Wikipedia. \url{https://en.wikipedia.org/wiki/Iran\%E2\%80\%93U.S._RQ-170_incident}
+  \item MAVLink Developer Guide, ``Message Signing.'' \url{https://mavlink.io/en/guide/message_signing.html}
+  \item Microchip, ATECC608B CryptoAuthentication device. \url{https://www.microchip.com/en-us/product/atecc608b}
+  \item R.-B. Wu et al., \emph{IoT ABC} (in Chinese), National Taiwan University Press, 2020. ISBN 9789863503897.
+  \item R. Weatherley, Arduino Cryptography Library. \url{https://rweather.github.io/arduinolibs/crypto.html}
+  \item S. Mistry, arduino-LoRa. \url{https://github.com/sandeepmistry/arduino-LoRa}
+\end{enumerate}
+
+\end{document}

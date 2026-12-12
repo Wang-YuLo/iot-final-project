@@ -1,0 +1,68 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\setlist[itemize]{itemsep=3pt,parsep=0pt,topsep=3pt}
+
+\title{\textbf{Authenticated, Replay-Resistant LoRa Messaging\\with Per-Device Keys for Low-Cost Devices}\\[0.4em]\large IoT Final Project Proposal}
+\author{Lin, Hang Wu (b09605011)}
+\date{2026/12/10}
+
+\begin{document}
+
+\maketitle
+
+\section{Problem Statement}
+Low-cost LoRa deployments built on point-to-point libraries such as RadioHead
+send sensor readings and commands in plaintext. The library's optional
+encryption (\texttt{RHEncryptedDriver}) uses AES in ECB mode, with no message
+authentication and no counter. An attacker within radio range can therefore read
+the traffic, inject forged readings or commands, and replay captured packets,
+none of which the receiver can detect. Because such devices commonly ship with
+one hard-coded key shared across the fleet, reading that key out of a single
+unprotected node lets the attacker impersonate every device that shares it.
+
+\section{Proposed Idea}
+Give each device its own key and replace the message format with an
+authenticated one. Every packet carries a monotonic counter and an
+authentication tag computed with an AEAD cipher (ChaCha20-Poly1305 or AES-CCM)
+over the counter and the payload. The receiver drops any packet whose tag fails
+or whose counter does not advance, so forged and replayed packets are detected.
+
+A per-device key confines a stolen key to impersonating that one device, not the
+whole fleet. We keep the captured device itself out of scope: a key read from
+hardware in the attacker's hands cannot be protected. The goal is to stop that
+key from forging traffic or impersonating other devices on the link, and to
+measure what the protection costs on an 8-bit board.
+
+\section{Main Components}
+\textbf{Hardware}
+\begin{itemize}
+  \item Arduino Uno $\times$3: the sensing device, the receiver's radio, and the attacker
+  \item Dragino LoRa shield $\times$3 (two required)
+  \item Raspberry Pi 4 with 7'' touchscreen: the receiver, holding the per-device key table
+  \item PM2.5 sensor and 0.96'' OLED on the device: a concrete payload to protect
+\end{itemize}
+
+\textbf{Software / Communication}
+\begin{itemize}
+  \item LoRa at 915.3\,MHz (RadioHead): device $\leftrightarrow$ receiver
+  \item AEAD (ChaCha20-Poly1305 / AES-CCM) and a monotonic counter: Arduino Cryptography Library on the Uno, Python \texttt{cryptography} on the Pi
+  \item avrdude: reads a device's key to simulate physical capture
+\end{itemize}
+
+\section{Expected Outcome}
+\begin{itemize}
+  \item Authenticated LoRa messaging in which the three attacks measurably fail: forged and replayed packets accepted by the plaintext/ECB baseline are rejected by our format (acceptance rate before vs after).
+  \item A measured blast radius: with a shared key, one extracted key impersonates all devices; with per-device keys, only the one it came from.
+  \item The cost of the fix on 8-bit hardware---extra bytes per packet, added airtime, per-message compute time, and throughput---so the trade-off is quantified rather than assumed.
+\end{itemize}
+
+\end{document}

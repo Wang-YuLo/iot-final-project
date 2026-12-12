@@ -1,0 +1,72 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\setlist[itemize]{itemsep=3pt,parsep=0pt,topsep=3pt}
+
+\title{\textbf{Capture-Resilient Mutual Identification (IFF)\\for Airborne Devices over Untrusted Radio}\\[0.4em]\large IoT Final Project Proposal}
+\author{Lin, Hang Wu (b09605011)}
+\date{2026/12/10}
+
+\begin{document}
+
+\maketitle
+
+\section{Problem Statement}
+Drones over a contested radio link must tell friend from foe with no trusted
+third party reachable in the air, against two realistic attackers at once: one
+that captures a unit and reads its stored key, and one that only listens and
+tries to find a pattern it can imitate. A workable design must survive both:
+capturing a single unit must not break the whole team, and passive observation
+must not let an attacker answer a future challenge.
+
+\section{Proposed Idea}
+Mutual challenge--response identification. Each unit carries its own key pair and
+a certificate signed by the base; the base's public key is the only shared,
+pre-loaded trust anchor. To identify, the interrogator sends a fresh random
+challenge; the responder returns a signature over that challenge together with
+its certificate; the interrogator verifies both \emph{offline}, without
+contacting the base.
+\begin{itemize}
+  \item A fresh random challenge each time: a recorded exchange cannot be replayed and leaks no reusable pattern, and no fixed identifier is sent in the clear.
+  \item Per-unit keys with no shared team secret: a captured unit yields only its own key, so it can impersonate itself (until its certificate is revoked) but cannot forge any other unit or recover a team-wide secret.
+  \item Offline verification with the pre-loaded base public key: identification works in the air with no link back to the base.
+\end{itemize}
+We keep the captured unit itself out of scope: a key read from hardware in the
+attacker's hands cannot be protected; the goal is that one capture never
+compromises the team. Revocation is an explicit base command or a short
+certificate lifetime---never automatic on a missed message---so jamming does not
+revoke a friend.
+
+\section{Main Components}
+\textbf{Hardware}
+\begin{itemize}
+  \item Arduino Uno $\times$3: a friendly unit (own key and certificate), the interrogator, and the foe
+  \item Dragino LoRa shield $\times$3 (two required)
+  \item Raspberry Pi 4 with 7'' touchscreen: the base / certificate authority, holding the signing key and the revocation list
+  \item 0.96'' OLED on a unit: shows the friend/foe verdict
+\end{itemize}
+
+\textbf{Software / Communication}
+\begin{itemize}
+  \item LoRa at 915.3\,MHz (RadioHead): unit $\leftrightarrow$ unit
+  \item Challenge--response with ECDSA P-256 (micro-ecc on the Uno, Python \texttt{cryptography} on the Pi); compact certificates signed by the base; fresh nonces as challenges
+  \item avrdude: reads a unit's key to simulate capture
+\end{itemize}
+
+\section{Expected Outcome}
+\begin{itemize}
+  \item Mutual IFF over LoRa in which three foes measurably fail: one with no valid key, one replaying recorded exchanges, and one using a captured unit's key---the captured key is accepted only as its own unit and only until revoked (acceptance rates before vs after revocation).
+  \item A measured blast radius: capturing one unit leaves every other unit's identification intact.
+  \item The cost on 8-bit hardware---challenge--response latency, bytes per exchange, and per-signature time---quantifying whether cheap airborne nodes can run certificate-based IFF, and how fast.
+  \item Future work: deriving the per-unit key from an on-chip SRAM PUF so that even a captured unit leaks no usable key.
+\end{itemize}
+
+\end{document}

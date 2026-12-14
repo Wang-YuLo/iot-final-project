@@ -157,4 +157,4 @@
 
 ---
 
-附錄另見[原先五個構想與無人機選題比較](民用無人機選題附錄_五個原始構想.md)。課程交付與評分要求見[期末專題公告第 2、7、8 頁](../FinalProject-Announcement.pdf)。
+附錄另見[原先五個構想與無人機選題比較](appendix_original_ideas.md)。課程交付與評分要求見[期末專題公告第 2、7、8 頁](../../00_Course/FinalProject-Announcement.pdf)。

@@ -1,0 +1,80 @@
+{
+  "claim": "First replacement of the bottom sibling digest by a same-width public key in a roster proof slot to allow first-contact key omission for adjacent siblings without additional persistent proof storage.",
+  "scope": "Through 2026-12-14 Taiwan. English and Chinese. Civil IoT credential representation and generic Merkle inclusion algorithms. Primary methods and standards, excluding unrelated uses of the word authentication.",
+  "searches": [
+    {
+      "date": "2026-12-14",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "Merkle tree \"sibling public key\" authentication path leaf storing public key in place of hash proof size compressed keys Merkle inclusion authentication",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-14",
+      "source": "Web search",
+      "route": "semantic",
+      "query": "\"public keys\" merkle authentication path replace leaf hash raw public key instead of hashing sibling public key caching membership certificate savings key lookup Merkle IoT",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-14",
+      "source": "Web search",
+      "route": "terms",
+      "query": "\"sibling leaf\" \"public key\" Merkle tree authentication path \"instead of\" key hashes verification sibling public keys",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-14",
+      "source": "Web search",
+      "route": "cross",
+      "query": "\"Merkle tree\" raw leaf value instead of leaf hash sibling preimage authentication paths data public keys verifying adjacent leaves compression",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-14",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "\"authentication path\" Merkle leaf preimage instead of hash sibling public key authentication compression certificate prefetch Ed25519 public key cache IoT",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-14",
+      "source": "arXiv search",
+      "route": "terms",
+      "query": "\"Merkle\" \"adjacent\" keys proof optimization public key certificates storing the sibling public key Merkle key directory membership",
+      "outcome": "done",
+      "screened": 4
+    }
+  ],
+  "candidates": [
+    {
+      "source": "Ephemeral Keys Authenticated with Merkle Trees and Their Use in IoT Applications, 2021, https://doi.org/10.3390/s21062036",
+      "access": "full",
+      "evidence": "§§3–4. Verification string includes missing sibling hashes on the path to the root for ephemeral keys.",
+      "comparison": "Sibling hashes for verification, different leaf data and no same-width substitution in the cited section.",
+      "match": "partial"
+    },
+    {
+      "source": "RFC 9528, 2024, https://www.rfc-editor.org/rfc/rfc9528.html#section-3.5",
+      "access": "full",
+      "evidence": "§3.5 and §6, credential reference and unavailable credential.",
+      "comparison": "Already-known credential references, no Merkle slot reuse.",
+      "match": "partial"
+    }
+  ],
+  "blockers": [],
+  "documentation": {
+    "coverage": "Targeted scan only. Ranks 1, 2, 3 and 6 per listed query, excerpts. Grouped by RFC, DOI and title. Primary passage checks recorded under candidates. Single model.",
+    "comparison": "See Merkle_review.md and cited passages.",
+    "protocol": "",
+    "review": ""
+  },
+  "stop_reason": "Bounded 22-query audit, no independent review. No claim to full coverage.",
+  "level": "G2",
+  "status": "LIMITED"
+}

@@ -24,6 +24,6 @@ secrets*
 .vscode/
 __pycache__/
 
-# 獨立 git repo 的 skill（另有 GitHub 來源，不納入本專案）
-.claude/skills/
-.agents/skills/
+# Codex 用的 skill 副本，不納入版本控制
+.agents/
+01_Research/papers/*.pdf

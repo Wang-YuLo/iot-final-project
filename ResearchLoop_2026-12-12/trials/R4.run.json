@@ -1,0 +1,13 @@
+{
+  "start": "2026-12-12 14:56:33 UTC",
+  "command": "rtk proxy python -X utf8 -B ResearchLoop_2026-12-12/trials/r4.py",
+  "platform_and_sha256": [
+    "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)] Windows",
+    "ResearchLoop_2026-12-12/trials/R4.plan.md fba2be49d06df2d5103c5acdd9ae270c7d9937a6622dc59ab11c9b33909e8fe5",
+    "ResearchLoop_2026-12-12/trials/r4.py 72da16df41bd4cd8bc6615816d9e39bf56f45f0e01a2eba99123786cb1b0d509"
+  ],
+  "exit": 0,
+  "hostElapsed_seconds": 0.0859937,
+  "rowsExcludingHeader": 32,
+  "run": 1
+}

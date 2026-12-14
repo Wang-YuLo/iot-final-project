@@ -1,0 +1,33 @@
+{
+  "claim": "The co-use of polynomials and elliptic curves in one IoT group authentication proposal is unprecedented.",
+  "scope": "Cutoff 2026-12-13 Taipei. Co-use of the two mathematical families in an IoT group authentication study. No required order.",
+  "searches": [
+    {
+      "date": "2026-12-13",
+      "source": "Primary documents, including previously retained sources",
+      "route": "local",
+      "query": "Inspect named passages in Lee and Lee (2018), Dynamic Group Authentication and Key Exchange Scheme Based on Threshold Secret Sharing for IoT Smart Metering Environments",
+      "outcome": "done",
+      "screened": 1
+    }
+  ],
+  "candidates": [
+    {
+      "source": "Lee and Lee (2018), Dynamic Group Authentication and Key Exchange Scheme Based on Threshold Secret Sharing for IoT Smart Metering Environments https://www.mdpi.com/1424-8220/18/10/3534",
+      "access": "full",
+      "evidence": "Proposed scheme and notation table. Both a polynomial and elliptic-curve operations appear in the smart-meter study.",
+      "comparison": "Polynomial and elliptic-curve operations appear together in a smart-meter group proposal. This does not establish identical roles or order.",
+      "match": "direct"
+    }
+  ],
+  "blockers": [],
+  "documentation": {
+    "coverage": "Targeted Chinese and English review, query IDs and exact screening trail in ../Review.md. Same studies merged across mirrors. Refer to the individual cited search routes for this claim.",
+    "comparison": "Row-level feature comparisons in this file distinguish the general function from the particular civilian application.",
+    "protocol": "Stop at a direct prior example for a broad priority claim. Cap new discovery at 24 queries for all claims. No completeness assumption.",
+    "review": "One reviewer model, no independent replication."
+  },
+  "stop_reason": "At least one primary source covers the entire scoped claim. No earliest-date claim.",
+  "level": "G1",
+  "status": "REFUTED"
+}

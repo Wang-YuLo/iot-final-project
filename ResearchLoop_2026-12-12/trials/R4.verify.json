@@ -1,0 +1,10 @@
+{
+  "replay": "rtk proxy python -X utf8 -B ResearchLoop_2026-12-12/trials/r4.py",
+  "exit_code": 0,
+  "output_match_ignoring_line_endings": true,
+  "replay_wall_s": 0.0812363,
+  "arithmetic": "rtk proxy python -X utf8 -B ResearchLoop_2026-12-12/trials/verify4.py",
+  "arithmetic_exit": 0,
+  "arithmetic_wall_s": 0.1100623,
+  "output": "R4-T1 identical paired views: 16 /16 per representation\r\nOut of 32 worlds: [('archive', 16), ('disagree', 0), ('informed', 32), ('linked', 16)]\r\nDistinct histories with edit detected: {'archive': 16, 'linked': 16}"
+}

@@ -1,0 +1,88 @@
+{
+  "claim": "Comparing equality of attributes in two different credentials would be a new capability.",
+  "scope": "Cutoff 2026-12-13 Taipei. Proof about values in two credentials. No first-use claim for a particular standard or industry.",
+  "searches": [
+    {
+      "date": "2026-12-13",
+      "source": "Web Search",
+      "route": "challenge",
+      "query": "\"same subject\" \"DCQL\" cross credential constraints same holder linking claims credential values equality Verifiable Presentations different documents claims value comparison presentation exchange",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-13",
+      "source": "Web Search",
+      "route": "exact",
+      "query": "\"credential\" \"same subject\" cryptographic bindings linked claims equality across multiple credentials verifiable credentials multiple issuers zero knowledge multi credential proof same attribute verifiable presentations equality constraints existing work",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-13",
+      "source": "Web Search",
+      "route": "semantic",
+      "query": "when presenting several verifiable credentials how to prove that a field has an equal value in two documents from different companies credentials proof of equality links private credentials certificates same value claims policy",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-13",
+      "source": "Web Search",
+      "route": "terms",
+      "query": "\"attribute equality\" \"credentials\" zero-knowledge multiple credentials equality of attributes Idemix ABC4Trust credentials presentation policy same key binding predicates PDF",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-13",
+      "source": "Web Search",
+      "route": "challenge",
+      "query": "\"holder_binding\" \"same_subject\" DIF Presentation Exchange v2.1.1 subject_is_issuer same_subject credentials policy credential combination sample",
+      "outcome": "done",
+      "screened": 0
+    },
+    {
+      "date": "2026-12-13",
+      "source": "Web Search",
+      "route": "backward",
+      "query": "site:identity.foundation/presentation-exchange \"same_subject\" subject \"same\" field constraints 2.1.1 credentials",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-13",
+      "source": "Primary documents, including previously retained sources",
+      "route": "local",
+      "query": "Inspect named passages in ABC4Trust D3.1 Part II, v1.1 (2014), Scientific comparison of ABC protocols / DIF Presentation Exchange 2.1.1",
+      "outcome": "done",
+      "screened": 2
+    }
+  ],
+  "candidates": [
+    {
+      "source": "ABC4Trust D3.1 Part II, v1.1 (2014), Scientific comparison of ABC protocols https://abc4trust.eu/download/Deliverable%20D3.1%20Part%202.pdf",
+      "access": "full",
+      "evidence": "Practical comparison, Equality with attribute test. Two-credential attribute equality was explicitly benchmarked.",
+      "comparison": "The evaluation explicitly tests an equality predicate on values from two credentials.",
+      "match": "direct"
+    },
+    {
+      "source": "DIF Presentation Exchange 2.1.1 https://identity.foundation/presentation-exchange/spec/v2.1.1/",
+      "access": "full",
+      "evidence": "The same_subject constraint ties different submitted claims to a common subject.",
+      "comparison": "Matching the same subject is related but narrower than arbitrary field equality.",
+      "match": "partial"
+    }
+  ],
+  "blockers": [],
+  "documentation": {
+    "coverage": "Targeted Chinese and English review, query IDs and exact screening trail in ../Review.md. Same studies merged across mirrors. Refer to the individual cited search routes for this claim.",
+    "comparison": "Row-level feature comparisons in this file distinguish the general function from the particular civilian application.",
+    "protocol": "Stop at a direct prior example for a broad priority claim. Cap new discovery at 24 queries for all claims. No completeness assumption.",
+    "review": "One reviewer model, no independent replication."
+  },
+  "stop_reason": "At least one primary source covers the entire scoped claim. No earliest-date claim.",
+  "level": "G2",
+  "status": "REFUTED"
+}

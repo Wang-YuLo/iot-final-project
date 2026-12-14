@@ -1,0 +1,33 @@
+{
+  "claim": "Staging an inexpensive preliminary check before digital signature verification in sensor broadcast authentication is new.",
+  "scope": "Cutoff 2026-12-13 Taipei. Only ordering of checks in wireless sensor research. No particular arithmetic or group affiliation required.",
+  "searches": [
+    {
+      "date": "2026-12-13",
+      "source": "Primary documents, including previously retained sources",
+      "route": "local",
+      "query": "Inspect named passages in Ning, Liu and Du, Mitigating DoS Attacks Against Broadcast Authentication in Wireless Sensor Networks",
+      "outcome": "done",
+      "screened": 1
+    }
+  ],
+  "candidates": [
+    {
+      "source": "Ning, Liu and Du, Mitigating DoS Attacks Against Broadcast Authentication in Wireless Sensor Networks https://repository.lib.ncsu.edu/bitstreams/f9ff86bc-a361-4647-9307-449d6d4cdcaa/download",
+      "access": "full",
+      "evidence": "Abstract and introduction. An inexpensive preliminary authenticator and a subsequent digital signature check appear in one broadcast study.",
+      "comparison": "The two verification stages occur in one source, and the resource objective also agrees. The claim is intentionally independent of the user’s mathematical choice.",
+      "match": "direct"
+    }
+  ],
+  "blockers": [],
+  "documentation": {
+    "coverage": "Targeted Chinese and English review, query IDs and exact screening trail in ../Review.md. Same studies merged across mirrors. Refer to the individual cited search routes for this claim.",
+    "comparison": "Row-level feature comparisons in this file distinguish the general function from the particular civilian application.",
+    "protocol": "Stop at a direct prior example for a broad priority claim. Cap new discovery at 24 queries for all claims. No completeness assumption.",
+    "review": "One reviewer model, no independent replication."
+  },
+  "stop_reason": "At least one primary source covers the entire scoped claim. No earliest-date claim.",
+  "level": "G1",
+  "status": "REFUTED"
+}

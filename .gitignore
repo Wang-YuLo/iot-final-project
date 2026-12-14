@@ -14,6 +14,7 @@
 FIDO-Device-Onboard-PS-v2.02.pdf
 checklist.png
 report_elements.png
+FinalProject-*.pdf
 
 # 金鑰與本機設定
 *.pem
@@ -22,3 +23,7 @@ secrets*
 .env
 .vscode/
 __pycache__/
+
+# 獨立 git repo 的 skill（另有 GitHub 來源，不納入本專案）
+.claude/skills/
+.agents/skills/

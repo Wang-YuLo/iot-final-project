@@ -1,0 +1,10 @@
+{
+  "replay": "rtk proxy python -X utf8 -B ResearchLoop_2026-12-12/trials/r3.py",
+  "exit_code": 0,
+  "output_match_ignoring_line_endings": true,
+  "replay_wall_s": 0.0968822,
+  "arithmetic": "rtk proxy python -X utf8 -B ResearchLoop_2026-12-12/trials/verify3.py",
+  "arithmetic_exit": 0,
+  "arithmetic_wall_s": 0.1310388,
+  "output": "R3-T1 controls 4/4 each. pair_correct=1 for all 60 pairs.\r\nS distribution [(0, 20), (1, 24), (2, 12), (3, 4)]\r\nZero spillover and ambiguous origin: 20 of 60"
+}

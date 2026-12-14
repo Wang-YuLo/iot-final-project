@@ -1,0 +1,49 @@
+{
+  "claim": "This project would be first to study mutual peer-identity disclosure conditioned on authorization policies in IoT without prior pairwise relationships.",
+  "scope": "English records through 2026-12-12. Claim requires IoT, mutual authentication, conditional identity disclosure and no prior pairwise relationship, not absence of all trust.",
+  "searches": [
+    {
+      "date": "2026-12-12",
+      "source": "Web Search",
+      "route": "exact",
+      "query": "\"Privacy, Discovery, and Authentication for the Internet of Things\" mutual authentication identity authorization policies cannot discover each other before first interaction Wu Boneh",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-12",
+      "source": "Literature Search (arXiv)",
+      "route": "terms",
+      "query": "\"private mutual authentication\" \"Wu\" privacy discovery authentication IoT 2016 private service discovery policy assumptions",
+      "outcome": "done",
+      "screened": 1
+    },
+    {
+      "date": "2026-12-12",
+      "source": "Web Search",
+      "route": "semantic",
+      "query": "two smart devices never met each wants to reveal who it is only to authorized counterparts without a prearranged password private discovery",
+      "outcome": "done",
+      "screened": 4
+    }
+  ],
+  "candidates": [
+    {
+      "source": "D. J. Wu, A. Taly, A. Shankar, D. Boneh (2016), https://iot.stanford.edu/pubs/PrivateIoT.pdf",
+      "access": "full",
+      "evidence": "Introduction, Private mutual authentication and Protocol construction paragraphs. Targeted reading of full-text passages, not an independent proof audit.",
+      "comparison": "Explicit IoT setting, each side's identity disclosure depends on authorization, and parties do not need pre-existing relationships. Distributed PKI remains. All four claim conditions met.",
+      "match": "direct"
+    }
+  ],
+  "blockers": [],
+  "documentation": {
+    "coverage": "Targeted English screening. Per-query ranks and merged mirrors in searches.md. No exhaustive coverage. No complete citation walk or independent reviewer.",
+    "comparison": "Each candidate is checked for the necessary claim elements. Exact passages and distinctions in comparison fields.",
+    "protocol": "Only the stated claim, not priority of a later experiment. Stop once one explicit counterexample is verified.",
+    "review": "Single-model assessment, no independent review."
+  },
+  "stop_reason": "A primary-source match resolves the narrow first-use claim. No statement on all possible variants.",
+  "level": "G2",
+  "status": "REFUTED"
+}

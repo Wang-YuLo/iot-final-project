@@ -21,9 +21,22 @@
 
 ## Git
 - 不自動 commit／push。使用者確認內容並要求後才推。
+- Commit message 用英文，格式（Conventional Commits）：
+
+  ```
+  <type>(<scope>): <summary>
+
+  <body, optional>
+  ```
+  - `type`：`feat` 新增內容、`docs` 研究筆記或文件修改、`refactor` 搬移或重組（不改內容）、`fix` 修正錯誤、`chore` 設定與雜項（.gitignore、CLAUDE.md）、`revert`。
+  - `scope`：資料夾或主題，例如 `research`、`report`、`proposal`、`course`、`config`。
+  - `summary`：祈使句、小寫開頭、結尾不加句號、不超過 72 字元，例如 `refactor(research): number notes and move evidence into subfolder`。
+  - `body`：只寫「為什麼」和需要注意的事（例如刪了什麼、哪裡找得回來），不重述 diff。
+  - 一個 commit 只做一件事；搬移檔案與修改內容分開 commit，git 才認得出是改名。
+  - 結尾保留系統提供的 `Co-Authored-By` 行。
 
 ## 文件（給老師看的 proposal、報告）
-- 英文撰寫；格式參考 `(abandoned)Proposal1_Secure Mood Lightbox/proposal.tex`。
+- 英文撰寫；格式參考 `99_Abandoned/Proposal_1_SecureMoodLightbox/proposal.tex`。
 - 只寫要做什麼。最多兩頁，不用寫滿。
 - 刪掉廢話：老師本來就知道的事（例如「as in the CH5 lab」）、鋪陳句、重複內容、不影響判斷的接線與細節。
 - 章節沒必要分開就合併；做到一半沒有貢獻的工作不要拆成「階段」。
@@ -33,5 +46,9 @@
 - 截止日：2026-12-24。
 - 老師希望盡量不用中國廠晶片（例如 ESP32）。
 - LoRa 沿用課堂的 RadioHead、915.3 MHz。
-- 老師的評分要求見 `checklist.png`、`report_elements.png`（NABCDR、使用前後的定性與定量結果、參考資料附 URL）。
-- 兩個方案：A 案 `Proposal_A_Onboarding/`（FDO 續傳上線）、B 案 `Proposal_B_Drone/`（無人機抗俘獲驗證），由老師擇一。
+- 老師的評分要求見 `00_Course/checklist.png`、`00_Course/report_elements.png`（NABCDR、使用前後的定性與定量結果、參考資料附 URL）。
+- 題目更改期限：2026-12-16 12:00。目前研究資料與各候選題目見 `01_Research/README.md`；已放棄的提案在 `99_Abandoned/`。
+
+## 資料夾
+- `00_Course/` 課程資料、`01_Research/` 研究筆記（依時間編號，`evidence/` 放查證紀錄，`papers/` 放論文）、`03_Report/` 報告、`99_Abandoned/` 已放棄的提案。
+- 研究筆記檔名用「兩位數編號_主題」，不用日期。

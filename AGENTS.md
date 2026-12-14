@@ -62,3 +62,9 @@
   - `summary`：祈使句、小寫開頭、不加句號、不超過 72 字元。
   - `body`：只寫為什麼與需要注意的事，不重述 diff。
   - 一個 commit 只做一件事（整理多個檔案算一件事）；搬移與修改內容分開 commit，git 才認得出是改名。
+
+## 同步更新（Claude 與 Codex 兩邊都要記得）
+- 規則：`.claude/CLAUDE.md`、根目錄 `AGENTS.md`、`.agents/AGENTS.md` 三份的共同內容（題目的硬條件、資料夾配置、命名規則、新增檔案、Git）要一起改。改任何一份，就把另外兩份對應段落也改掉。
+- Skill：`.claude/skills/<名稱>`（Claude Code，git subtree）與 `.agents/skills/<名稱>`（Codex，不進 git）是同一份內容。更新 skill 時，先在 `.claude/skills` 用 `git subtree pull` 更新，再把整個資料夾複製到 `.agents/skills/<名稱>`，確認兩邊一致。
+- 目前的 skill：`op_ResearchLoop`（上游 https://github.com/Wang-YuLo/op_ResearchLoop）、`op_AddInstructions`（上游 https://github.com/Wang-YuLo/op_AddInstructions）。
+- `git subtree pull` 要求工作目錄乾淨；有其他未 commit 的修改時，先處理或暫存再更新。

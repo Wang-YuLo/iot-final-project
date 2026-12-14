@@ -81,3 +81,4 @@
 
 ## Skill 更新
 - `.claude/skills/op_ResearchLoop` 是 git subtree，上游為 https://github.com/Wang-YuLo/op_ResearchLoop。更新用 `git subtree pull --prefix=.claude/skills/op_ResearchLoop https://github.com/Wang-YuLo/op_ResearchLoop main --squash`；不要直接在這個資料夾內改檔，要改請改上游。
+- `.claude/skills/op_AddInstructions` 同樣是 git subtree，上游為 https://github.com/Wang-YuLo/op_AddInstructions，更新指令把 `op_ResearchLoop` 換成 `op_AddInstructions`。`.agents/skills/` 內的副本供 Codex 使用，不進 git，更新後需自行重新複製。

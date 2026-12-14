@@ -57,3 +57,6 @@
 - 查證紀錄檔名用「主題_類型」，主題與所支持的筆記一致，例如 `民用機資格認證_文獻查證.md`。
 - 已放棄的提案：一案一資料夾，命名 `Proposal_<代號>_<名稱>`，資料夾內主檔叫 `proposal.*`，附件用描述性檔名。
 - 搬移或改名後，用相對連結重新檢查所有 .md，不能留下壞連結。
+
+## Skill 更新
+- `.claude/skills/op_ResearchLoop` 是 git subtree，上游為 https://github.com/Wang-YuLo/op_ResearchLoop。更新用 `git subtree pull --prefix=.claude/skills/op_ResearchLoop https://github.com/Wang-YuLo/op_ResearchLoop main --squash`；不要直接在這個資料夾內改檔，要改請改上游。

@@ -32,7 +32,7 @@
   - `scope`：資料夾或主題，例如 `research`、`report`、`proposal`、`course`、`config`。
   - `summary`：祈使句、小寫開頭、結尾不加句號、不超過 72 字元，例如 `refactor(research): number notes and move evidence into subfolder`。
   - `body`：只寫「為什麼」和需要注意的事（例如刪了什麼、哪裡找得回來），不重述 diff。
-  - 一個 commit 只做一件事；搬移檔案與修改內容分開 commit，git 才認得出是改名。
+  - 一個 commit 只做一件事（整理多個檔案算一件事）；搬移檔案與修改內容分開 commit，git 才認得出是改名。
   - 結尾保留系統提供的 `Co-Authored-By` 行。
 
 ## 文件（給老師看的 proposal、報告）
@@ -49,6 +49,10 @@
 - 老師的評分要求見 `00_Course/checklist.png`、`00_Course/report_elements.png`（NABCDR、使用前後的定性與定量結果、參考資料附 URL）。
 - 題目更改期限：2026-12-16 12:00。目前研究資料與各候選題目見 `01_Research/README.md`；已放棄的提案在 `99_Abandoned/`。
 
-## 資料夾
-- `00_Course/` 課程資料、`01_Research/` 研究筆記（依時間編號，`evidence/` 放查證紀錄，`papers/` 放論文）、`03_Report/` 報告、`99_Abandoned/` 已放棄的提案。
-- 研究筆記檔名用「兩位數編號_主題」，不用日期。
+## 資料夾與檔案命名
+- `00_Course/` 課程資料、`01_Research/` 研究、`03_Report/` 報告、`99_Abandoned/` 已放棄的提案。頂層資料夾用「兩位數編號_英文名」；專案根目錄只放設定檔與 README，不放內容檔。
+- `01_Research/` 內：`README.md` 為索引（新增或改名檔案時同步更新）；`notes/` 放編號筆記；`evidence/` 放查證紀錄；`papers/` 放論文 PDF。
+- 筆記：`notes/NN_主題.md`，NN 為兩位數流水號，不用日期；分輪的筆記寫成 `NN_第X輪_主題`。
+- 查證紀錄：`evidence/<對應筆記編號>_<類型>_<主題>.md`（例如 `08_文獻查證_民用機資格認證.md`），讓人看檔名就知道在支持哪一份筆記，不要只寫輪次。跨多份筆記時用 `06-07_`。
+- 已放棄的提案：一案一資料夾，命名 `Proposal_<代號>_<名稱>`，資料夾內主檔叫 `proposal.*`，附件用描述性檔名。
+- 搬移或改名後，用相對連結重新檢查所有 .md，不能留下壞連結。

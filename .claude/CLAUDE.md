@@ -79,6 +79,8 @@
 - 候選題目與提案都放 `notes/proposals/`，是否放棄記在 `01_Research/README.md` 的「狀態」欄，不靠資料夾位置。`99_Abandoned/` 只放早期 tex 格式的提案草稿（Proposal_1、A–D）。
 - 搬移或改名後，用相對連結重新檢查所有 .md，不能留下壞連結。
 
-## Skill 更新
-- `.claude/skills/op_ResearchLoop` 是 git subtree，上游為 https://github.com/Wang-YuLo/op_ResearchLoop。更新用 `git subtree pull --prefix=.claude/skills/op_ResearchLoop https://github.com/Wang-YuLo/op_ResearchLoop main --squash`；不要直接在這個資料夾內改檔，要改請改上游。
-- `.claude/skills/op_AddInstructions` 同樣是 git subtree，上游為 https://github.com/Wang-YuLo/op_AddInstructions，更新指令把 `op_ResearchLoop` 換成 `op_AddInstructions`。`.agents/skills/` 內的副本供 Codex 使用，不進 git，更新後需自行重新複製。
+## 同步更新（Claude 與 Codex 兩邊都要記得）
+- 規則：`.claude/CLAUDE.md`、根目錄 `AGENTS.md`、`.agents/AGENTS.md` 三份的共同內容（題目的硬條件、資料夾配置、命名規則、新增檔案、Git）要一起改。改任何一份，就把另外兩份對應段落也改掉。
+- Skill：`.claude/skills/<名稱>`（Claude Code，git subtree）與 `.agents/skills/<名稱>`（Codex，不進 git）是同一份內容。更新 skill 時，先在 `.claude/skills` 用 `git subtree pull` 更新，再把整個資料夾複製到 `.agents/skills/<名稱>`，確認兩邊一致。
+- 目前的 skill：`op_ResearchLoop`（上游 https://github.com/Wang-YuLo/op_ResearchLoop）、`op_AddInstructions`（上游 https://github.com/Wang-YuLo/op_AddInstructions）。
+- `git subtree pull` 要求工作目錄乾淨；有其他未 commit 的修改時，先處理或暫存再更新。

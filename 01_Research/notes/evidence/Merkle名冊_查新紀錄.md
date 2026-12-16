@@ -1,6 +1,6 @@
 # Merkle 名冊：查新紀錄與判定
 
-[Current proposal](../../../02_Proposal/首次見面時的成員身分驗證_Merkle名冊.md) · [Decision and trial plan in Chinese](../proposals/08_Merkle名冊查新與實驗計畫.md)
+[Current proposal](../proposals/12_Merkle名冊主提案草稿.md) · [Decision and trial plan in Chinese](../proposals/08_Merkle名冊查新與實驗計畫.md)
 
 ## Decision
 

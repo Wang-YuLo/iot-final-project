@@ -1,0 +1,65 @@
+{
+  "claim": "First mechanism to require multiple credential presentations to be bound to the same user secret.",
+  "scope": "First contact of civilian devices, credential and group membership literature through 2026-12-15, English and Chinese. Research assessment only.",
+  "searches": [
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "\"anonymous credentials\" \"mix-and-match\" credential pooling same holder secret equality proof multiple credentials common attributes same holder AnonCreds Idemix",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "semantic",
+      "query": "privacy preserving mutual authentication IoT devices multiple credentials distinct authorities same user binding collusion proof identical attribute same organisation affiliation private matchmaking",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "exact",
+      "query": "multi credential anonymous proof \"attribute equality\" \"multiple credentials\" credential same hidden value private credential matching BBS proof equality Hyperledger",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "\"multiple credentials\" \"same\" collusion resistant secret handshake distinct credentials same group affiliation equality \"policy\" private ABAC multi attributes unlinkable",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "cross",
+      "query": "anonymous peer authentication multi-credential same identity proving inequality of attributes different secret holder inequality credential authentication Idemix pseudonym distinctness same attribute inequality anonymous credentials",
+      "outcome": "done",
+      "screened": 4
+    }
+  ],
+  "candidates": [
+    {
+      "source": "ABC4Trust D2.1 v1.2, 2011, https://abc4trust.eu/download/ABC4Trust-D2.1-Architecture-V1.2.pdf",
+      "access": "full",
+      "evidence": "PresentationPolicy, EnforceSameDeviceBinding and AttributePredicates. Same user secret and comparisons over attributes.",
+      "comparison": "Same underlying secret is an explicit presentation requirement.",
+      "match": "direct"
+    }
+  ],
+  "blockers": [],
+  "documentation": {
+    "coverage": "Selected ranks 1,2,3,6 per logged query from web or arXiv summaries. Merge by publication and version. One model.",
+    "comparison": "Evidence locations and feature comparisons in candidate rows. Selective reading of accessible full text.",
+    "protocol": "",
+    "review": ""
+  },
+  "stop_reason": "One direct counterexample to the broad claim.",
+  "level": "G1",
+  "status": "REFUTED"
+}

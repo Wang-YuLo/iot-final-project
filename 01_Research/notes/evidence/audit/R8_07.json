@@ -1,0 +1,248 @@
+{
+  "claim": "First use of issuer-certified complementary pairs of civil memberships with cross-intersection for a peer-only positive or inconclusive first-contact credential decision.",
+  "scope": "General combinatorics, privacy and civilian group credentials through 2026-12-15. English and Chinese sampling.",
+  "searches": [
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "semantic",
+      "query": "\"distinct\" group members same group privacy preserving mutual authentication belong to same group detect same credential anonymous users self handshake different participants",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "terms",
+      "query": "\"group discovery\" multiple common groups \"credentials\" private handshake prevent reuse own credentials self distinct users Tsudik Manulis group discovery authentication",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "arXiv search",
+      "route": "semantic",
+      "query": "anonymous credential proof of inequality different users identities demonstrate not same person group credentials non equality testing peer anonymous authentication distinctness",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "\"secret handshake\" \"linkable\" affiliation hiding multiple groups same member pair pseudonym certificate \"linkability\" anonymous distinct members",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "semantic",
+      "query": "privacy preserving mutual authentication IoT devices multiple credentials distinct authorities same user binding collusion proof identical attribute same organisation affiliation private matchmaking",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "cross",
+      "query": "private set intersection multiple certified sets credentials conjunctive predicate relation join multiple authorities authorized private set intersection authentication membership tuple join",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "exact",
+      "query": "\"same group\" distinct members proof authentication affiliation private distinct credentials peer-to-peer authenticated membership one signature per participant \"basename\"",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "\"private set intersection\" \"non-empty\" \"authorized\" boolean threshold zero knowledge certified inputs private authentication PSI boolean result eligibility",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "terms",
+      "query": "private authenticated set intersection boolean output non-empty intersection emptiness credentials secret handshake cardinality hidden no matching item disclosed private membership group discovery",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "cross",
+      "query": "IoT 隱私交集 多群組 成員驗證 秘密握手 多重屬性 身分 數位憑證 同一持有者 驗證",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "arXiv search",
+      "route": "semantic",
+      "query": "private set intersection nonempty decision certified inputs multiple authorities hiding intersection attributes authentication Boolean output",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "cross",
+      "query": "pigeonhole principle \"private set intersection\" cardinality lower bound overlap multiple sets Frechet bounds records private membership authentication credential intersection cardinality",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "terms",
+      "query": "\"pigeonhole principle\" \"authentication\" anonymous credentials proving intersection group affiliation quorum intersection intersecting quorums set size BFT authentication",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "\"lower bound\" overlap two sets cardinalities universe Fréchet Bonferroni intersection nonempty anonymous credentials threshold private sets membership proof intersection private cardinality credentials hidden attribute",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "exact",
+      "query": "\"private set intersection cardinality\" authorized credentials malicious certified sets group verification authorized PSI cardinality multiple parties count authentication intersection size",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "semantic",
+      "query": "prove existence common anonymous group membership using counts only set overlap pigeonhole group discovery authentication private credentials predicate verifier certified cardinality",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "terms",
+      "query": "集合 交集 個數 下界 容斥原理 鴿籠原理 認證 兩集合 元素 共同 重疊",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "anonymous group membership mutual authentication credential \"quorum intersection\" private group discovery hiding group membership proofs quorum systems common member",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "cross",
+      "query": "quorum intersection checking \"non-2-colorable\" hypergraphs hitting sets quorum intersection stellar quorums satisfiability intersection prove disjoint",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "terms",
+      "query": "anonymous credentials \"set membership\" AND OR proof anonymous credentials CL predicate any one of list anonymous credential set membership Camenisch Chaabouni",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "exact",
+      "query": "privacy preserving group discovery \"without revealing\" which common group share at least one common group anonymous credentials hidden affiliates secret handshake not which group",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "exact",
+      "query": "\"cross-intersecting\" families sets every set in first meets every set in second family combinatorics cross intersection theorem",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "cross",
+      "query": "\"cross-intersecting\" \"authentication\" anonymous memberships access structures intersecting credentials secret handshake groups combinatorial proof",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "challenge",
+      "query": "\"quorum\" \"secret handshakes\" group discovery \"intersecting\" family mutual authentication affiliation-hiding issuing credentials privacy group common membership never disclose group",
+      "outcome": "done",
+      "screened": 4
+    },
+    {
+      "date": "2026-12-15",
+      "source": "Web search",
+      "route": "semantic",
+      "query": "\"private group\" authentication \"common group\" hiding identity of common group without revealing which groups private disjointness credential boolean affiliation-hiding key exchange prove membership multiple groups",
+      "outcome": "done",
+      "screened": 4
+    }
+  ],
+  "candidates": [
+    {
+      "source": "A cross-intersection theorem for subsets of a set (2015), https://doi.org/10.1112/blms/bdu110",
+      "evidence": "Abstract defines cross-intersection for two families.",
+      "comparison": "Same mathematical definition, no assertion about its use in credential verification.",
+      "match": "partial",
+      "access": "abstract"
+    },
+    {
+      "source": "Privacy-Preserving Group Discovery with Linear Complexity (2010), https://manulis.eu/papers/MaPiPo_ACNS10.pdf",
+      "evidence": "Introduction, lines concerning output of the intersection and key agreement.",
+      "comparison": "Full group intersection is an alternative, not the proposed three-valued partial decision from certified families.",
+      "match": "partial",
+      "access": "full"
+    },
+    {
+      "source": "Efficient Protocols for Set Membership and Range Proofs, 2008, https://www.iacr.org/archive/asiacrypt2008/53500238/53500238.pdf",
+      "evidence": "Introduction, proof for a committed value in a public set.",
+      "comparison": "Possible building block. No exact applied novelty conclusion.",
+      "match": "partial",
+      "access": "full"
+    },
+    {
+      "source": "Policy-Enhanced Private Set Intersection, 2012, https://people.eecs.berkeley.edu/~dawnsong/papers/2012%20Policy%20Enhanced%20Private%20Set%20Interaction.pdf",
+      "evidence": "Per-element policies and two signed inputs.",
+      "comparison": "A simple transformation of certified labels or policy-based intersection may realize the same decision.",
+      "match": "possible",
+      "access": "full"
+    }
+  ],
+  "blockers": [
+    "Equivalent simple classifiers and generic private predicate protocols require more checking."
+  ],
+  "documentation": {
+    "coverage": "Ranks 1,2,3,6 per query, selective primary checks and DOI-based merging. One model.",
+    "comparison": "See cited locations and the cross-intersection class example.",
+    "protocol": "",
+    "review": ""
+  },
+  "stop_reason": "Bounded 44-query study. No claim of first use.",
+  "level": "G2",
+  "status": "UNRESOLVED"
+}

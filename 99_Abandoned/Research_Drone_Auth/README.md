@@ -2,7 +2,7 @@
 
 題目確定前的研究。每份文件保留全文，彼此重疊的觀念以連結互相參照。
 
-- 無人機認證題已放棄（12/18 老師認為實作做不完）。曾交出或準備交出的 tex 提案（21、22、09 已交版）都在 [`99_Abandoned/Proposal_E_Drone_Auth/`](../99_Abandoned/Proposal_E_Drone_Auth/)。
+- 無人機認證題已放棄（12/18 老師認為實作做不完）。曾交出或準備交出的 tex 提案（21、22、09 已交版）都在 [`99_Abandoned/Proposal_E_Drone_Auth/`](../Proposal_E_Drone_Auth/)。
 - `notes/concepts/`：概念與既有方法，與特定題目無關也讀得懂
 - `notes/proposals/`：所有候選題目與提案，是否放棄記在「狀態」欄，不靠資料夾位置
 - `notes/evidence/`：查證紀錄（查詢、查新、實驗），支持上面兩類筆記
@@ -37,7 +37,7 @@
 | [06 民用航測機換機後的照片歸屬](notes/proposals/06_民用航測機換機後的照片歸屬.md) | 兩機交接相機與記憶卡時，照片歸屬與身分驗證的改良 | 放棄 | 原 Proposal E |
 | [07 民用航測的五個原始構想](notes/proposals/07_民用航測的五個原始構想.md) | 提案 06 之前的五個原始構想 | 放棄 | 原 Proposal E 附錄 |
 | [08 Merkle 名冊查新與實驗計畫](notes/proposals/08_Merkle名冊查新與實驗計畫.md) | 主提案草稿的查新結果（省略已知摘要等皆有先例）、縮小後的創新主張與對照實驗計畫 | 候選：被提案 13 取代；草稿見提案 12 | 無 |
-| [09 民用無人機的容錯資格證明](notes/proposals/09_民用無人機的容錯資格證明.md) | 從部分失效與外洩反推可接受的回答，檢查同機、同次與亂序補答 | 放棄（12/18 交出後老師認為實作做不完）：已交版本見 [Proposal_E](../99_Abandoned/Proposal_E_Drone_Auth/09_雙模組缺答容錯認證_已交.tex) | 無 |
+| [09 民用無人機的容錯資格證明](notes/proposals/09_民用無人機的容錯資格證明.md) | 從部分失效與外洩反推可接受的回答，檢查同機、同次與亂序補答 | 放棄（12/18 交出後老師認為實作做不完）：已交版本見 [Proposal_E](../Proposal_E_Drone_Auth/09_雙模組缺答容錯認證_已交.tex) | 無 |
 | [14 候選巧思總表](notes/proposals/14_候選巧思總表.md) | 討論中所有候選（09、P1–P6、(a)、G／S、F、格子）依老師標準的判斷與前案 | 索引：09 最值得發展，P1 次之，P3 為配套 | 無（彙整 discussion.md 回應 1–18） |
 | [15 中繼防護：座標綁進認證回答](notes/proposals/15_中繼防護：座標綁進認證回答.md) | 把 GPS 座標放進 HMAC，擋轉送給遠處真機的中繼 | 候選：配套，前案 Kuhn 2006 很接近 | 無（討論 P3） |
 | [16 拆兩半的零知識識別](notes/proposals/16_拆兩半的零知識識別（P1）.md) | 圖同構秘密拆兩顆晶片，接力算出普通證明 | 候選：與同學的方向相近，可換 Stern | 無（討論 P1） |
@@ -45,8 +45,8 @@
 | [18 相對缺席與點名規則](notes/proposals/18_相對缺席與點名規則（已撤回）.md) | 缺席偵測與相對缺席的各版本 | 撤回：Conti 2008–2010 已涵蓋 | 無（討論 W、(a)、D、E） |
 | [19 雙模組 RAM 金鑰](notes/proposals/19_雙模組RAM金鑰（S）.md) | 兩模組固定金鑰加 RAM 金鑰，斷電後失效 | 候選：可用性與冷擷取的配套，待老師認可 | 無（討論 G、S） |
 | [20 頻偏與時鐘偏移指紋](notes/proposals/20_頻偏與時鐘偏移指紋（F）.md) | 用 SX1276 頻偏與主板時脈做身分指紋 | 淘汰：可被軟體模仿，違反硬條件 3 | 無（討論 F） |
-| [21 每台金鑰加配對憑證與離線撤銷](../99_Abandoned/Proposal_E_Drone_Auth/21_每台金鑰加配對憑證與離線撤銷的提案草稿.tex) | 每台一把金鑰、配對憑證、雜湊原像撤銷的 tex 草稿（PDF 同檔名） | 基準：IBPRF 型，無巧思 | 無（原 02_Proposal/proposal.tex） |
-| [22 格線金鑰的提案草稿](../99_Abandoned/Proposal_E_Drone_Auth/22_格線金鑰的提案草稿.tex) | 提案 13 的 tex 草稿（PDF 同檔名） | 放棄：被每台一把金鑰全面支配 | 無（原 02_Proposal/proposal_grid.tex） |
+| [21 每台金鑰加配對憑證與離線撤銷](../Proposal_E_Drone_Auth/21_每台金鑰加配對憑證與離線撤銷的提案草稿.tex) | 每台一把金鑰、配對憑證、雜湊原像撤銷的 tex 草稿（PDF 同檔名） | 基準：IBPRF 型，無巧思 | 無（原 02_Proposal/proposal.tex） |
+| [22 格線金鑰的提案草稿](../Proposal_E_Drone_Auth/22_格線金鑰的提案草稿.tex) | 提案 13 的 tex 草稿（PDF 同檔名） | 放棄：被每台一把金鑰全面支配 | 無（原 02_Proposal/proposal_grid.tex） |
 | [10 共同團體資格的互補會籍](notes/proposals/10_共同團體資格的互補會籍.md) | 兩台各屬多個團體時，用互補分類推知必有共同團體；36 格判別上限與適用前提 | 候選：硬體與實際需求待確認 | 無（原 evidence 內的選題審查） |
 | [11 換證期間的首次成員認證](notes/proposals/11_換證期間的首次成員認證.md) | 六輪反例、同一身分的跨期有效性與硬條件審查 | 候選：缺實際換證條件與硬體保證 | 無（原 evidence 內的選題審查） |
 | [12 Merkle 名冊主提案草稿](notes/proposals/12_Merkle名冊主提案草稿.md) | 原 `02_Proposal/` 的 Merkle 名冊提案與八機圖解 | 放棄：被提案 13 取代 | 無 |
@@ -76,7 +76,7 @@
 | [格線金鑰憑證_查新紀錄.md](notes/evidence/格線金鑰憑證_查新紀錄.md) | 提案 13 的前案（SKIT 為最接近）、搜尋清單與模擬結果。人工整理，無 audit JSON。 |
 | `trials/` | R3-T1、R4-T1 的事前計畫、程式、原始輸出與驗證；`tickets_*.py` 為提案 13 的模擬（無事前計畫、無固定種子） |
 
-重播（在 `01_Research/` 執行）：
+重播（在 `99_Abandoned/Research_Drone_Auth/` 執行）：
 
 ```powershell
 python -X utf8 -B notes/evidence/trials/verify3.py

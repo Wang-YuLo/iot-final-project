@@ -15,6 +15,7 @@ FIDO-Device-Onboard-PS-v2.02.pdf
 checklist.png
 report_elements.png
 FinalProject-*.pdf
+物聯網導論業師指導專題題目.pdf
 
 # 金鑰與本機設定
 *.pem
@@ -26,4 +27,4 @@ __pycache__/
 
 # Codex 用的 skill 副本，不納入版本控制
 .agents/
-01_Research/papers/*.pdf
+99_Abandoned/Research_Drone_Auth/papers/*.pdf

@@ -1,231 +1,357 @@
-"""Local single-user teaching rig. No network access or hardware required."""
-import argparse, csv, io, json, secrets, time, threading
+"""Single-bell teaching application. Run on the Pi. Never use real identities."""
+import argparse, base64, csv, hashlib, io, json, os, re, secrets, sqlite3, threading, time
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import urlsplit
+import qrcode
+from PIL import Image
+from flask import Flask, request, session, jsonify, abort, Response
+from cryptography.hazmat.primitives.asymmetric import ec,utils
+from cryptography.hazmat.primitives import hashes,serialization
+from cryptography.exceptions import InvalidSignature
+from gateway import HOME, ROOT, broker, parse
 
-try:
-    import qrcode
-    import qrcode.image.svg
-except ImportError:
-    qrcode = None
+HERE=Path(__file__).resolve().parent
+app=Flask(__name__)
+app.config.update(MAX_CONTENT_LENGTH=250000,SESSION_COOKIE_SAMESITE="Strict",
+                  SESSION_COOKIE_HTTPONLY=True,PERMANENT_SESSION_LIFETIME=3600)
+app.secret_key=secrets.token_bytes(32)
+lock=threading.RLock()
+camera=None
+last={}
+last_at=0
+sent_at=0
+stage=1
+db=None
+ticket=""
+codes={}
+attempts={}
+send=None
+roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display"}
+items={"A101":("包裹","書店","D01","B01",True),
+       "R17":("掛號","學校","D01","B01",False),
+       "X88":("包裹","陌生商店","D01","B01",False),
+       "B02":("包裹","文具店","D02","B02",True)}
+def sha(buf):return hashlib.sha256(buf).hexdigest()
+def task():
+    return db.execute("SELECT * FROM tasks ORDER BY rowid DESC LIMIT 1").fetchone()
+def event(what,detail=""):
+    t=task()
+    db.execute("INSERT INTO events VALUES(?,?,?,?,?,?,?,?)",
+       (time.time(),t["sid"] if t else "",what,detail,last.get("phase",""),
+        last.get("base"),last.get("delta"),last.get("op","")))
+def update(status):
+    db.execute("UPDATE tasks SET status=? WHERE sid=?",(status,task()["sid"]))
+    event(status)
+def setup(level):
+    global stage,db,codes,ticket,last,last_at
+    stage=level
+    ticket=""
+    last={}
+    last_at=0
+    HOME.mkdir(exist_ok=True,parents=True,mode=0o700)
+    path=HOME/"codes.json"
+    if not path.exists():
+        path.write_text(json.dumps({k:secrets.token_urlsafe(14) for k in roles},indent=2))
+        path.chmod(0o600)
+    codes=json.loads(path.read_text())
+    db=sqlite3.connect(HOME/"bell.sqlite",check_same_thread=False,isolation_level=None)
+    db.row_factory=sqlite3.Row
+    db.executescript("""
+      CREATE TABLE IF NOT EXISTS tasks(sid TEXT PRIMARY KEY,item TEXT,courier TEXT,
+      status TEXT,deadline INTEGER,nonce TEXT,stage INTEGER,boot TEXT,issued INTEGER,
+      ink BLOB,sig BLOB,digest TEXT,ticket_hash TEXT UNIQUE,op TEXT UNIQUE);
+      CREATE TABLE IF NOT EXISTS events(ts REAL,sid TEXT,event TEXT,detail TEXT,
+      phase TEXT,baseline INTEGER,delta INTEGER,op TEXT);
+      CREATE TABLE IF NOT EXISTS keys(owner TEXT PRIMARY KEY,spki BLOB);
+      CREATE TABLE IF NOT EXISTS dispatch(item TEXT PRIMARY KEY,kind TEXT,sender TEXT,
+      courier TEXT,bell TEXT);
+      CREATE TABLE IF NOT EXISTS orders(item TEXT PRIMARY KEY);
+    """)
+    for item,(kind,sender,driver,addr,ordered) in items.items():
+        db.execute("INSERT OR IGNORE INTO dispatch VALUES(?,?,?,?,?)",(item,kind,sender,driver,addr))
+        if ordered:db.execute("INSERT OR IGNORE INTO orders VALUES(?)",(item,))
+    # Never reissue a command after restart.
+    t=task()
+    if t and t["status"] in ("選件","待簽名","待核銷"):update("已失效")
+    if t and t["status"]=="已核銷":update("待處理")
 
-ROOT = Path(__file__).resolve().parent
-mutex = threading.RLock()
-log = []
-client = None
-serial_port = None
-device = "電腦模擬"
-cfg = None
-last = 0
-last_bell = False
-band = []
-pending = None
-s = dict(phase="待機", item="A101", count=0, inner=True, outer=True, light=300,
-         motor="鎖定", note="請先按門鈴", sid=0, code="", used="", expiry=0)
+def assigned(driver,item):
+    return db.execute("SELECT 1 FROM dispatch WHERE item=? AND courier=? AND bell='B01'",
+                      (item,driver)).fetchone() is not None
+def online():return time.monotonic()-last_at<2 and bool(last)
+def available():return online() and last["phase"]=="READY"
+def expire():
+    global ticket
+    t=task()
+    if not t:return
+    if t["status"] in ("選件","待簽名","待核銷") and (time.time()>=t["deadline"] or
+       not available() or t["boot"]!=last.get("boot")):
+        ticket=""
+        update("已失效")
+    if t["status"]=="已核銷" and (not online() or t["boot"]!=last.get("boot") or
+       (last.get("op")!=t["op"] and time.time()>sent_at+5)):
+        update("待處理")
+def receive(p):
+    global last,last_at
+    with lock:
+        if abs(time.time()-p["ts"])>2:return
+        prev=last
+        if p["boot"]==prev.get("boot") and p["seq"]<=prev["seq"]:return
+        last=p
+        last_at=time.monotonic()
+        if p["phase"]!=prev.get("phase"):event("UNO",p["phase"])
+        expire()
+        t=task()
+        if not t:return
+        if t["status"]=="已核銷" and p["op"]==t["op"]:
+            if p["phase"]=="DONE":update("已交付")
+            if p["phase"]=="HOLD":update("待處理")
+        if p["bell"] and not prev.get("bell") and t["status"]=="選件" and available():
+            if stage==3 and not assigned(t["courier"],t["item"]):
+                update("未指派")
+                return
+            now=int(time.time())
+            db.execute("UPDATE tasks SET deadline=?,issued=? WHERE sid=?",(now+120,now,t["sid"]))
+            update("待簽名")
 
-def report(msg):
-    s["note"] = msg
-    log.append([time.strftime("%H:%M:%S"), s["sid"], s["item"], s["phase"],
-                int(s["outer"]), int(s["inner"]), s["light"], s["count"], s["motor"], msg])
+def record(t,digest):
+    return "|".join(["RS1",t["item"],"B01","U01",t["courier"],t["sid"],str(t["issued"]),
+                     str(t["deadline"]),t["nonce"],digest]).encode("ascii")
+def registered():
+    return db.execute("SELECT spki FROM keys WHERE owner='U01'").fetchone()
+def verify(t,digest,sig):
+    if len(sig)!=64 or not registered():return False
+    key=serialization.load_der_public_key(registered()[0])
+    der=utils.encode_dss_signature(int.from_bytes(sig[:32],"big"),int.from_bytes(sig[32:],"big"))
+    try:key.verify(der,record(t,digest),ec.ECDSA(hashes.SHA256()))
+    except (InvalidSignature,ValueError):return False
+    return True
 
-def move(target):
-    global pending
-    if cfg.mode == "sim":
-        s["motor"] = target
+@app.after_request
+def secure(r):
+    r.headers.update({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
+       "Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+       "Referrer-Policy":"no-referrer"})
+    return r
+
+@app.get("/<page>")
+def page(page):
+    if page=="jsQR.js":
+        f=HOME/"jsQR.js"
+        if not f.exists():abort(404)
+        return Response(f.read_bytes(),mimetype="application/javascript")
+    if page not in roles.values():abort(404)
+    return Response((HERE/"lab.html").read_bytes(),mimetype="text/html")
+
+def identity():
+    uid=session.get("uid")
+    if uid not in roles:abort(401)
+    return uid
+def deny(text):
+    event("拒絕",text)
+    return jsonify(error=text),403
+
+@app.post("/api")
+def api():
+    global ticket,sent_at
+    if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
+    d=request.get_json()
+    if not isinstance(d,dict):abort(400)
+    a=d.get("action")
+    with lock:
+        if a=="login":
+            uid=d.get("uid","")
+            if not isinstance(uid,str) or uid not in codes:abort(403)
+            now=time.monotonic()
+            recent=[v for v in attempts.get(uid,[]) if now-v<60]
+            if len(recent)>=8:abort(429)
+            if not secrets.compare_digest(str(d.get("password","")).encode(),codes[uid].encode()):
+                attempts[uid]=recent+[now]
+                abort(403)
+            session.clear()
+            session.permanent=True
+            session["uid"]=uid
+            session["csrf"]=secrets.token_hex(20)
+            return jsonify(csrf=session["csrf"])
+        uid=identity()
+        if d.get("csrf")!=session["csrf"]:abort(403)
+        if a=="logout":
+            session.clear()
+            return jsonify(ok=True)
+        if a=="register" and uid=="U01" and stage>=2:
+            if registered():return deny("已登記，禁止覆寫")
+            try:
+                spki=base64.b64decode(d["spki"],validate=True)
+                pub=serialization.load_der_public_key(spki)
+                if not isinstance(pub,ec.EllipticCurvePublicKey) or not isinstance(pub.curve,ec.SECP256R1):raise ValueError
+            except (TypeError,KeyError,ValueError):return deny("公鑰格式錯誤")
+            db.execute("INSERT INTO keys VALUES('U01',?)",(spki,))
+            return jsonify(ok=True)
+        expire()
+        t=task()
+        item=d.get("item")
+        if a=="select" and roles[uid]=="courier":
+            if item not in items or (stage==3 and not assigned(uid,item)):return deny("未指派或地址不符")
+            if not available():return deny("裝置未就緒")
+            if t and t["status"] in ("選件","待簽名","待核銷","已核銷"):return deny("已有任務")
+            if stage>=2 and not registered():return deny("請先登記手機")
+            db.execute("INSERT INTO tasks(sid,item,courier,status,deadline,nonce,stage,boot) VALUES(?,?,?,?,?,?,?,?)",
+                (secrets.token_hex(12),item,uid,"選件",int(time.time())+120,secrets.token_hex(16),stage,last["boot"]))
+            event("選件",item)
+            return jsonify(ok=True)
+        if not t or d.get("sid")!=t["sid"] or item!=t["item"]:return deny("任務或件號不符")
+        if a=="reject" and uid=="U01" and t["status"] in ("待簽名","待核銷"):
+            ticket=""
+            update("已拒收")
+            return jsonify(ok=True)
+        if a=="sign" and uid=="U01" and t["status"]=="待簽名":
+            try:
+                ink=base64.b64decode(d["ink"],validate=True)
+                im=Image.open(io.BytesIO(ink))
+                if im.format!="PNG" or im.size!=(500,170):raise ValueError
+                if sum(im.convert("RGBA").getchannel("A").histogram()[128:])<30:raise ValueError
+                sig=base64.b64decode(d.get("sig",""),validate=True)
+            except (ValueError,KeyError,TypeError,OSError):return deny("筆跡格式或內容錯誤")
+            digest=sha(ink)
+            if stage>=2 and not verify(t,digest,sig):return deny("簽章不符")
+            ticket="RS1."+secrets.token_hex(16)
+            db.execute("UPDATE tasks SET status='待核銷',ink=?,digest=?,sig=?,ticket_hash=? WHERE sid=?",
+                 (ink,digest,sig,sha(ticket.encode()),t["sid"]))
+            event("待核銷")
+            return jsonify(ok=True)
+        if a=="redeem" and uid==t["courier"]:
+            code=str(d.get("code",""))
+            if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return deny("拒絕非票號內容")
+            if t["status"]!="待核銷" or not secrets.compare_digest(t["ticket_hash"],sha(code.encode())):
+                return deny("票已使用、逾時或不符")
+            if stage==3 and not assigned(uid,item):return deny("派件已變更")
+            if stage>=2 and (sha(t["ink"])!=t["digest"] or not verify(t,t["digest"],t["sig"])):
+                return deny("核銷驗章失敗")
+            op=secrets.token_hex(6)
+            # Conditional update is committed before dispatch. No retry on ambiguous delivery.
+            result=db.execute("UPDATE tasks SET status='已核銷',op=? WHERE sid=? AND status='待核銷' AND deadline>?",
+                              (op,t["sid"],int(time.time())))
+            if result.rowcount!=1:return deny("已過期或重複")
+            ticket=""
+            sent_at=time.time()
+            event("核銷",op)
+            try:send(op,t["boot"])
+            except Exception:
+                update("待處理")
+                return deny("未收到裝置回報，請人工檢查")
+            return jsonify(ok=True)
+        return deny("角色、期限或順序不符")
+
+@app.get("/state")
+def state():
+    uid=identity()
+    with lock:
+        expire()
+        t=task()
+        data=dict(uid=uid,stage=stage,csrf=session["csrf"],online=online(),
+                  phase=last.get("phase","離線") if online() else "離線",
+                  paired=bool(registered()),status="待機")
+        if uid=="B01":data["values"]=[last.get(k) for k in ["inner","outer","up","guard","delta","base"]]
+        if not t or uid not in ("U01","B01",t["courier"]):return jsonify(data)
+        if uid=="U01" and t["status"]=="選件":return jsonify(data)
+        data.update(status=t["status"],sid=t["sid"],item=t["item"],remaining=max(0,t["deadline"]-int(time.time())))
+        if uid=="U01":
+            meta=db.execute("SELECT kind,sender FROM dispatch WHERE item=?",(t["item"],)).fetchone()
+            known=db.execute("SELECT 1 FROM orders WHERE item=?",(t["item"],)).fetchone()
+            data.update(kind=meta[0],sender=meta[1],prefix=record(t,"").decode() if t["issued"] else "")
+            if stage==3:data["order"]="不適用" if meta[0]=="掛號" else ("符合訂單" if known else "未預期包裹")
+        if uid==t["courier"] and t["op"]:
+            data["receipt"]=("簽章已驗證" if stage>=2 else "已核銷")+" · 林○○"
+        return jsonify(data)
+
+@app.get("/media/<kind>")
+def media(kind):
+    uid=identity()
+    with lock:
+        expire()
+        t=task()
+        if not t or request.args.get("sid")!=t["sid"]:abort(403)
+        if kind=="camera" and uid=="U01" and t["status"]=="待簽名":
+            if camera is None:abort(503)
+            return Response(camera(),mimetype="image/jpeg")
+        if uid!="B01" or t["status"]!="待核銷":abort(403)
+        if kind=="ink" and stage==1:return Response(t["ink"],mimetype="image/png")
+        if kind=="qr" and ticket:
+            out=io.BytesIO()
+            qrcode.make(ticket,border=4,box_size=9).save(out,format="PNG")
+            return Response(out.getvalue(),mimetype="image/png")
+        abort(403)
+
+def start_usb(port):
+    global send
+    import serial
+    board=serial.Serial(port,9600,timeout=1)
+    boot=secrets.token_hex(8)
+    def rx():
+        seq=0
+        while True:
+            try:p=parse(board.readline().decode("ascii").strip())
+            except ValueError:continue
+            seq+=1
+            receive(dict(p,boot=boot,ts=time.time(),seq=seq))
+    def tx(op,expected):
+        if boot!=expected:raise RuntimeError("stale boot")
+        board.write(("G"+op+"\n").encode())
+    send=tx
+    threading.Thread(target=rx,daemon=True).start()
+
+def start_mqtt():
+    global send
+    c=broker(stage,"server")
+    c.on_connect=lambda client,*args:client.subscribe(ROOT+"state")
+    def incoming(client,user,message):
+        if not message.retain:
+            try:receive(json.loads(message.payload))
+            except (TypeError,KeyError,ValueError):return
+    def tx(op,boot):
+        info=c.publish(ROOT+"cmd",json.dumps(dict(op=op,boot=boot,until=time.time()+3)))
+        if info.rc:raise RuntimeError("broker offline")
+    c.on_message=incoming
+    c.loop_start()
+    send=tx
+
+def start_camera():
+    global camera
+    from picamera2 import Picamera2
+    cam=Picamera2()
+    cam.configure(cam.create_preview_configuration(main={"size":(640,480),"format":"RGB888"}))
+    cam.start()
+    def jpeg():
+        out=io.BytesIO()
+        cam.capture_file(out,format="jpeg")
+        return out.getvalue()
+    camera=jpeg
+
+def main():
+    from waitress import serve
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--stage",type=int,choices=[1,2,3],required=True)
+    parser.add_argument("--usb")
+    parser.add_argument("--camera",action="store_true")
+    parser.add_argument("--export",action="store_true")
+    parser.add_argument("--reset-key",action="store_true")
+    a=parser.parse_args()
+    if a.export:
+        conn=sqlite3.connect(HOME/"bell.sqlite")
+        path=HOME/time.strftime("log-%Y%m%d-%H%M%S.csv")
+        with path.open("x",encoding="utf-8-sig",newline="") as f:
+            out=csv.writer(f)
+            out.writerow("ts sid event detail phase baseline delta op".split())
+            out.writerows(conn.execute("SELECT * FROM events ORDER BY rowid"))
+        print(path)
         return
-    op = secrets.token_hex(5)
-    pending = (op, target, time.monotonic())
-    s["motor"] = "等待回報"
-    cmd = ("U" if target == "釋放" else "L") + op
-    if serial_port:
-        serial_port.write((cmd+"\n").encode())
-    else:
-        client.publish("bell/B01/cmd",cmd)
-
-def check():
-    p = s["phase"]
-    if p in ("待簽名","待核銷") and time.monotonic() >= s["expiry"]:
-        s.update(phase="已逾時",code="")
-        report("已逾時，請取件復歸")
-    if cfg.mode!="sim" and (time.monotonic()-last>2 or
-            (pending and time.monotonic()-pending[2]>2)):
-        if s["phase"]!="離線":
-            s.update(phase="離線",code="",motor="未知")
-            report("未收到裝置資料或動作回報，檢查後復歸")
-
-def evaluate():
-    p=s["phase"]
-    if pending or p not in ("等開外門","等開內蓋","放件中","等關外門","待處理"):
+    setup(a.stage)
+    if a.reset_key:
+        db.execute("DELETE FROM keys")
+        print("Register U01 again before use")
         return
-    if p=="等開外門" and not s["outer"]:
-        s["phase"]="等開內蓋"
-        report("請打開內蓋")
-    elif p=="等開內蓋" and not s["inner"] and not s["outer"]:
-        s["phase"]="放件中"
-        report("請放入物品，再關內蓋")
-    elif p=="放件中" and s["inner"] and not s["outer"]:
-        s["phase"]="等關外門"
-        report("請關外門")
-    elif p=="等關外門" and not s["inner"]:
-        s["phase"]="放件中"
-    elif p in ("等開內蓋","放件中") and s["outer"]:
-        s["phase"]="待處理"
-        report("順序錯誤，人工檢查後復歸")
-    elif p=="等關外門" and s["outer"] and s["inner"] and len(band)>=3:
-        if max(band)<=cfg.low:
-            s["phase"]="交付完成" if cfg.mode=="sim" else "等鎖定回報"
-            move("鎖定")
-            report("有物，送出鎖定命令")
-        else:
-            s["phase"]="待處理"
-            report("空關或讀值不確定，不上鎖")
-
-def action(a,d):
-    global pending
-    check()
-    p=s["phase"]
-    if a=="reset":
-        if cfg.mode!="sim" and (time.monotonic()-last>2 or not s["inner"] or
-                not s["outer"] or len(band)<3 or min(band)<cfg.high):
-            return report("請確認裝置在線、移走物品並關妥兩蓋")
-        if pending and time.monotonic()-pending[2]<2:
-            return report("請等待馬達回報")
-        pending=None
-        s.update(phase="待機",code="",inner=True,outer=True,expiry=0)
-        if cfg.mode=="sim":
-            s["light"]=300
-        move("鎖定")
-        return report("已復歸，累計開閂次數保留")
-    if a=="replay":
-        return report("拒絕重掃，票已使用" if s["used"] else "還沒有用過的票")
-    if a=="redeem" and d.get("code") and d["code"]==s["used"]:
-        return report("拒絕重掃，票已使用")
-    if pending or p=="離線":
-        return report("裝置未就緒，請檢查後復歸")
-    if a=="bell" and p=="待機":
-        if cfg.mode!="sim" and not d.get("physical"):
-            return report("請按實體 D2")
-        if d.get("courier")!="D01" or d.get("item") not in ("A101","R17"):
-            return report("未指派，拒絕建立任務")
-        if not (s["inner"] and s["outer"] and s["light"]>=cfg.high):
-            return report("請先確認兩蓋關閉且空箱")
-        s.update(item=d["item"],sid=s["sid"]+1,phase="待簽名",expiry=time.monotonic()+120)
-        return report("核對件號，請在白框簽名")
-    if a=="sign" and p=="待簽名" and d.get("sid")==s["sid"] and d.get("ink"):
-        s.update(phase="待核銷",code="RS1."+secrets.token_hex(16))
-        return report("已簽名，尚未開閂")
-    if a=="redeem" and p=="待核銷" and secrets.compare_digest(s["code"].encode(),str(d.get("code")).encode()):
-        s.update(used=s["code"],code="",phase="等開外門",count=s["count"]+1)
-        move("釋放")
-        return report("核銷一次，請開外門")
-    if cfg.mode=="sim" and a in ("outer","inner","put") and p in (
-            "等開外門","等開內蓋","放件中","等關外門"):
-        if a=="put":
-            if p!="放件中": return report("請先打開兩蓋")
-            s["light"]=40
-            report("已放入物品")
-        else:
-            s[a]=not s[a]
-        band[:]=[s["light"]]*3
-        return evaluate()
-    report("拒絕操作，請確認目前階段、筆跡和票號")
-
-selection=dict(item="A101",courier="D01")
-def receive(line):
-    global last,last_bell,pending
-    with mutex:
-        if line.startswith("ACK,"):
-            if pending and line[4:]==pending[0] and s["phase"]!="離線":
-                s["motor"]=pending[1]
-                pending=None
-                if s["phase"]=="等鎖定回報": s["phase"]="交付完成"
-                report("UNO 已執行指令，仍需目視確認")
-            return
-        try: bell,inner,outer,dark,lit,diff=map(int,line.split(","))
-        except ValueError: return
-        last=time.monotonic()
-        old=(s["inner"],s["outer"])
-        s.update(inner=bool(inner),outer=outer==cfg.closed,light=diff*cfg.direction)
-        if old!=(s["inner"],s["outer"]): band.clear()
-        band.append(s["light"])
-        del band[:-3]
-        if bell and not last_bell: action("bell",dict(selection,physical=True))
-        last_bell=bool(bell)
-        evaluate()
-
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self,*args): pass
-    def send(self,data,kind="application/json"):
-        if isinstance(data,str): data=data.encode()
-        self.send_response(200)
-        self.send_header("Content-Type",kind+"; charset=utf-8")
-        self.send_header("Cache-Control","no-store")
-        self.send_header("Content-Length",str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-    def do_GET(self):
-        path=urlsplit(self.path).path
-        if path=="/": return self.send((ROOT/"lab.html").read_bytes(),"text/html")
-        with mutex:
-            check()
-            if path=="/state":
-                view={k:v for k,v in s.items() if k not in ("used","expiry")}
-                view.update(device=device,qr=bool(qrcode),left=max(0,int(s["expiry"]-time.monotonic())))
-                return self.send(json.dumps(view))
-            if path=="/qr" and qrcode and s["code"]:
-                img=qrcode.make(s["code"],image_factory=qrcode.image.svg.SvgPathImage)
-                return self.send(img.to_string(),"image/svg+xml")
-            if path=="/log.csv":
-                out=io.StringIO()
-                csv.writer(out).writerows([["時間","任務","件號","階段","外關","內關","光差","開閂命令","馬達","事件"]]+log)
-                return self.send("\ufeff"+out.getvalue(),"text/csv")
-        self.send_error(404)
-    def do_POST(self):
-        if self.path!="/action" or self.headers.get("X-Lab")!="1" or self.headers.get("Host")!="127.0.0.1:8080":
-            return self.send_error(403)
-        size=int(self.headers.get("Content-Length","0"))
-        if size>4096: return self.send_error(413)
-        d=json.loads(self.rfile.read(size))
-        with mutex:
-            if d["a"]=="select":
-                selection.update(item=d["item"],courier=d["courier"])
-                report("選件完成，請按實體 D2")
-            else:
-                d.pop("physical",None)
-                action(d["a"],d)
-        self.send("{}")
-
-if __name__=="__main__":
-    ap=argparse.ArgumentParser()
-    ap.add_argument("--mode",choices=["sim","usb","mqtt"],default="sim")
-    ap.add_argument("--port")
-    ap.add_argument("--closed",type=int,choices=(0,1),default=0)
-    ap.add_argument("--direction",type=int,choices=(-1,1),default=1)
-    ap.add_argument("--low",type=int,default=100)
-    ap.add_argument("--high",type=int,default=200)
-    cfg=ap.parse_args()
-    if cfg.low>=cfg.high: ap.error("low must be below high")
-    if cfg.mode!="sim":
-        s.update(phase="離線",motor="未知",note="收到讀值後請按取件復歸")
-        if cfg.mode=="usb":
-            import serial
-            serial_port=serial.Serial(cfg.port,9600,timeout=1)
-            def read_usb():
-                while True: receive(serial_port.readline().decode(errors="ignore").strip())
-            threading.Thread(target=read_usb,daemon=True).start()
-            device="USB "+cfg.port
-        else:
-            import paho.mqtt.client as mqtt
-            client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-            def connect(c,*args):
-                for t in ["state","ack"]: c.subscribe("bell/B01/"+t)
-            client.on_connect=connect
-            client.on_message=lambda c,u,m: receive(m.payload.decode(errors="ignore"))
-            client.connect("127.0.0.1")
-            client.loop_start()
-            device="MQTT B01"
-    server=HTTPServer(("127.0.0.1",8080),Handler)
-    print("http://127.0.0.1:8080",flush=True)
-    try: server.serve_forever()
-    except KeyboardInterrupt: pass
+    if a.camera:start_camera()
+    if a.usb:start_usb(a.usb)
+    else:start_mqtt()
+    print("http://127.0.0.1:8080/display  |  codes:",HOME/"codes.json",flush=True)
+    serve(app,host="127.0.0.1",port=8080,threads=6,clear_untrusted_proxy_headers=True)
+if __name__=="__main__":main()

@@ -1,27 +1,58 @@
-"""Local Mosquitto to USB adapter for the bench lab."""
-import re,sys,serial
-import paho.mqtt.client as mqtt
+"""Pi: python gateway.py /dev/ttyACM0 --stage 1"""
+import argparse, json, os, re, secrets, ssl, time
+from pathlib import Path
 
-def connect(client,userdata,flags,reason,props):
-    client.subscribe('bell/B01/cmd')
+HOME = Path(os.environ.get("BELL_HOME", Path.home()/".bell"))
+ROOT = "bell/B01/"
 
-def command(client,userdata,msg):
-    if not msg.retain and re.fullmatch(rb'[UL][a-f0-9]{10}',msg.payload):
-        board.write(msg.payload+b'\n')
+def broker(stage, who):
+    import paho.mqtt.client as mqtt
+    c=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    if stage>=2:
+        c.tls_set(ca_certs=str(HOME/"ca.crt"),certfile=str(HOME/(who+".crt")),
+                  keyfile=str(HOME/(who+".key")),tls_version=ssl.PROTOCOL_TLS_CLIENT)
+    c.connect_async("127.0.0.1",8883 if stage>=2 else 1883,keepalive=10)
+    return c
 
-with serial.Serial(sys.argv[1],9600,timeout=1) as board:
-    client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-    client.on_connect=connect
-    client.on_message=command
-    client.connect('127.0.0.1')
-    client.loop_start()
-    try:
+def parse(line):
+    b,i,o,d,l,delta,u,s,phase,op,base=line.split(",")
+    return dict(bell=int(b),inner=int(i),outer=int(o),dark=int(d),light=int(l),
+                delta=int(delta),up=int(u),guard=int(s),phase=phase,op=op,base=int(base))
+
+def main():
+    import serial
+    args=argparse.ArgumentParser()
+    args.add_argument("port")
+    args.add_argument("--stage",type=int,choices=(1,2,3),required=True)
+    a=args.parse_args()
+    boot=secrets.token_hex(8)
+    sent=set()
+    c=broker(a.stage,"bridge")
+    with serial.Serial(a.port,9600,timeout=1) as port:
+        c.on_connect=lambda cl,*args: cl.subscribe(ROOT+"cmd")
+        def command(cl,user,msg):
+            if msg.retain:return
+            try:
+                req=json.loads(msg.payload)
+                op=req["op"]
+                if (not re.fullmatch("[0-9a-f]{12}",op) or op in sent or
+                    req["boot"]!=boot or not 0<req["until"]-time.time()<=4):return
+                sent.add(op)
+                port.write(("G"+op+"\n").encode())
+            except (ValueError,KeyError,TypeError):return
+        c.on_message=command
+        c.loop_start()
+        seq=0
+        old=None
         while True:
-            line=board.readline().strip()
-            if not line: continue
-            topic='ack' if line.startswith(b'ACK,') else 'state'
-            client.publish('bell/B01/'+topic,line)
-            print(topic,line.decode(errors='replace'),flush=True)
-    finally:
-        client.disconnect()
-        client.loop_stop()
+            try: packet=parse(port.readline().decode("ascii").strip())
+            except ValueError:continue
+            seq+=1
+            packet.update(boot=boot,seq=seq,ts=time.time())
+            payload=json.dumps(packet)
+            c.publish(ROOT+"state",payload)
+            if packet["phase"]!=old:
+                print(packet,flush=True)
+                c.publish(ROOT+"ack",payload)
+                old=packet["phase"]
+if __name__=="__main__":main()

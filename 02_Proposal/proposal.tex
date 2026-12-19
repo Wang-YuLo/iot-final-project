@@ -8,6 +8,8 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage{titlesec}
 \titlespacing*{\section}{0pt}{8pt}{3pt}
 \usepackage{authblk}\usepackage{etoolbox}
@@ -15,7 +17,7 @@
 \setlist[itemize]{itemsep=2pt,parsep=0pt,topsep=2pt}
 \setlist[enumerate]{itemsep=2pt,parsep=0pt,topsep=2pt}
 
-\title{\textbf{Smart Doorbell with Remote Personal Signature}\\[0.2em]\large IoT Final Project Proposal}
+\title{\textbf{Smart Doorbell for Remote Delivery Signatures}\\[0.2em]\large IoT Final Project Proposal}
 \author{Lin, Hang Wu (b09605011)}
 \date{\today}
 
@@ -26,69 +28,137 @@
 \section{Need}
 In Taiwan, parcels and registered mail usually have to be signed for by the recipient. A resident who is away on weekdays cannot sign, so the courier calls, gets no answer, and either redelivers or leaves a pick-up notice. I want the resident to sign personally and remotely while the courier is at the door, without giving scammers a new channel: fake logistics messages are already a common scam, so remote signing will be a target.
 
+\section{Twist}
+The resident's phone signs a record tied to one item, one doorbell and one delivery session. From Stage 2 onward, the courier scans a one-time ticket and receives a verification result without access to the handwritten signature image. Stage 3 checks the courier's assignment and delivery address before sending a signing request.
+
+\section{Existing Methods}
+Ring notifies the resident, and Alexa+ Greetings can talk to the courier on the resident's behalf~\cite{ring}. Amazon Key gives the carrier one-time access to a garage~\cite{amazon}. Yale's delivery box gives the courier a one-time code~\cite{yale}. Gainwise's parcel box lets the courier scan a QR code and enter an authorization password without an app~\cite{gainwise}. Community lockers add one-time pick-up codes~\cite{waferbox} and printed receipts after drop-off~\cite{awtek}. These product descriptions focus on access and notification. My project adds a verifiable record of acceptance for each item. I have not tested these products or conducted an exhaustive search, so I make no claim of priority.
+
 \section{Approach}
 A doorbell with a model parcel box, following the real handover order: show, check, sign, hand over. Registered mail and parcels share one flow.
 
 \begin{enumerate}
   \item The courier selects the item on a courier web page and presses the physical bell.
-  \item The resident's phone shows the item, sender information and the doorbell camera view, to check the parcel's appearance.
+  \item The resident's phone shows the item, sender information and the live doorbell camera view, to check the parcel's appearance.
   \item The resident signs by hand on the phone.
-  \item The door display shows a one-time QR code bound to this signature. The courier scans it, the platform redeems it once, and the box latch opens.
-  \item The courier puts the parcel in and closes the box; the box locks and the resident is notified.
+  \item The door display shows a one-time QR code bound to this signature. The courier scans it; the platform redeems it once, the courier page confirms the signature, and the outer door unlocks.
+  \item The courier places the item inside and closes the black inner lid and outer door. A light sensor checks whether the item blocks the light path. The controller commands the latch to lock only when the lid and door are closed and the beam is blocked, then notifies the resident. Otherwise, the box stays unlocked and both parties receive a pending notice.
 \end{enumerate}
 
-\section{Staged Plan}
-Each stage ends with a working demo and a short backup video. All four layers exist from Stage 1.
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=3.3cm,y=-0.46cm,font=\footnotesize,>=Stealth]
+\foreach \x/\n in {0/Courier page,1/Doorbell (UNO),2/Backend,3/Resident phone,4/Door display}{
+  \node[draw,fill=white,inner sep=2pt] at (\x,0) {\n};
+  \draw[dotted] (\x,0.5)--(\x,10.5);}
+\draw[->] (0,1.5)--(2,1.5) node[midway,above] {select item};
+\draw[->] (0,2.5)--(1,2.5) node[midway,above] {press bell};
+\draw[->] (1,3.5)--(2,3.5) node[midway,above] {BELL (via Pi gateway)};
+\draw[->] (2,4.5)--(3,4.5) node[midway,above] {request, camera view};
+\draw[->] (3,5.5)--(2,5.5) node[midway,above] {signature};
+\draw[->] (2,6.5)--(4,6.5) node[midway,above] {QR ticket};
+\draw[->] (0,7.5)--(2,7.5) node[midway,above] {scan QR, redeem once};
+\draw[->] (2,8.5)--(1,8.5) node[midway,above] {UNLOCK};
+\draw[->] (1,9.5)--(2,9.5) node[midway,above] {item detected, door closed};
+\draw[->] (2,10.5)--(3,10.5) node[midway,above] {delivered};
+\end{tikzpicture}
+\caption{One signing (Stage~1).}
+\end{figure}
 
-\renewcommand{\arraystretch}{1.25}
-\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{0.2\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\section{System}
+\begin{itemize}
+  \item \textbf{Things:} UNO with doorbell button and a servo latch on the outer door. The box has two layers: an inner compartment with a transparent floor and a black lid, a light source under the floor and a light sensor in the lid: an item blocks the light, and the closed lid keeps ambient light out. A switch on the inner lid and a photo interrupter on the outer door report when each is closed. The Pi has a 7'' touchscreen (door display) and a camera module (live doorbell view).
+  \item \textbf{Conversion:} UNO $\leftrightarrow$ gateway on the Pi~4 (USB serial, south); gateway $\leftrightarrow$ Mosquitto (MQTT, north).
+  \item \textbf{Cyber:} Python backend, also the simulated carrier platform, with SQLite.
+  \item \textbf{UI:} resident signing page, door display, courier page.
+\end{itemize}
+
+\section{Staged Plan}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Date} & \textbf{Stage} & \textbf{What is built and shown} & \textbf{Fallback} \\
+\textbf{Stage} & \textbf{Planned Implementation} & \textbf{Demonstration} \\
 \midrule
-12/19--20 & 1. Remote signing
-  & The full flow above, with a one-time ticket looked up by the server. A used or expired ticket is rejected, and the box stays locked until redemption.
-  & LED instead of servo latch; USB barcode scanner or typed ticket instead of camera scan. \\
+\textbf{1. Remote signing}\newline 12/19--20\newline The resident signs from anywhere and the box opens.
+  & \begin{itemize}[leftmargin=1em,itemsep=1pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+  \item Two-layer box, bell, latch and sensors; gateway to MQTT
+  \item One-time tickets: a double scan unlocks once
+  \item Delivered only if the inner lid is closed, an item is detected and the outer door is closed; otherwise ``pending''
+  \item Three pages over HTTPS (Cloudflare Tunnel): resident (item, sender, camera view, signing canvas), door display (signature image, QR), courier (select item, scan, result)
+\end{itemize}
+  & \begin{itemize}[leftmargin=1em,itemsep=1pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+  \item The full flow (Figure~1)
+  \item A used or expired ticket is rejected
+  \item The box stays locked until redemption
+  \item A closed empty box is marked pending
+\end{itemize} \\
 \addlinespace
-12/21 & 2. Key for privacy
-  & The door screen shows only a random ticket, never name, handwriting or phone. The phone holds a key pair (public key registered once) and signs order, bell, time, nonce and a digest of the handwriting (ECDSA, Web Crypto). MQTT and web use TLS; Wireshark shows the difference. A changed field or a signature moved to another order is rejected.
-  & Sign on the Pi and label it simulated if HTTPS on the phone fails. \\
+\textbf{2. Signature authenticity and privacy}\newline 12/21\newline The courier sees only the verification result and masked details.
+  & \begin{itemize}[leftmargin=1em,itemsep=1pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+  \item Phone key pair (ECDSA, Web Crypto); public key registered once
+  \item Each signature covers item, bell, session, time, a one-time random value and a hash of the handwriting
+  \item Door display shows only a random ticket: no name, handwriting or phone
+  \item After the scan: look up the record, check the task, verify the signature, then redeem and unlock
+  \item Courier page shows only ``signature verified'', the item and a masked name
+  \item MQTT over TLS
+\end{itemize}
+  & \begin{itemize}[leftmargin=1em,itemsep=1pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+  \item A changed field or a signature moved to another item is rejected
+  \item A courier account cannot fetch the image
+  \item The redemption checks are tested on their own
+  \item Wireshark on the Pi: Stage~1 plaintext MQTT against Stage~2 TLS
+\end{itemize} \\
 \addlinespace
-12/22 & 3. Anti-scam
-  & A signing request appears only when the doorbell press, a carrier dispatch for this courier and address, and the resident's order list agree. Otherwise it is a normal ring. Items with no matching order are shown as ``unexpected'' for the resident to decide, since registered mail often has none. Attacks: fake courier, signing link sent by SMS or chat, malicious QR on the door, valid code of another order.
-  & Two courier accounts and a fixed dispatch table are enough. \\
+\textbf{3. Anti-scam}\newline 12/22\newline An unassigned courier cannot trigger a signing request.
+  & \begin{itemize}[leftmargin=1em,itemsep=1pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+  \item The gate of Figure~2, with a dispatch table (two courier accounts) and an order table
+  \item The resident page shows item type and order status separately: a parcel is ``matching'' or ``unexpected''; registered mail shows ``not applicable'' (it often has no order) and can still be signed
+  \item A signing task is reached only from the logged-in pending list; the endpoint accepts only an unexpired task of this resident tied to a bell event
+  \item The scan page accepts only the ticket format and never opens a URL from the code
+\end{itemize}
+  & \begin{itemize}[leftmargin=1em,itemsep=1pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+  \item Four attacks are rejected: an unassigned courier account; a signing link sent by SMS or chat (it cannot create or redeem a task); a malicious QR on the door; a valid code of another order
+  \item For each: which check stops it, and whether a phone-only signature would accept it (not applicable if that baseline has no scan entry)
+  \item A registered letter without an order and an unexpected parcel from a genuine account are labelled differently
+  \item Test the request gate independently of Stage~2 verification
+  \item The tests show that the system rejects these cases, not that a person would never be fooled
+\end{itemize} \\
 \addlinespace
-12/23 & Freeze
+\textbf{12/23 freeze}
   & No new features. Pick what to show, record backup videos, rehearse.
   & \\
 \bottomrule
 \end{tabularx}
+\normalsize
 
-\medskip
-\textbf{Future work (report only).} Several parcels a day: a shared box area for the whole building, with the system assigning one compartment per parcel. Cash on delivery: payment confirmed by the platform before the signature is accepted.
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,node distance=11mm,box/.style={draw,rounded corners,inner sep=3pt,align=center}]
+\node[box] (bell) {Bell press};
+\node[box,right=of bell] (gate) {Assigned item?\\Address matches?\\Current task?};
+\node[box,right=of gate] (req) {Signing request};
+\node[box,right=of req] (lab) {Parcel: matching\\or unexpected\\Registered mail:\\not applicable};
+\node[box,below=of gate] (ring) {Normal ring only};
+\draw[->] (bell)--(gate);
+\draw[->] (gate)--node[above]{all yes}(req);
+\draw[->] (req)--(lab);
+\draw[->] (gate)--node[right]{any no}(ring);
+\end{tikzpicture}
+\caption{Stage~3 gate.}
+\end{figure}
 
-\section{Twist}
-Existing designs prove who may open the box, not that the recipient personally accepted this item. I make the signature itself the credential: signed by a key on the resident's phone, bound to one item and one door, and redeemed once at the door. A ringing bell produces no signing request unless the carrier's dispatch and the resident's order both agree.
+\section{Limits and Future Work}
+\textbf{Limits.} A valid signature shows that the registered key was used. It cannot establish who operated the phone or whether the courier was present. The prototype assumes the phone and carrier account are secure. A genuine courier may carry a fraudulent order, and even a matching order does not guarantee legitimate contents. Thin or misplaced items may fail to block the light path. The door and light sensors cannot confirm that the latch engaged.
 
-\textbf{Limits.} A signature does not prove the courier is at the door. A stolen phone or carrier account is not covered. A genuine courier with a scam-originated parcel passes the dispatch check; only the order check helps.
-
-\section{System}
-\begin{itemize}
-  \item \textbf{Things:} UNO with doorbell button, servo latch, box-door and floor switches, HDMI screen for the QR, camera if available.
-  \item \textbf{Conversion:} UNO $\leftrightarrow$ gateway on the Pi~4 (USB serial, south); gateway $\leftrightarrow$ Mosquitto (MQTT, north).
-  \item \textbf{Cyber:} Python backend, also the simulated carrier platform, with SQLite for dispatches, tickets and the event log.
-  \item \textbf{UI:} resident signing page, door display, courier terminal.
-\end{itemize}
-
-\section{Competition}
-Ring can answer the door on the resident's behalf~\cite{ring}. Amazon Key lets the carrier open a garage after checking the parcel and location~\cite{amazon}. Yale's delivery box gives the courier a code to open the box~\cite{yale}. Gainwise sells a Wi-Fi parcel box with remote unlocking and web delivery records~\cite{gainwise}. These cover access or notification; I have not tested them and claim no first.
-
-The demo contrasts the full flow with a phone-only signature, which the attack cases above would pass.
+\textbf{Future work.} Several parcels a day: a shared box area for the whole building, with the system assigning one compartment per parcel. Cash on delivery: payment confirmed by the platform before the signature is accepted.
 
 {\footnotesize\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
 \bibitem{ring} Ring, ``Alexa+ Greetings.'' \url{https://ring.com/support/articles/kc57h/alexa-plus-greetings}
-\bibitem{amazon} Amazon, ``Amazon Key in-garage delivery.'' \url{https://aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery}
-\bibitem{yale} Yale, ``Smart Delivery Box FAQ.'' \url{https://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD.md}
-\bibitem{gainwise} Gainwise, ``WiFi Smart Parcel Locker SS2508-BOX.'' \url{https://www.globalsources.com/Gate-opener/Intelligent-Courier-Locker-1237183836p.htm}
+\bibitem{amazon} Amazon, ``Amazon Key in-garage delivery.'' \url{https://www.aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery}
+\bibitem{yale} Yale, ``Smart Delivery Box FAQ.'' \url{https://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD}
+\bibitem{gainwise} Gainwise, ``SS2508-BOX.'' \url{https://www.gainwise.com.tw/zh-TW/product/SS2508-BOX.html}
+\bibitem{waferbox} Waferlock, ``WAFERBOX.'' \url{https://www.waferlock.com/tw/product/WAFERBOX/}
+\bibitem{awtek} AWTEK, ``Smart mailbox.'' \url{https://www.awtek.com.tw/ch/case_smartbox.htm}
 \end{thebibliography}}
 
 \end{document}

@@ -22,14 +22,17 @@ def exercise(level):
         r=c.post("/api",json=dict(action=action,csrf=token,**data),headers={"X-Bell":"1"})
         assert r.status_code==(200 if ok else 403),(action,r.data)
     seq=0
-    def tick(bell=0,phase="READY",op="-"):
+    def tick(phase="READY",op="-"):
         nonlocal seq
         seq+=1
-        L.receive(dict(phase=phase,op=op,boot="test",seq=seq,ts=time.time(),bell=bell))
+        L.receive(dict(phase=phase,op=op,boot="test",seq=seq,ts=time.time(),pickup=0))
     resident=users["U01"][0]
     courier=users["D01"][0]
     screen=users["B01"][0]
     tick()
+    post("B01","ring")
+    assert resident.get("/state").json["visitor"] and not L.task() and not ops
+    post("B01","ring",False)
     pk=ec.generate_private_key(ec.SECP256R1())
     enc=lambda b:base64.b64encode(b).decode()
     if level>=2:
@@ -40,7 +43,11 @@ def exercise(level):
         tick()
         post("D01","select",item=item)
         assert resident.get("/state").json["status"]=="待機"
-        tick(1)
+        sid=L.task()["sid"]
+        post("D01","ring",False,sid=sid)
+        post("B01","ring",False,sid="stale")
+        post("B01","ring",sid=sid)
+        post("B01","ring",False,sid=sid)
         v=resident.get("/state").json
         assert v["status"]=="待簽名"
         return v

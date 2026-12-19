@@ -18,6 +18,8 @@ lock=threading.RLock()
 camera=None
 last={}
 last_at=0
+visitor_at=None
+announce=None
 sent_at=0
 stage=1
 db=None
@@ -42,7 +44,8 @@ def update(status):
     db.execute("UPDATE tasks SET status=? WHERE sid=?",(status,task()["sid"]))
     event(status)
 def setup(level):
-    global stage,db,codes,ticket,last,last_at
+    global stage,db,codes,ticket,last,last_at,visitor_at
+    visitor_at=None
     stage=level
     ticket=""
     last={}
@@ -105,13 +108,6 @@ def receive(p):
         if t["status"]=="已核銷" and p["op"]==t["op"]:
             if p["phase"]=="DONE":update("已交付")
             if p["phase"]=="HOLD":update("待處理")
-        if p["bell"] and not prev.get("bell") and t["status"]=="選件" and available():
-            if stage==3 and not assigned(t["courier"],t["item"]):
-                update("未指派")
-                return
-            now=int(time.time())
-            db.execute("UPDATE tasks SET deadline=?,issued=? WHERE sid=?",(now+120,now,t["sid"]))
-            update("待簽名")
 
 def record(t,digest):
     return "|".join(["RS1",t["item"],"B01","U01",t["courier"],t["sid"],str(t["issued"]),
@@ -152,7 +148,7 @@ def deny(text):
 
 @app.post("/api")
 def api():
-    global ticket,sent_at
+    global ticket,sent_at,visitor_at
     if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
     d=request.get_json()
     if not isinstance(d,dict):abort(400)
@@ -197,6 +193,27 @@ def api():
             db.execute("INSERT INTO tasks(sid,item,courier,status,deadline,nonce,stage,boot) VALUES(?,?,?,?,?,?,?,?)",
                 (secrets.token_hex(12),item,uid,"選件",int(time.time())+120,secrets.token_hex(16),stage,last["boot"]))
             event("選件",item)
+            return jsonify(ok=True)
+        if a=="ring":
+            if uid!="B01" or not available():return deny("門鈴尚未就緒")
+            if t and t["status"]=="選件":
+                if d.get("sid")!=t["sid"]:return deny("選件已變更，請重新按鈴")
+                if stage==3 and not assigned(t["courier"],t["item"]):
+                    update("未指派")
+                    return deny("未指派或地址不符")
+                now=int(time.time())
+                db.execute("UPDATE tasks SET deadline=?,issued=? WHERE sid=?",(now+120,now,t["sid"]))
+                update("待簽名")
+                kind="delivery"
+            else:
+                if d.get("sid") or (t and t["status"] in ("待簽名","待核銷","已核銷")):
+                    return deny("本次已按鈴，請等待")
+                if visitor_at is not None and time.monotonic()-visitor_at<15:
+                    return deny("已通知，請稍候")
+                visitor_at=time.monotonic()
+                event("一般按鈴")
+                kind="visitor"
+            if announce:announce(kind)
             return jsonify(ok=True)
         if not t or d.get("sid")!=t["sid"] or item!=t["item"]:return deny("任務或件號不符")
         if a=="reject" and uid=="U01" and t["status"] in ("待簽名","待核銷"):
@@ -250,7 +267,7 @@ def state():
         data=dict(uid=uid,stage=stage,csrf=session["csrf"],online=online(),
                   phase=last.get("phase","離線") if online() else "離線",
                   paired=bool(registered()),status="待機")
-        if uid=="B01":data["values"]=[last.get(k) for k in ["inner","outer","up","guard","delta","base"]]
+        if uid in ("B01","U01"):data["visitor"]=visitor_at is not None and time.monotonic()-visitor_at<15
         if not t or uid not in ("U01","B01",t["courier"]):return jsonify(data)
         if uid=="U01" and t["status"]=="選件":return jsonify(data)
         data.update(status=t["status"],sid=t["sid"],item=t["item"],remaining=max(0,t["deadline"]-int(time.time())))
@@ -300,9 +317,10 @@ def start_usb(port):
     threading.Thread(target=rx,daemon=True).start()
 
 def start_mqtt():
-    global send
+    global send,announce
     c=broker(stage,"server")
     c.on_connect=lambda client,*args:client.subscribe(ROOT+"state")
+    announce=lambda kind:c.publish(ROOT+"ring",json.dumps(dict(kind=kind,ts=time.time())),retain=False)
     def incoming(client,user,message):
         if not message.retain:
             try:receive(json.loads(message.payload))

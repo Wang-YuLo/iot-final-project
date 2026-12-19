@@ -15,9 +15,9 @@ def broker(stage, who):
     return c
 
 def parse(line):
-    b,i,o,d,l,delta,u,s,phase,op,base=line.split(",")
-    return dict(bell=int(b),inner=int(i),outer=int(o),dark=int(d),light=int(l),
-                delta=int(delta),up=int(u),guard=int(s),phase=phase,op=op,base=int(base))
+    pickup,i,o,d,l,delta,phase,op,base=line.split(",")
+    return dict(pickup=int(pickup),inner=int(i),outer=int(o),dark=int(d),light=int(l),
+                delta=int(delta),phase=phase,op=op,base=int(base))
 
 def main():
     import serial

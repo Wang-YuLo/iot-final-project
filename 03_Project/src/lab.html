@@ -11,14 +11,23 @@ button:disabled{opacity:.4}canvas,video,#view{display:block;width:100%;max-width
 #view{aspect-ratio:4/3;object-fit:contain;background:#eee}canvas{border:2px dashed #91a8b2;touch-action:none}
 img{max-width:100%}#inkPic{width:25%;vertical-align:top}#qr{width:min(48vh,65vw);image-rendering:pixelated}
 #msg{color:#aa3913;font-weight:bold}#guide{color:#9df9de;font-size:20px}
-[hidden]{display:none!important}p{margin:9px 0}#metrics{font-size:14px}
+[hidden]{display:none!important}p{margin:9px 0}#ring{font-weight:700;font-size:32px;border-radius:22px;min-height:128px;width:min(92%,420px);display:inline-flex;align-items:center;justify-content:center;gap:20px;touch-action:manipulation}
+#ring svg{width:54px;height:54px}#ring:active{background:#154054}
+#display{text-align:center;padding:12px}#visitor{background:#fff0cd;color:#764009;padding:12px}
+body.kiosk{padding:10px;max-width:800px}body.kiosk header{margin:0 0 8px;padding:14px 20px}body.kiosk #title{font-size:18px}
+body.kiosk #guide{font-size:26px;font-weight:bold}body.kiosk #msg:empty{display:none}body.kiosk #qr{width:min(55vh,65vw)}
+body.kiosk #logout{font-size:13px;padding:6px}#instruction{font-size:18px;color:#365366}
+#sound{float:right;margin:0;padding:7px 12px;background:#234965;border-color:#8eb3cb}
+body.kiosk header[data-cue="ok"]{background:#005447}
+body.kiosk header[data-cue="warn"]{background:#852e20}
+body.kiosk header[data-cue="warn"] #guide{color:#fff4da}
 </style>
-<header><h1 id="title"></h1><div id="summary">B01</div><p id="guide"></p></header>
-<p id="msg" role="alert"></p>
+<header><button hidden id="sound">試音</button><h1 id="title"></h1><div id="summary">B01</div><p id="guide"></p></header>
+<div id="visitor" hidden>門口有訪客按鈴</div><p id="msg" role="alert"></p>
 <form id="login"><article><select id="uid"></select>
 <input id="pass" type="password" placeholder="角色密碼" autocomplete="current-password" required><button>登入</button></article></form>
 <main hidden id="main">
-<article hidden id="display"><div id="metrics"></div><img hidden id="qr" alt="本次收件票"><img hidden id="inkPic" alt="測試筆跡"></article>
+<article hidden id="display"><button hidden id="ring"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 35h32l-4-6V18a12 12 0 0 0-24 0v11zM20 40q4 6 8 0M5 17q0-7 5-11M43 17q0-7-5-11"/></svg><span>點我按鈴</span></button><p id="instruction"></p><img hidden id="qr" alt="本次收件票"><img hidden id="inkPic" alt="測試筆跡"></article>
 <article hidden id="resident">
 <button id="pair" hidden>登記這支手機</button>
 <p id="meta"></p><div hidden id="pending">
@@ -42,10 +51,41 @@ const $=id=>document.getElementById(id), role=location.pathname.slice(1);
 const users={resident:['U01'],courier:['D01','D02'],display:['B01']};
 $('title').textContent={resident:'住戶簽收',courier:'配送員',display:'門口簽收屏'}[role];
 users[role].forEach(v=>$('uid').add(new Option(v,v)));
-const guide={BOOT:'確認空箱、關門，按住 D12 復歸',READY:'待機',UNLOCK:'正在解閂',OPENING:'外門開啟中，請退開',
- BASE:'量測空箱，先別開內蓋',INSERT:'請手動打開內蓋',LOAD:'放入物品後，手動關好內蓋並退開',
- CHECK:'比對光差，請勿碰觸',CLOSING:'外門自動關閉中',LOCKING:'正在上鎖',DONE:'上鎖指令已執行，請確認',
- HOLD:'停止動作，請管理員檢查',CAL:'目前是校正模式'};
+if(role==='display')document.body.classList.add('kiosk');
+// Audio is local to the kiosk. Never block a delivery on speaker availability.
+let audio, muted=false, previousCue='';
+const notes={ring:[784,523],OPEN:[523,784],PASS:[880],DONE:[523,659,784],EMPTY:[330,247],HOLD:[247,247,196]};
+function enableAudio(){
+ if(muted || role!=='display')return;
+ try{
+  audio??=new AudioContext();
+  audio.resume().catch(()=>{$('sound').textContent='重試音效'});
+  $('sound').textContent='靜音';
+ }catch{$('sound').textContent='無音效'}
+}
+function chime(key){
+ if(!audio || muted || !notes[key])return;
+ try{
+  notes[key].forEach((hz,i)=>{
+   const t=audio.currentTime+i*.21, osc=audio.createOscillator(), gain=audio.createGain();
+   osc.frequency.value=hz;
+   gain.gain.setValueAtTime(0,t);
+   gain.gain.linearRampToValueAtTime(.15,t+.012);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+.32);
+   osc.connect(gain).connect(audio.destination);
+   osc.start(t);osc.stop(t+.34);
+  });
+ }catch{$('sound').textContent='重試音效'}
+}
+$('sound').onclick=()=>{
+ muted=$('sound').textContent==='靜音';
+ if(muted){$('sound').textContent='開啟音效';return}
+ enableAudio();chime('ring');
+};
+const guide={BOOT:'確認空箱、兩蓋關好，按住 D12 復歸',READY:'待機',UNLOCK:'量測空箱後解閂',OPEN:'已解閂，請打開外門',
+ LOAD:'打開內蓋放入物品，再關好內蓋',CHECK:'比對光差，請勿碰觸',EMPTY:'沒有偵測到物品，請重新放入',
+ PASS:'已確認有物，請關上外門',LOCKING:'正在上鎖',DONE:'上鎖指令已執行，請確認',
+ HOLD:'流程暫停，請管理員檢查門閂',CAL:'目前是校正模式'};
 let s={},seen='',lastCode='',stream=null,drawing=false,paint=false,busy=false;
 const ctx=$('canvas').getContext('2d');
 function say(t){$('msg').textContent=t}
@@ -65,7 +105,13 @@ async function post(action,data={}){
 const run=fn=>async e=>{e?.preventDefault();try{say('');await fn();await refresh()}catch(err){say(err.message)}};
 $('login').onsubmit=run(async()=>{await post('login',{uid:$('uid').value,password:$('pass').value});$('pass').value=''});
 $('logout').onclick=run(async()=>{await post('logout');location.reload()});
-$('choose').onclick=run(async()=>{await post('select',{item:$('item').value});say('選件成功，請按實體門鈴')});
+$('ring').onclick=run(async()=>{
+ enableAudio();
+ $('ring').disabled=true;
+ try{await post('ring',{sid:s.status==='選件'?s.sid:null});chime('ring')}
+ finally{$('ring').disabled=false}
+});
+$('choose').onclick=run(async()=>{await post('select',{item:$('item').value});say('選件成功，請點門口螢幕按鈴')});
 $('reject').onclick=run(()=>post('reject'));
 function keyDb(){
  return new Promise((ok,bad)=>{const r=indexedDB.open('doorbell-keys',1);
@@ -135,7 +181,18 @@ async function refresh(){
  $('guide').textContent=v.online?guide[v.phase]||v.phase:'裝置離線';
  const id=v.sid+v.status;
  if(role==='display'){
-  $('metrics').textContent='內／關／開／安全／光差／基準　'+v.values.join(' · ');
+  $('sound').hidden=false;
+  const phase=v.online?v.phase:'offline';
+  document.querySelector('header').dataset.cue=['EMPTY','HOLD','offline'].includes(phase)?'warn':['PASS','DONE'].includes(phase)?'ok':'';
+  if(previousCue && previousCue!==phase)chime(phase);
+  previousCue=phase;
+  const signing=v.status==='待簽名', redeeming=v.status==='待核銷', selected=v.status==='選件';
+  const ready=v.online && v.phase==='READY';
+  $('ring').hidden=!ready||signing||redeeming||v.status==='已核銷'||(!selected&&v.visitor);
+  $('summary').textContent='B01　·　'+(v.online?'已連線':'離線')+((selected||signing||redeeming)?'　·　剩餘 '+v.remaining+' 秒':'');
+  if(ready)$('guide').textContent=selected?'已選件，請按鈴':signing?'已通知住戶，請稍候':redeeming?'住戶已簽收，請掃碼':v.status==='已核銷'?'核銷完成，請稍候':v.visitor?'已通知住戶':v.status==='已拒收'?'住戶已拒收':'歡迎來訪';
+  $('instruction').textContent=!ready?'':selected?'按鈴後會請住戶核對這件配送。':signing?'請將單號朝向鏡頭。':redeeming?'使用配送頁的相機讀取下方票號。':!$('ring').hidden?'一般訪客可直接按鈴。配送請先在手機選件。':'';
+  if(seen!==id)say('');
   if(seen!==id){
    for(const [el,type] of [['qr','qr'],['inkPic','ink']]){
     $(el).hidden=v.status!=='待核銷'||(type==='ink'&&v.stage>=2);
@@ -143,6 +200,7 @@ async function refresh(){
    }
   }
  }else if(role==='resident'){
+  $('visitor').hidden=!v.visitor||v.status==='待簽名';
   $('pair').hidden=v.stage<2||v.paired;
   $('meta').textContent=[v.kind,v.sender,v.order].filter(Boolean).join(' · ');
   $('pending').hidden=v.status!=='待簽名';
@@ -154,7 +212,7 @@ async function refresh(){
   if(v.status==='待核銷' && $('msg').textContent.startsWith('選件成功'))say('請掃門口 QR');
  }
  seen=id;
- }catch{say('連線中斷，請勿操作');$('qr').hidden=true;$('inkPic').hidden=true;seen=''}
+ }catch{say('連線中斷，請勿操作');$('ring').hidden=true;$('qr').hidden=true;$('inkPic').hidden=true;seen=''}
  finally{busy=false}
 }
 setInterval(refresh,600);refresh();

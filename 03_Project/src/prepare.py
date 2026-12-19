@@ -37,6 +37,7 @@ topic write bell/B01/state
 topic write bell/B01/ack
 user server
 topic write bell/B01/cmd
+topic write bell/B01/ring
 topic read bell/B01/state
 topic read bell/B01/ack
 """)

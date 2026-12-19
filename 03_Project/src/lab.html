@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>智慧門鈴實驗台</title>
+<style>
+*{box-sizing:border-box}body{max-width:1100px;margin:28px auto;padding:0 20px;color:#13394a;background:#edf3f5;font:17px "Microsoft JhengHei",sans-serif}
+h1{font-size:28px}section,article{background:white;border-radius:14px;padding:18px}section{background:#123747;color:white}
+strong{font-size:24px;color:#89ffdf;margin-right:18px}main{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:16px 0}article{min-width:0}
+h2{font-size:20px;margin:0 0 14px}button,select,a{padding:9px 11px;font:inherit;border-radius:7px;border:1px solid #b8cdd2;background:white;color:#134556;margin:3px;cursor:pointer}
+button:hover{background:#def6eb}button.primary{background:#007765;color:white}canvas{width:100%;border:2px dashed #b7c8ce;touch-action:none}#qr{width:145px;display:block;margin:auto}p{margin:10px 0}small{color:#526b76}a{display:inline-block;text-decoration:none}#proof{color:#a64413}button:disabled{opacity:.4;cursor:default}
+@media(max-width:750px){main{grid-template-columns:1fr}}
+</style>
+<h1>智慧門鈴實驗台　<small id="mode"></small></h1>
+<section><strong id="phase"></strong><span id="note"></span><p id="status"></p></section>
+<main>
+<article><h2>01　配送員</h2>
+<select id="courier"><option>D01</option><option>D02</option></select>
+<select id="item"><option value="A101">A101 包裹</option><option value="R17">R17 掛號</option></select>
+<p><button id="bell" class="primary" onclick="post(sim?'bell':'select')">按門鈴</button></p>
+<img hidden id="qr" alt=""><p id="ticket"></p>
+<button id="redeem" onclick="post('redeem',{code:state.code})">模擬掃碼</button>
+<button onclick="post('redeem',{code:used})">重掃舊票</button></article>
+<article><h2>02　住戶</h2><p id="task"></p>
+<canvas width="500" height="170" id="ink"></canvas>
+<button onclick="clearInk()">清除</button><button class="primary" onclick="sign()">確認簽收</button>
+<p><small>用滑鼠寫假名。請勿輸入真實筆跡。</small></p></article>
+<article><h2>03　收件箱</h2><button id="outer" onclick="post('outer')">開外門</button>
+<button id="inner" onclick="post('inner')">開內蓋</button><p><button id="put" onclick="post('put')">放入物品</button></p>
+<p id="sensors"></p><button onclick="post('reset')">取件復歸</button>
+<a download="lab.csv" href="/log.csv">下載紀錄</a></article></main>
+<article><h2>04　簽章對照實驗</h2>
+<button onclick="verify(false)">驗證原文</button><button onclick="verify(true)">改件號再驗</button> <span id="proof">請先完成一次簽收</span></article>
+<script>
+const $=id=>document.getElementById(id), canvas=$('ink'),ctx=canvas.getContext('2d');
+let state={},used='',sim=true,draw=false,hasInk=false,signed,key;
+const algo={name:'ECDSA',namedCurve:'P-256'},spec={name:'ECDSA',hash:'SHA-256'};
+const bytes=t=>new TextEncoder().encode(t);
+function clearInk(){ctx.clearRect(0,0,500,170);hasInk=false}
+function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);draw=true;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(...point(e))};
+canvas.onpointermove=e=>{if(draw){ctx.lineTo(...point(e));ctx.stroke();hasInk=true}};
+canvas.onpointerup=canvas.onpointercancel=()=>draw=false;
+async function sign(){
+ if(!hasInk||state.phase!='待簽名')return post('sign');
+ const sid=state.sid,item=state.item,ink=canvas.toDataURL();
+ key??=await crypto.subtle.generateKey(algo,false,['sign','verify']);
+ const sig=await crypto.subtle.sign(spec,key.privateKey,bytes(JSON.stringify([sid,item,ink])));
+ signed={sig,sid,item,ink};await post('sign',{sid,ink:true});await verify(false);
+}
+async function verify(change){
+ if(!signed)return;
+ const {sid,item,ink,sig}=signed;
+ const msg=JSON.stringify([sid,change?(item=='A101'?'R17':'A101'):item,ink]);
+ const ok=await crypto.subtle.verify(spec,key.publicKey,sig,bytes(msg));
+ $('proof').textContent='任務 '+sid+'　'+(ok?'驗章通過':'驗章失敗');
+}
+async function post(a,more={}){
+ if(a==='redeem'&&state.code&&more.code===state.code)used=state.code;
+ await fetch('/action',{method:'POST',headers:{'X-Lab':'1'},body:JSON.stringify({a,item:$('item').value,courier:$('courier').value,...more})});
+ if(a==='reset'){clearInk();signed=null;$('proof').textContent='請先完成一次簽收'}
+ await refresh();
+}
+async function refresh(){
+ const v=await (await fetch('/state')).json();
+ sim=v.device==='電腦模擬';
+ $('mode').textContent=v.device;
+ $('phase').textContent=v.phase;$('note').textContent=v.note;
+ $('status').textContent='任務 '+v.sid+'　｜　開閂命令 '+v.count+' 次　｜　馬達 '+v.motor+'　｜　光差 '+v.light;
+ $('task').textContent=v.sid?'任務 '+v.sid+'　'+v.item:'尚無任務';
+ $('bell').textContent=sim?'按門鈴':'送出選件';
+ $('outer').textContent=v.outer?'開外門':'關外門';$('inner').textContent=v.inner?'開內蓋':'關內蓋';
+ for(const k of ['outer','inner','put'])$(k).disabled=!sim;
+ $('sensors').textContent='外門 '+(v.outer?'關':'開')+'　內蓋 '+(v.inner?'關':'開');
+ $('ticket').textContent=v.code?'票已產生，剩 '+v.left+' 秒':'目前沒有有效票';
+ if(v.code!==state.code){
+  $('qr').style.display=v.code&&v.qr?'block':'none';
+  if(v.code&&v.qr)$('qr').src='/qr?t='+Date.now();
+ }
+ state=v;
+}
+refresh();setInterval(refresh,500);
+</script></html>

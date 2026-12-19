@@ -24,7 +24,7 @@
 \maketitle\vspace{-1em}
 
 \section{Need}
-In Taiwan, parcels and registered mail usually have to be signed for by the recipient. A resident who is away on weekdays cannot sign, so the courier calls, gets no answer, and either redelivers or leaves a pick-up notice. I want the resident to sign \emph{personally and remotely} while the courier is at the door, without giving scammers a new channel: fake logistics messages are already a common scam, so remote signing will be a target.
+In Taiwan, parcels and registered mail usually have to be signed for by the recipient. A resident who is away on weekdays cannot sign, so the courier calls, gets no answer, and either redelivers or leaves a pick-up notice. I want the resident to sign personally and remotely while the courier is at the door, without giving scammers a new channel: fake logistics messages are already a common scam, so remote signing will be a target.
 
 \section{Approach}
 A doorbell with a model parcel box, following the real handover order: show, check, sign, hand over. Registered mail and parcels share one flow.
@@ -67,12 +67,17 @@ Each stage ends with a working demo and a short backup video. All four layers ex
 \textbf{Future work (report only).} Several parcels a day: a shared box area for the whole building, with the system assigning one compartment per parcel. Cash on delivery: payment confirmed by the platform before the signature is accepted.
 
 \section{Twist}
-Existing designs prove \emph{who may open the box}, not \emph{that the recipient personally accepted this item}. I make the signature itself the credential: signed by a key on the resident's phone, bound to one item and one door, and redeemed once at the door. A ringing bell produces no signing request unless the carrier's dispatch and the resident's order both agree.
+Existing designs prove who may open the box, not that the recipient personally accepted this item. I make the signature itself the credential: signed by a key on the resident's phone, bound to one item and one door, and redeemed once at the door. A ringing bell produces no signing request unless the carrier's dispatch and the resident's order both agree.
 
 \textbf{Limits.} A signature does not prove the courier is at the door. A stolen phone or carrier account is not covered. A genuine courier with a scam-originated parcel passes the dispatch check; only the order check helps.
 
 \section{System}
-\textbf{Things:} UNO with doorbell button, servo latch, box-door and floor switches, HDMI screen for the QR, camera if available. \textbf{Conversion:} UNO $\leftrightarrow$ gateway on the Pi~4 (USB serial, south); gateway $\leftrightarrow$ Mosquitto (MQTT, north). \textbf{Cyber:} Python backend, also the simulated carrier platform, with SQLite for dispatches, tickets and the event log. \textbf{UI:} resident signing page, door display, courier terminal.
+\begin{itemize}
+  \item \textbf{Things:} UNO with doorbell button, servo latch, box-door and floor switches, HDMI screen for the QR, camera if available.
+  \item \textbf{Conversion:} UNO $\leftrightarrow$ gateway on the Pi~4 (USB serial, south); gateway $\leftrightarrow$ Mosquitto (MQTT, north).
+  \item \textbf{Cyber:} Python backend, also the simulated carrier platform, with SQLite for dispatches, tickets and the event log.
+  \item \textbf{UI:} resident signing page, door display, courier terminal.
+\end{itemize}
 
 \section{Competition}
 Ring can answer the door on the resident's behalf~\cite{ring}. Amazon Key lets the carrier open a garage after checking the parcel and location~\cite{amazon}. Yale's delivery box gives the courier a code to open the box~\cite{yale}. Gainwise sells a Wi-Fi parcel box with remote unlocking and web delivery records~\cite{gainwise}. These cover access or notification; I have not tested them and claim no first.

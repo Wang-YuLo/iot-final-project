@@ -29,3 +29,4 @@ __pycache__/
 # Codex 用的 skill 副本，不納入版本控制
 .agents/
 99_Abandoned/Research_Drone_Auth/papers/*.pdf
+98_Others

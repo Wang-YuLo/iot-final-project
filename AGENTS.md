@@ -42,6 +42,7 @@
 - 需要 NABCDR，以及使用前後的定性與定量比較。
 
 ## 資料夾配置
+
 - 頂層：`00_Course/` 課程資料、`01_Research/` 研究與測試（筆記、試作程式）、`02_Proposal/` 交給老師的提案、`03_Project/` 只放最後要交出去的內容（正式程式碼 `src/`、最終實驗資料 `data/`）、`04_Report/` 報告、`99_Abandoned/` 已放棄的提案與研究（含整份舊研究 `Research_Drone_Auth/`）。
 - 頂層資料夾用「兩位數編號_英文名」。專案根目錄只放設定檔（`.gitignore` 等），不放內容檔。
 - `01_Research/` 內：
@@ -52,6 +53,7 @@
 - 筆記與測試一律放 `01_Research/`，不放 `03_Project/`；測試程式驗證過、定稿後才進 `03_Project/src/`。
 
 ## 命名規則
+
 - 筆記檔名：`兩位數流水號_主題.md`。流水號在各資料夾內獨立編號。
 - 主題寫「內容講什麼」，不寫文件類型（不要「選題說明」「彙整」「報告」），不用日期，不用「第 X 輪」。
 - 筆記內文第一行標題（H1）保留原標題，不必與檔名相同。
@@ -60,6 +62,7 @@
 - 放棄與否記在 README 的「狀態」欄（概念：參考／基準；提案：採用／候選／放棄），不靠資料夾位置。已放棄的候選提案仍留在 `notes/proposals/`。
 
 ## 新增檔案
+
 1. 先決定放哪個資料夾，依上面的配置；不確定就問使用者，不要放進專案根目錄。
 2. 依命名規則取名，流水號接該資料夾最大編號之後。
 3. 在 `01_Research/README.md` 加一列（檔案、內容、狀態與結論、原稱呼）。
@@ -68,7 +71,8 @@
 6. 暫存檔、腳本輸出、下載的論文原檔不進專案資料夾（論文 PDF 例外，放 `01_Research/papers/`，且被 gitignore）。
 
 ## Git
-- 不自動 commit 或 push。使用者要求後才做。
+
+- 每步做完記得commit。使用者要求後才做。
 - Commit message 用英文，Conventional Commits：
 
   ```
@@ -76,6 +80,7 @@
 
   <body, optional>
   ```
+
   - `type`：`feat` 新增內容、`docs` 筆記或文件修改、`refactor` 搬移或重組（不改內容）、`fix` 修正錯誤、`chore` 設定與雜項、`revert`。
   - `scope`：`research`、`report`、`proposal`、`project`、`course`、`config` 等。
   - `summary`：祈使句、小寫開頭、不加句號、不超過 72 字元。
@@ -83,12 +88,14 @@
   - 一個 commit 只做一件事（整理多個檔案算一件事）；搬移與修改內容分開 commit，git 才認得出是改名。
 
 ## 不要一直建新檔案
+
 - 優先修改既有檔案。要新增內容時，先找有沒有可以補進去的現有筆記或章節。
 - 只有內容確實是新主題、既有檔案放不下時才建新檔，建之前先告訴使用者要建什麼、放哪裡、為什麼。
 - 不要為了一次的回答、過程紀錄、摘要、備份或「某某_v2」另建檔案。這類內容直接回覆在對話中，或改寫原檔。
 - 一次任務產生的檔案數量盡量少；新增前先檢查是否已有重複主題的檔案。
 
 ## 同步更新（Claude 與 Codex 兩邊都要記得）
+
 - 規則：`.claude/CLAUDE.md`、根目錄 `AGENTS.md`、`.agents/AGENTS.md` 三份的共同內容（題目的硬條件、資料夾配置、命名規則、新增檔案、Git）要一起改。改任何一份，就把另外兩份對應段落也改掉。
 - Skill：`.claude/skills/<名稱>`（Claude Code，git subtree）與 `.agents/skills/<名稱>`（Codex，不進 git）是同一份內容。更新 skill 時，先在 `.claude/skills` 用 `git subtree pull` 更新，再把整個資料夾複製到 `.agents/skills/<名稱>`，確認兩邊一致。
 - 目前的 skill：`op_ResearchLoop`（上游 https://github.com/Wang-YuLo/op_ResearchLoop）、`op_AddInstructions`（上游 https://github.com/Wang-YuLo/op_AddInstructions）。

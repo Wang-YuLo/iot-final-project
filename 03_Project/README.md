@@ -9,12 +9,12 @@
 
 ## 智慧門鈴實驗
 
-先讀[操作手冊](manual/manual2.pdf)第 1–5 頁。在 [src](src/) 開啟 PowerShell，執行 `python lab.py`，用同一台電腦開啟 http://127.0.0.1:8080 。這是單機教學版，無須開發板或第三方 Python 套件。結束前下載 CSV，按 Ctrl + C 停止。
+先開[實驗手冊](manual/manual2.pdf)，從第 1 頁目錄點選 Stage 1A。第 2 頁用 UNO、麵包板、一顆按鈕和三條跳線接門鈴。第 3 頁接上 USB，透過 Arduino IDE 上傳程式。先不用啟動網站，也不用等雷切。
 
 | 程式 | 用途 |
 |---|---|
-| [lab.py](src/lab.py)、[lab.html](src/lab.html) | 本機簽收、模擬掃碼、瀏覽器簽章對照與實驗紀錄 |
-| [doorbell.ino](src/doorbell/doorbell.ino) | 拿到 UNO 後依第 9–11 頁先校正，再切換控制模式 |
-| [gateway.py](src/gateway.py) | 第 13 頁的 Pi 選做實驗，轉送 USB 與本機 MQTT 訊息 |
+| [doorbell.ino](src/doorbell/doorbell.ino) | 第 2–9 頁逐組接線和校正。第 10 頁設定實測角度並切換控制模式，重新上傳 |
+| [lab.py](src/lab.py)、[lab.html](src/lab.html) | 第 10–11 頁使用 USB 模式，以實體按鈕、感測器和伺服測試同機簽收。配送員讀票仍以按鈕模擬 |
+| [gateway.py](src/gateway.py) | 第 12 頁將 USB 移至 Pi，透過本機 MQTT 轉送資料與控制指令 |
 
-第 14–19 頁可獨立進行雷切和裝箱。第 20 頁起是後續開發規格。教學服務只有單一操作者，未提供登入或遠端存取，僅供本機使用。
+第 13 頁列出各 Stage 的完成條件。第 14–19 頁可獨立進行雷切和裝箱。第 20–24 頁是無硬體時才用的模擬。第 25 頁起是後續開發規格。教學服務只有單一操作者，未提供登入或遠端存取，僅供本機使用。停止前請先下載 CSV。

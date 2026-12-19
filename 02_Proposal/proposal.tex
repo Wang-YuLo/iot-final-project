@@ -1,0 +1,89 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\usepackage{authblk}\usepackage{etoolbox}
+\makeatletter\patchcmd{\@maketitle}{\vskip 2em}{\vskip 0.3em}{}{}\makeatother
+\setlist[itemize]{itemsep=2pt,parsep=0pt,topsep=2pt}
+\setlist[enumerate]{itemsep=2pt,parsep=0pt,topsep=2pt}
+
+\title{\textbf{Smart Doorbell with Remote Personal Signature}\\[0.2em]\large IoT Final Project Proposal}
+\author{Lin, Hang Wu (b09605011)}
+\date{\today}
+
+\begin{document}
+
+\maketitle\vspace{-1em}
+
+\section{Need}
+In Taiwan, parcels and registered mail usually have to be signed for by the recipient. A resident who is away on weekdays cannot sign, so the courier calls, gets no answer, and either redelivers or leaves a pick-up notice. I want the resident to sign \emph{personally and remotely} while the courier is at the door, without giving scammers a new channel: fake logistics messages are already a common scam, so remote signing will be a target.
+
+\section{Approach}
+A doorbell with a model parcel box, following the real handover order: show, check, sign, hand over. Registered mail and parcels share one flow.
+
+\begin{enumerate}
+  \item The courier selects the item on a courier web page and presses the physical bell.
+  \item The resident's phone shows the item, sender information and the doorbell camera view, to check the parcel's appearance.
+  \item The resident signs by hand on the phone.
+  \item The door display shows a one-time QR code bound to this signature. The courier scans it, the platform redeems it once, and the box latch opens.
+  \item The courier puts the parcel in and closes the box; the box locks and the resident is notified.
+\end{enumerate}
+
+\section{Staged Plan}
+Each stage ends with a working demo and a short backup video. All four layers exist from Stage 1.
+
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{0.2\linewidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Date} & \textbf{Stage} & \textbf{What is built and shown} & \textbf{Fallback} \\
+\midrule
+12/19--20 & 1. Remote signing
+  & The full flow above, with a one-time ticket looked up by the server. A used or expired ticket is rejected, and the box stays locked until redemption.
+  & LED instead of servo latch; USB barcode scanner or typed ticket instead of camera scan. \\
+\addlinespace
+12/21 & 2. Key for privacy
+  & The door screen shows only a random ticket, never name, handwriting or phone. The phone holds a key pair (public key registered once) and signs order, bell, time, nonce and a digest of the handwriting (ECDSA, Web Crypto). MQTT and web use TLS; Wireshark shows the difference. A changed field or a signature moved to another order is rejected.
+  & Sign on the Pi and label it simulated if HTTPS on the phone fails. \\
+\addlinespace
+12/22 & 3. Anti-scam
+  & A signing request appears only when the doorbell press, a carrier dispatch for this courier and address, and the resident's order list agree. Otherwise it is a normal ring. Items with no matching order are shown as ``unexpected'' for the resident to decide, since registered mail often has none. Attacks: fake courier, signing link sent by SMS or chat, malicious QR on the door, valid code of another order.
+  & Two courier accounts and a fixed dispatch table are enough. \\
+\addlinespace
+12/23 & Freeze
+  & No new features. Pick what to show, record backup videos, rehearse.
+  & \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\textbf{Future work (report only).} Several parcels a day: a shared box area for the whole building, with the system assigning one compartment per parcel. Cash on delivery: payment confirmed by the platform before the signature is accepted.
+
+\section{Twist}
+Existing designs prove \emph{who may open the box}, not \emph{that the recipient personally accepted this item}. I make the signature itself the credential: signed by a key on the resident's phone, bound to one item and one door, and redeemed once at the door. A ringing bell produces no signing request unless the carrier's dispatch and the resident's order both agree.
+
+\textbf{Limits.} A signature does not prove the courier is at the door. A stolen phone or carrier account is not covered. A genuine courier with a scam-originated parcel passes the dispatch check; only the order check helps.
+
+\section{System}
+\textbf{Things:} UNO with doorbell button, servo latch, box-door and floor switches, HDMI screen for the QR, camera if available. \textbf{Conversion:} UNO $\leftrightarrow$ gateway on the Pi~4 (USB serial, south); gateway $\leftrightarrow$ Mosquitto (MQTT, north). \textbf{Cyber:} Python backend, also the simulated carrier platform, with SQLite for dispatches, tickets and the event log. \textbf{UI:} resident signing page, door display, courier terminal.
+
+\section{Competition}
+Ring can answer the door on the resident's behalf~\cite{ring}. Amazon Key lets the carrier open a garage after checking the parcel and location~\cite{amazon}. Yale's delivery box gives the courier a code to open the box~\cite{yale}. Gainwise sells a Wi-Fi parcel box with remote unlocking and web delivery records~\cite{gainwise}. These cover access or notification; I have not tested them and claim no first.
+
+The demo contrasts the full flow with a phone-only signature, which the attack cases above would pass.
+
+{\footnotesize\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{ring} Ring, ``Alexa+ Greetings.'' \url{https://ring.com/support/articles/kc57h/alexa-plus-greetings}
+\bibitem{amazon} Amazon, ``Amazon Key in-garage delivery.'' \url{https://aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery}
+\bibitem{yale} Yale, ``Smart Delivery Box FAQ.'' \url{https://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD.md}
+\bibitem{gainwise} Gainwise, ``WiFi Smart Parcel Locker SS2508-BOX.'' \url{https://www.globalsources.com/Gate-opener/Intelligent-Courier-Locker-1237183836p.htm}
+\end{thebibliography}}
+
+\end{document}

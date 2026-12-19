@@ -24,7 +24,7 @@
 
 ## Git
 
-- 不自動 push。使用者確認內容並要求後才推。
+- 每步做完記得commit。使用者確認內容並要求後才推。
 - Commit message 用英文，格式（Conventional Commits）：
 
   ```

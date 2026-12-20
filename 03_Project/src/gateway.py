@@ -29,11 +29,16 @@ def main():
     sent=set()
     c=broker(a.stage,"bridge")
     with serial.Serial(a.port,9600,timeout=1) as port:
-        c.on_connect=lambda cl,*args: cl.subscribe(ROOT+"cmd")
+        c.on_connect=lambda cl,*args: cl.subscribe([(ROOT+"cmd",0),(ROOT+"ring",0)])
         def command(cl,user,msg):
             if msg.retain:return
             try:
                 req=json.loads(msg.payload)
+                if msg.topic==ROOT+"ring":
+                    if req["kind"] in ("visitor","delivery") and 0<=time.time()-req["ts"]<=3:
+                        port.write(b"R\n")
+                    return
+                if msg.topic!=ROOT+"cmd":return
                 op=req["op"]
                 if (not re.fullmatch("[0-9a-f]{12}",op) or op in sent or
                     req["boot"]!=boot or not 0<req["until"]-time.time()<=4):return

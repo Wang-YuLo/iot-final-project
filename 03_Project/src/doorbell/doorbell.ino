@@ -3,6 +3,8 @@
 #include <Servo.h>
 #include <string.h>
 const bool CALIBRATE=true;
+const byte BUZZ_MODE=1; // 0 silent, 1 passive piezo, 2 active
+const byte BUZZ_PIN=5;
 const int LOCK=90, RELEASE=15;
 const int DIR=1, EMPTY_MIN=220, LOAD_MAX=140, DROP_MIN=80;
 const int CLOSED_RAW=LOW;
@@ -14,17 +16,43 @@ Phase phase=BOOT;
 unsigned long since=0, started=0, lastReport=0, resetStart=0, lightStart=0;
 unsigned long innerAt=0, shutAt=0;
 bool inner=false, shut=false, rawInner=false, rawShut=false;
-bool lit=false, resetHeld=false, armed=false, opened=false;
+bool lit=false, resetHeld=true, armed=false, opened=false;
 int dark=0, bright=0, delta=0, base=0, n=0, latchPos=90;
 long sum=0;
 char op[13]="-", line[24];
 byte used=0;
+
+unsigned long beepStart=0;
+unsigned int beepLength=0;
+byte repeats=0, soundMode=0;
+
+void sound(byte mode, unsigned int duration, byte extra, int pitch){
+  noTone(BUZZ_PIN);
+  digitalWrite(BUZZ_PIN,LOW);
+  soundMode=mode;
+  repeats=extra;
+  beepLength=duration;
+  beepStart=millis();
+  if(mode==1) tone(BUZZ_PIN,pitch,duration);
+  if(mode==2) digitalWrite(BUZZ_PIN,HIGH);
+}
+void updateSound(){
+  if(!soundMode) return;
+  unsigned long elapsed=millis()-beepStart;
+  if(elapsed<beepLength) return;
+  if(soundMode==2) digitalWrite(BUZZ_PIN,LOW);
+  if(!repeats) soundMode=0;
+  else if(elapsed>=beepLength+110UL) sound(soundMode,beepLength,repeats-1,1500);
+}
 
 void drive(int pos){
   latch.write(pos);
   if(!latch.attached()) latch.attach(9);
 }
 void enter(Phase p){
+  if(p==OPEN || p==PASS) sound(BUZZ_MODE,100,0,2100);
+  if(p==DONE) sound(BUZZ_MODE,140,1,1150);
+  if(p==EMPTY || p==HOLD) sound(BUZZ_MODE,480,0,750);
   phase=p; since=millis(); n=0; sum=0;
   lit=false; digitalWrite(6,LOW); lightStart=millis();
 }
@@ -86,6 +114,8 @@ void calibratePair(){
 void command(){
   line[used]=0;
   if(CALIBRATE){
+    if(!strcmp(line,"Z")) sound(1,220,1,2500);
+    if(!strcmp(line,"Y")) sound(2,300,0,0);
     const char *key=used==1 ? strchr(groups,line[0]) : NULL;
     if(key && *key){
       int id=key-groups;
@@ -98,6 +128,8 @@ void command(){
       latchPos=constrain(latchPos+(line[0]=='+'?5:-5),10,170);
       drive(latchPos); Serial.print("D9="); Serial.println(latchPos);
     }
+  }else if(!strcmp(line,"R") && phase==READY){
+    sound(BUZZ_MODE,170,1,2400);
   }else if(used==13 && line[0]=='G' && phase==READY && inner && shut){
     strcpy(op,line+1); started=millis(); enter(UNLOCK);
   }
@@ -114,7 +146,7 @@ void runBox(bool sample){
     }
   }
   if(phase==BOOT){
-    if(!armed || !inner || !shut){n=0; return;}
+    if(!armed || digitalRead(12)==LOW || !inner || !shut){n=0; return;}
     if(sample){
       if(delta<EMPTY_MIN) n=0;
       else if(++n>=3){armed=false; drive(LOCK); enter(READY);}
@@ -166,6 +198,7 @@ void runBox(bool sample){
 void setup(){
   Serial.begin(9600);
   for(int p=3;p<=4;p++) pinMode(p,INPUT_PULLUP);
+  pinMode(BUZZ_PIN,OUTPUT);
   pinMode(7,OUTPUT); pinMode(8,OUTPUT);
   pinMode(12,INPUT_PULLUP); pinMode(6,OUTPUT);
   rawInner=inner=digitalRead(3)==LOW;
@@ -173,6 +206,7 @@ void setup(){
   enter(BOOT);
 }
 void loop(){
+  updateSound();
   inner=stable(digitalRead(3)==LOW,rawInner,innerAt,inner);
   shut=stable(digitalRead(4)==CLOSED_RAW,rawShut,shutAt,shut);
   while(Serial.available()){

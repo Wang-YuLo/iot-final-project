@@ -299,7 +299,7 @@ def media(kind):
         abort(403)
 
 def start_usb(port):
-    global send
+    global send,announce
     import serial
     board=serial.Serial(port,9600,timeout=1)
     boot=secrets.token_hex(8)
@@ -314,6 +314,7 @@ def start_usb(port):
         if boot!=expected:raise RuntimeError("stale boot")
         board.write(("G"+op+"\n").encode())
     send=tx
+    announce=lambda kind:board.write(b"R\n")
     threading.Thread(target=rx,daemon=True).start()
 
 def start_mqtt():

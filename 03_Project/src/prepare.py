@@ -33,6 +33,7 @@ def provision():
     (HOME/"plain.conf").write_text("listener 1883 127.0.0.1\nallow_anonymous true\n")
     (HOME/"acl").write_text("""user bridge
 topic read bell/B01/cmd
+topic read bell/B01/ring
 topic write bell/B01/state
 topic write bell/B01/ack
 user server

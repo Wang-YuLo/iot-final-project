@@ -22,7 +22,7 @@ body.kiosk header[data-cue="ok"]{background:#005447}
 body.kiosk header[data-cue="warn"]{background:#852e20}
 body.kiosk header[data-cue="warn"] #guide{color:#fff4da}
 </style>
-<header><button hidden id="sound">試音</button><h1 id="title"></h1><div id="summary">B01</div><p id="guide"></p></header>
+<header><button hidden id="sound">瀏覽器試音</button><h1 id="title"></h1><div id="summary">B01</div><p id="guide"></p></header>
 <div id="visitor" hidden>門口有訪客按鈴</div><p id="msg" role="alert"></p>
 <form id="login"><article><select id="uid"></select>
 <input id="pass" type="password" placeholder="角色密碼" autocomplete="current-password" required><button>登入</button></article></form>
@@ -82,7 +82,7 @@ $('sound').onclick=()=>{
  if(muted){$('sound').textContent='開啟音效';return}
  enableAudio();chime('ring');
 };
-const guide={BOOT:'確認空箱、兩蓋關好，按住 D12 復歸',READY:'待機',UNLOCK:'量測空箱後解閂',OPEN:'已解閂，請打開外門',
+const guide={BOOT:'取件後清空並關好兩蓋，鑰匙轉回 OFF；初次復歸請先 ON 兩秒再 OFF',READY:'待機',UNLOCK:'量測空箱後解閂',OPEN:'已解閂，請打開外門',
  LOAD:'打開內蓋放入物品，再關好內蓋',CHECK:'比對光差，請勿碰觸',EMPTY:'沒有偵測到物品，請重新放入',
  PASS:'已確認有物，請關上外門',LOCKING:'正在上鎖',DONE:'上鎖指令已執行，請確認',
  HOLD:'流程暫停，請管理員檢查門閂',CAL:'目前是校正模式'};

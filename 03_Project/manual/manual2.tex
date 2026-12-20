@@ -70,30 +70,18 @@
 \newcommand{\startfig}{\par\smallskip\noindent\begin{tikzpicture}[font=\small,text=navy]}
 \newcommand{\finishfig}[1]{\end{tikzpicture}\par{\centering\small\color{sea}#1\par}\smallskip}
 \newcommand{\figbutton}{
-\startfig\unoBoard
-\draw[board] (7.1,.25) rectangle (10.55,3.56);
-\node at (8.82,3.22){麵包板};
-\foreach \x/\num/\col in {8/1/gnd,9.65/3/plus}{
-\node[text=\col] at (\x,2.77){\num};
-\draw[\col,opacity=.3,line width=6pt] (\x,.64)--(\x,2.32);
-\foreach \y/\r in {.64/a,1.06/b,1.48/c,1.90/d,2.32/e}{
-\fill[\col] (\x,\y) circle(.065);
-\node[font=\scriptsize,anchor=east] at (\x-.12,\y){\r\num};}}
-\draw[fill=pcb,draw=navy] (13.26,3.02) circle(2.19);
-\node[white] at (13.26,3.95){藍色旋鈕背面};
-\node[white,font=\small] at (13.26,3.25){排針朝下};
-\foreach \x/\t in {11.83/5V,12.55/KEY,13.28/S2,14/S1,14.72/GND}{
-\node[white,font=\scriptsize] at (\x,2.16){\t};
-\fill[white] (\x,1.83) circle(.07);}
-\lead{gnd}{G1}{-- (3.45,-.27) -|}{8,.64}
-\lead{plus}{U5}{-- (3.2,-.81) -|}{9.65,.64}
-\lead{gnd}{8,1.48}{-- (8.53,1.48) |- (10.3,-.1) -|}{14.72,1.83}
-\lead{plus}{9.65,1.06}{-- (11.83,1.06) --}{11.83,1.83}
-\lead{sig}{D12}{-- (2.85,5.69) -| (10.87,.43) -|}{12.55,1.83}
-\node[wirelabel,text=sig] at (7.35,5.69){D12};
-\node[wirelabel] at (5.23,-.27){GND};
-\node[wirelabel,text=plus] at (5.23,-.81){5V};
-\finishfig{圖 1　依照片背面方向接線。第 1 欄接地，第 3 欄供電。線交叉處沒有圓點就不相接。}}
+\startfig\unoBoard\bread
+\lead{gnd}{G1}{-- (3.45,-.45) -|}{a1}
+\draw[board,fill=white] (10.3,1.15) rectangle (15.35,4.5);
+\draw[fill=gray!20] (13,3.2) circle(.86);
+\draw[line width=3pt] (13,2.68)--(13,3.72);
+\node at (13,1.67){12 mm 鑰匙開關};
+\lead{sig}{D12}{-- (2.85,5.65) -| (9.68,3.75) --}{10.3,3.75}
+\lead{gnd}{c1}{-- (9.18,1.32) |-}{10.3,2.23}
+\node[wirelabel] at (6.3,5.65){D12};
+\node[wirelabel] at (6,-.45){GND};
+\node at (11.1,3.75){NO};\node at (11.1,2.23){COM};
+\finishfig{圖 1　開關只接 D12 與地。a1 接 UNO GND，c1 接開關，兩孔內部相通。}}
 \newcommand{\figservo}{
 \startfig\unoBoard
 \draw[fill=blue!55!cyan!60,draw=navy,rounded corners] (11.92,2.18) rectangle (15.48,4.94);
@@ -166,23 +154,7 @@
 \draw[gnd,very thick] (14.06,\y)--(14.89,\y);
 \node at (15.15,\y){\u};}
 \finishfig{圖 2　左圖用跳線測開關，右框是替換接法。d1 和 e1 都通往 UNO 的 GND。}}
-\newcommand{\figphoto}{
-\startfig
-\foreach \y/\name/\pin in {3.5/發光端/E,1.3/接收端/D}{
-\node[anchor=east,text=plus] at (1.33,\y){5V};
-\draw[plus,very thick] (1.45,\y)--(2.45,\y);
-\draw[board] (2.45,\y-.53) rectangle (7.17,\y+.53);
-\node at (2.95,\y){$+$};\node at (6.65,\y){\pin};
-\node at (4.8,\y){\name};
-\draw[very thick] (7.17,\y)--(10,\y);
-\draw[fill=orange!15,rounded corners=2pt] (10,\y-.26) rectangle (12,\y+.26);
-\node at (11,\y){$1\,\mathrm{k}\Omega$};
-\draw[gnd,very thick] (12,\y)--(13.99,\y);
-\node at (14.65,\y){GND};}
-\draw[very thick,purplewire] (8.5,1.30)--(8.5,.31)--(7,.31);
-\fill[purplewire] (8.5,1.3) circle(.09);
-\node[text=purplewire] at (6.56,.31){D4};
-\finishfig{圖 6　課程第 3 章圖 3.3 的光遮斷器接法。本專題將訊號改接 D4。}}
+
 \renewcommand{\contentsname}{實驗目錄}
 \setcounter{tocdepth}{1}
 \newcommand{\gear}[1]{\par\textbf{本次拿出}\quad #1\par}
@@ -193,37 +165,35 @@
 從第 \pageref{first} 頁開始，每頁接一組，接好先測，最後才看總圖。三個階段都能先在桌上完成，箱體等機構定案後再製作。
 {\small\setlength{\parskip}{0pt}\tableofcontents}
 \checkpt{Stage 1 完成觸控按鈴、手機簽名、掃碼及投件。Stage 2 驗證通訊與簽章。Stage 3 測試派件與防詐。由人開關兩蓋，D9 只控制門閂。}
-\par{\bfseries\color{sea}12/23 前的實作順序}\par\small
-\textbf{12/19（六）}\quad 第 2--7 頁完成桌上電路。先確認伺服獨立電源、光感測器接線和手機網路。缺馬達電源時先拔 D9 和馬達供電，繼續測網頁，暫不宣稱已上鎖。\par
-\textbf{12/20（日）}\quad 第 8--13 頁用兩支手機跑通 A101，錄下按鈴、簽名、掃碼、空關失敗及正常投件。保留桌上版影片。\par
-\textbf{12/21（一）}\quad 第 14--17 頁完成 TLS、驗章和拒絕錯件。依第 18 頁排練，確認取件後能接收下一件。\par
-\textbf{12/22（二）}\quad 優先重開機完整跑兩輪，備份結果。有箱體才移裝並重校，若時程不足就用桌上版展示。
-\par{\bfseries\color{sea}出發前確認器材}\par
-依器材清單第 9 頁，優先借跳線、螺絲螺帽與螺絲起子。第 4、8 頁已有光感測器、LED、電阻與伺服。清單未列兩顆微動開關，桌上先用兩條接地跳線。裝箱可用 D4 光遮斷器，D3 仍需一組關蓋接點。\par
-確認有符合伺服規格的獨立穩壓電源及接線端子。展示用 Pi 音效與紅綠燈。CH10 喇叭接法見第 8 頁。\par\normalsize
+\par\textbf{開工前把這些東西放到桌上}\par
+{\small
+第 \pageref{first}--\pageref{servo} 頁用 UNO、USB 線、麵包板、12 mm 鑰匙開關、兩顆拉桿微動開關、類比光感測器、紅色 LED 與 $330\,\Omega$ 一顆、P007 SG90 與附帶舵盤、中心螺絲、5 V 穩壓電源。伺服電源檢查見第 \pageref{servo} 頁。\par
+第 \pageref{allwires}--\pageref{threshold} 頁另備紅綠 LED 各一、兩腳蜂鳴器、$330\,\Omega$ 三顆、掛號信封與小包裹。第 \pageref{usb}--\pageref{stage3end} 頁用 Pi 4、觸控螢幕、相機、兩支手機與網路。\par
+\textbf{接頭處理}\quad PCB3.5-2P 每組兩極，公母插合後逐極相通，兩極彼此獨立。公座腳距 3.5 mm，麵包板孔距 2.54 mm。用課程烙鐵將公座兩腳各焊一條轉接線，分別套絕緣管，另一端接公頭跳線。母座鎖多芯線，檢查銅絲沒有跨極。兩組接頭分別貼「內」「外」。先斷電再插拔。\par
+\textbf{做完三個階段之後}\quad 依序是裝箱（第 \pageref{box} 頁）、逐輪紀錄（第 \pageref{raw} 頁）、驗收彙總（第 \pageref{demo} 頁）和八分鐘口頭報告（第 \pageref{talk} 頁）。卡住時查最後一頁的排錯表（第 \pageref{trouble} 頁）。每輪記錄件號、操作人、輸入與實際結果。}
 \stage{Stage 1　實驗 1-1　逐步接線與測試}{每次只接一組。先做 A 取件鍵，再做 B 兩蓋、C 光路及 D 門閂。}\label{first}
-\st{A　藍色旋鈕按下取件（D12）}
-\gear{UNO、USB 傳輸線、麵包板、藍色旋轉編碼器、公對公跳線兩條、母對公跳線三條。Pi、伺服和箱子先放旁邊。配送員按的是 Pi 螢幕上的門鈴，D2 保持空著。}
+\st{A　用住戶鑰匙測試 D12}
+\gear{UNO、USB 線、麵包板、12 mm 鑰匙開關與三條接線。門鈴在 Pi 觸控螢幕上，D2 留空。}
 \figbutton
-\Step{1}{先不要插 USB。將 UNO 的 USB 插座朝左、麵包板中溝橫放。圖中的 a1 是 a 排第 1 孔。a1 到 e1 內部相通，隔著中溝的 f1 到 j1 是另一組。若實物字母上下相反，以孔號配線。}
-\Step{2}{先用兩條公對公線。UNO 下排 GND 接 a1，UNO 的 5V 接 a3。第 1 欄與第 3 欄必須分開。切勿把 5V 接到第 1 欄。}
-\Step{3}{看旋鈕背面，排針朝下。母頭套住排針，公頭插對應孔。由左至右依次是 5V 接 c3、KEY 接 UNO 數字 12、S2 留空、S1 留空、GND 接 c1。翻到正面時左右會反過來，請以板上字樣為準。}
+\Step{1}{拔 USB。將 UNO 的 USB 插座朝左。麵包板 a1 到 e1 內部相通，隔著中溝的 f1 到 j1 是另一組。將 UNO 下排 GND 接 a1。}
+\Step{2}{若鑰匙只有兩個接點，各接一條線，分別到 c1 和 D12。三接點則選 COM 接 c1、NO 接 D12。接點全程只用內部上拉，切勿接電池或 5V。}
+\Step{3}{將鑰匙轉回可以拔出的 OFF 位置。若無標示，先選一對接點測試，按下方步驟讀值。若結果反向或固定，斷電再換另一對，直到 OFF 為 0、ON 為 1。}
 \Step{4}{用 USB 接電腦。Arduino IDE 選【檔案 → 開啟】，開下列草圖。選【工具 → 開發板 → Arduino Uno】及剛出現的連接埠。保留 CALIBRATE=true，按右箭頭上傳。若找不到 Servo.h，從程式庫管理員安裝 Servo 再試。}
 \begin{code}
 03_Project/src/doorbell/doorbell.ino
 \end{code}
-\Step{5}{開【工具 → 序列埠監控視窗】，選 9600 baud、New Line。每約 0.3 秒一行。按住一秒再放開，重複三次。此時只看第一欄，A0 未接時數字浮動正常。}
+\Step{5}{開【工具 → 序列埠監控視窗】，選 9600 baud、New Line。每約 0.3 秒一行。轉 ON 一秒再轉回 OFF，重複三次。此時只看第一欄，A0 未接時數字浮動正常。}
 \begin{code}
 0,1,1, ...     CAL,-,0
 1,1,1, ...     CAL,-,0
 \end{code}
-\checkpt{往下按旋鈕，第一欄應由 0 變 1，鬆手回 0。只旋轉應維持 0。若不符，斷電核對 KEY 與 GND，先不要接馬達。後續保留舊線，每次增接前先關監控視窗、拔 USB 並關外接電源。}
+\checkpt{第一欄須為 0、1、0。控制模式上電時先 OFF，再轉 ON 兩秒觸發一次，最後回 OFF 才能重新上鎖。每次增接前先拔 USB 並關外接電源。}
 
-\labpage{實驗 1-1 B　用兩條跳線測試內蓋和外門}
-\gear{兩條公對公跳線。這一頁仍然不用箱子。把線插到地代表門關好，拔出麵包板那端代表門打開。後續各圖只畫本步要用的線，a1 共地線沿用。}
+\labpage{實驗 1-1 B　接兩顆拉桿微動開關}\label{doors}
+\gear{兩條公對公跳線、兩顆拉桿微動開關、兩組已焊好的 PCB3.5 接頭。這一頁仍然不用箱子。把線插到地代表門關好，拔出麵包板那端代表門打開。後續各圖只畫本步要用的線，a1 共地線沿用。}
 \figdoors
-\Step{1}{確認已拔 USB。把 UNO 的 D3 接 d1，D4 接 e1。兩條都接在第 1 欄，原本 a1、c1、a3、c3 不拔。用小標籤把 D3 標成「內」、D4 標成「外」。}
-\Step{2}{插回 USB，重新開啟監控視窗，不用再上傳。照表從上往下做，每次停一秒。以下只列每行前三欄，D12 全程放開。}
+\Step{1}{確認已拔 USB。把 UNO 的 D3 接 d1，D4 接 e1。兩條都接在第 1 欄，原本 a1、c1 不拔。用小標籤把 D3 標成「內」、D4 標成「外」。}
+\Step{2}{插回 USB，重新開啟監控視窗，不用再上傳。照表從上往下做，每次停一秒。以下只列每行前三欄，鑰匙全程 OFF。}
 \begin{tabularx}{\linewidth}{@{}Yll@{}}
 \toprule 動作 & 模擬狀態 & 前三欄\\\midrule
 d1、e1 都接著 & 兩蓋關好 & 0,0,0\\
@@ -233,15 +203,16 @@ d1、e1 都接著 & 兩蓋關好 & 0,0,0\\
 插回 e1 & 外門關好 & 0,0,0\\\bottomrule
 \end{tabularx}
 \Step{3}{如果開外門時變的是第二欄，先斷電再交換 UNO 端 D3、D4。若某欄一直為 1，確認接的是 a1 同一組的孔、GND 沒鬆。}
-\Step{4}{桌上版測到這裡即可。裝箱時把對應跳線改成開關，COM 接地、NO 接訊號，確認關蓋能壓住開關。D4 也可換第 \pageref{allwires} 頁的光遮斷器。}
-\checkpt{留下兩條跳線代表兩蓋關好。控制模式時照同一順序操作，但須等螢幕提示再開關。接下一組前先斷電。}
+\Step{4}{斷電，拔除兩條測試跳線。按圖右接法，內蓋 COM 接 d1、NO 接 D3。外門 COM 接 e1、NO 接 D4。NC 留空並絕緣。兩個端子座各接一組訊號和地。}
+\Step{5}{若接腳沒標字，在開關沒有外部電源的情況下，用 D3、d1 逐對試，換線前拔 USB。找出放開為 1、壓下為 0 的一對。接回兩顆開關，依表格將插回改成壓住，拔出改成放開。}
+\checkpt{兩顆都壓住時前三欄為 0,0,0。各測三次，只有對應欄改變。用夾具保持壓下代表蓋子關好。}
 
-\labpage{實驗 1-1 C　接會閃的光源，再接收光的感測器}
+\labpage{實驗 1-1 C　接會閃的光源，再接收光的感測器}\label{light}
 \gear{紅色 LED 一顆、$330\,\Omega$ 電阻一顆、課程類比光感測器及其轉接線、跳線、信封。這顆 LED 專門量光，請勿與面板紅燈共用。}
 \figlight
 \Step{1}{斷電。D6 接 j11，電阻兩端插 f11 與 f15。紅色 LED 長腳插 h15、短腳插 h16。再把 j16 接 UNO 上排靠近 13 的 GND。電阻沒有方向。}
 \Step{2}{暫時只接 USB。校正程式會每 0.15 秒切換明暗。若 LED 不閃，拔 USB，檢查是否插反、電阻是否跨兩欄、程式是否為 CAL 模式。確認會閃後拔 USB。}
-\Step{3}{看光感測器板上的字，GND 接 b1，VCC 接 b3（與旋鈕共用 UNO 5V），SIG 接 UNO 類比排 A0，NC 不接。模組本體留在麵包板外，圖中位置僅方便對線。勿照線色猜腳位。}
+\Step{3}{看光感測器板上的字，GND 接 b1，先將 UNO 5V 接 a3，VCC 接 b3，SIG 接 UNO 類比排 A0，NC 不接。模組本體留在麵包板外，圖中位置僅方便對線。勿照線色猜腳位。}
 \Step{4}{先讓 LED 正對感光面，相距約 5 cm，用夾具固定，保留中間縫隙。插回 USB，開監控視窗。第 4、5、6 欄依序是熄燈值、亮燈值和亮減暗。以下數字僅示範。}
 \begin{code}
 0,0,0,120,420,300,CAL,-,0
@@ -250,9 +221,10 @@ d1、e1 都接著 & 兩蓋關好 & 0,0,0\\
 \Step{5}{第一行代表空著，第二行代表信封夾在光路中。信封移入、移出各三次，看第六欄的絕對值是否跟著縮小、恢復。若感測方向相反，後面程式會自動判斷。}
 \checkpt{若兩種讀值相近，先縮短距離並用不透光短套筒遮側光。裝箱時讓光路穿過指定放件區，底板需透光或留孔。保留這組線，先不要計算門檻。}
 
-\labpage{實驗 1-1 D　最後才接 D9 伺服門閂}
-\gear{伺服馬達、原廠舵盤、符合馬達規格的獨立穩壓電源與接線端子。以下以額定可用 5 V 的伺服為例。電源須能供應馬達啟動電流。}
+\labpage{實驗 1-1 D　最後才接 D9 伺服門閂}\label{servo}
+\gear{P007 SG90、附帶舵盤和螺絲、符合馬達規格的獨立穩壓電源與接線端子。以下以額定可用 5 V 的伺服為例。電源須能供應馬達啟動電流。}
 \figservo
+\textbf{先確認供電}\quad 使用獨立穩壓 5 V 輸出，按實物規格確認足夠的峰值電流。可借實驗室 5 V 電源或使用有標示的獨立 USB 5 V 電源和已確認極性的轉接線。用手機充電器時，另取一條不再使用的 USB 線剪開，先用三用電表確認哪條是 +5 V、哪條是 GND，其餘細線剪短並絕緣，再鎖進一組 PCB3.5 母座。不要用 Pi 或 UNO 的 USB 埠供伺服。DC 母座只作轉接。兩顆或四顆鹼性電池盒皆先收起，串 1N4007 無法穩壓。電源未就緒時拔掉伺服三線，先做後續測試，待供電確認後補做本頁和裝箱驗收。\par
 \Step{1}{關閉外接電源並拔 USB。先卸下機構連桿，固定馬達本體。依馬達標示找到 SIG、正極及 GND。腳位不確定先停，勿用試插判斷。}
 \Step{2}{用接線端子把伺服 GND、電源負端、UNO 下排剩下的 GND 接在一起。再將伺服正極接電源正端，最後 SIG 接 D9。外接正端不可接 UNO 的 5V、Pi 或麵包板第 1 欄。}
 \Step{3}{先插 USB，打開監控視窗，確認看到 CAL。保持轉軸周圍淨空，開馬達電源，在輸入框送出單獨一個加號，再送一個減號。每次都按 Enter，行尾用 New Line。}
@@ -267,7 +239,7 @@ D9=90
 \checkpt{D9 只轉動門閂，外門和內蓋由人開關。若沒有合適電源，先不接伺服三條線，照常測感測器與網頁，暫不宣稱完成開鎖。}
 
 \stage{實驗 1-2　核對總圖並加裝指示燈}{斷電接好訊號線，共地並確認極性。先留伺服電源關閉。}\label{allwires}
-\textbf{門鈴在 Pi 觸控螢幕上。}按鈴由 /display 送出，D2 留空。旋鈕按壓鍵用於 D12 取件，放在住戶能操作、配送員碰不到的位置。旋鈕 c3 與感測器 b3 共用 a3 的 5V，S1、S2 留空。
+門鈴由 Pi 的 /display 送出。D12 為住戶鑰匙。D3、D4 的 NO 在關蓋時接地。下圖共用接地排接 UNO GND。
 \begin{center}
 \begin{tikzpicture}[font=\small,text=navy,thick]
 \draw[board] (0,10.3) rectangle (4.65,11.54);
@@ -281,16 +253,14 @@ D9=90
 \draw (8.18,10.3)--node[right]{USB A--B}(8.18,9.18);
 \draw[fill=pcb,rounded corners] (6.32,1.8) rectangle (10.04,9.18);
 \node[text=white,font=\large\bfseries] at (8.18,8.72){UNO R3};
-\foreach \y/\pin/\part in {7.75/D3/內蓋微動開關,6.35/D4/外門微動開關,4.95/D12/藍色旋鈕}{
+\foreach \y/\pin/\part in {7.75/D3/內蓋微動開關,6.35/D4/外門微動開關,4.95/D12/住戶鑰匙}{
 \node[text=white] at (6.93,\y){\pin};
 \draw[tealwire] (6.32,\y)--(4.88,\y);
 \draw[board] (1.22,\y-.49) rectangle (4.88,\y+.49);
 \node at (3.05,\y+.16){\part};
-\node[font=\scriptsize] at (3.05,\y-.22){\ifdim\y pt<5pt GND \quad 5V \quad KEY\else COM \qquad\qquad NO\fi};
+\node[font=\scriptsize] at (3.05,\y-.22){COM \qquad\qquad NO};
 \draw[gnd] (1.22,\y)--(.58,\y);
 \fill[gnd] (.58,\y) circle(.06);}
-\draw[plus] (3.05,4.46)--(3.05,4.22)--(5.66,4.22);
-\node[text=plus,anchor=west,font=\scriptsize] at (5.66,4.22){c3};
 \draw (.58,7.75)--(.58,3.5)--(6.32,3.5);
 \node[white] at (7.03,3.5){GND};
 \node at (3,3.81){共用接地排};
@@ -321,13 +291,14 @@ D9=90
 \draw[board] (9.71,.08) rectangle (15.53,1.21);
 \node at (11.03,.95){$-$};\node at (13.98,.95){$+$};
 \node at (12.62,.48){獨立穩壓電源};
-\node[align=left,anchor=west] at (0,1.53){D4 若用課程光遮斷器，改接下方電路。\\開關與光遮斷器擇一，兩者勿並聯。};
+\node[white] at (6.93,2.38){D5};
+\draw (6.32,2.38)--(5.42,2.38);
+\node[anchor=east] at (5.46,2.38){GND ～ 蜂鳴器 ～ $330\,\Omega$};
 \end{tikzpicture}\par
 {\small 圖 5　照端子名稱配線。紅色 LED 長腳接電阻、短腳接地。Pi 與 UNO 走 USB，伺服只共地。}
 \end{center}
-\figphoto
-\checkpt{光遮斷器以課程第 3 章圖 3.3 的 E、D 及兩個正端為準。若腳序未確認，先用上圖開關。D3、D4 也能以兩條跳線接地代表關閉。}
-\par\textbf{選配指示燈（另取兩顆 LED 和兩顆電阻，勿拆 D6）}\par
+\checkpt{上圖 D5 的限流試音接法見下一頁。下圖燈號接好後，控制模式會在 PASS、DONE、EMPTY、HOLD 顯示對應狀態。}
+\par\textbf{面板指示燈（另取兩顆 LED 和兩顆電阻，勿拆 D6）}\par
 \begin{tikzpicture}[font=\small,text=navy]
 \foreach \p/\y/\name in {7/.72/綠,8/0/紅}{
 \node at (1,\y){UNO D\p};
@@ -338,7 +309,34 @@ D9=90
 \node at (8,\y){長腳 $+$　\name LED　$-$ 短腳};
 \node at (12,\y){UNO GND};}
 \end{tikzpicture}
-\par 斷電後接線。綠燈長腳經電阻接 D7，紅燈長腳經另一顆電阻接 D8，短腳各接地。第 1 欄已滿時，用跳線將 j16 接 a20，再把兩個短腳各用線引到 b20、c20。燈朝外，隔開箱內光路。校正、量光及待機時兩燈皆滅。
+\par 斷電後接線。綠燈長腳經電阻接 D7，紅燈長腳經另一顆電阻接 D8，短腳各接地。從 g16 拉一條地線到 a20，再把兩個短腳各用線引到 b20、c20。燈朝外，隔開箱內光路。校正、量光及待機時兩燈皆滅。
+
+\labpage{實驗 1-2 B　D5 兩腳蜂鳴器試音}
+\gear{兩腳蜂鳴器、$330\,\Omega$ 電阻一顆、跳線。先保持 CALIBRATE=true。}
+\Step{1}{不要直接接電池或 5V 試音。找出正腳：外殼標「+」的一腳，或較長的一腳。蜂鳴器一律經 $330\,\Omega$ 接 D5，腳位電流約 15 mA 以下，有源、無源都可以先這樣測。}
+\begin{center}
+\begin{tikzpicture}[font=\small,text=navy]
+\draw[board] (0,0) rectangle (2.3,1.2);
+\node at (1.15,.6){UNO D5};
+\draw[thick] (2.3,.6)--(4,.6) (6.8,.6)--(8.5,.6) (11.5,.6)--(13,.6);
+\draw[board] (4,0) rectangle (6.8,1.2);
+\node at (5.4,.6){$330\,\Omega$};
+\draw[board] (8.5,0) rectangle (11.5,1.2);
+\node at (10,.6){$+$ 蜂鳴器 $-$};
+\draw[board] (13,0) rectangle (15.6,1.2);
+\node at (14.3,.6){GND};
+\end{tikzpicture}
+\end{center}
+\Step{2}{斷電後，在麵包板空白區將 D5 接 j17，電阻跨 f17、f19。蜂鳴器正腳接 h19，負腳接 h20，可用跳線延伸。將 j20 接 i16，與 j16 共地。確認不與 D6 的 h15、h16 短接。}
+\Step{3}{接 USB，監控視窗選 9600、New Line。輸入大寫 Z，按 Enter，等一秒。再輸入 Y。Z 依序發出 2500、1500 Hz 訊號，Y 輸出 0.3 秒高電位。兩者均保留串聯電阻。}
+\begin{tabularx}{\linewidth}{@{}p{63mm}Y@{}}
+\toprule 實際聽到的結果 & 下頁 BUZZ\_MODE 填什麼\\\midrule
+Z 有清楚高低兩音，Y 只有「喀」一聲 & 無源。填 1，使用 tone() 產生頻率。\\
+Y 持續響 0.3 秒 & 有源。填 2，控制高電位持續時間。\\
+兩者都聽不到 & 填 0，斷電拆下蜂鳴器。不要拿掉電阻提高音量。\\\bottomrule
+\end{tabularx}
+\Step{4}{記下聲音模式 \rule{8mm}{.4pt}。下一頁完成光差校正再一起上傳。控制模式下 Z、Y 停用。門口螢幕按鈴成功時，Pi 經閘道送 R 給 UNO，D5 響兩聲。此命令只發聲。}
+\checkpt{備用提示用螢幕和 D7、D8。若 Pi 已有音訊輸出，可在門口頁按【瀏覽器試音】。此鍵只控制網頁聲音。記錄報告時分別標明 D5 與瀏覽器的實際測試結果。}
 
 \stage{實驗 1-3　填入校正值，切換控制模式}{完成空箱自檢，看到 READY。}\label{threshold}
 \Step{1}{保持 CAL 模式和 9600 baud，行尾選 New Line。把光源和感測器固定好。每次先擺好下表的情境，關妥內蓋，手離開光路，再送一個大寫字母。}
@@ -351,53 +349,18 @@ B & 開 & 取走信封，換成測試包裹，遮住同一條光路。\\\bottomr
 \end{tabularx}
 \Step{2}{每次等約 4 秒，看到該字母和 range 再換下一組。程式丟掉第一對讀值，再取十對。B 結束後暫停監控視窗捲動，找以 const int DIR 開頭的整行。若送錯或重開視窗，從 E 重來。}
 \Step{3}{若出現 RETRY，先遮側光、固定位置，再重測四組。程式以兩種空箱的最低光差和兩種有物的最高光差分界，方向自動換算。間隔不足 30 刻度或方向明顯異常就不給參數。30 是本次試作起點。不要硬套範例。}
-\textbf{套用參數}\quad 複製輸出的整行取代草圖原本的 DIR 那行，另填實驗 1-1 D 的兩個角度。D4 關門為 1 時將 LOW 改成 HIGH。最後改成 false，先斷馬達電源再上傳。以下僅示範格式。
+\textbf{套用參數}\quad 複製輸出的整行取代草圖原本的 DIR 那行，另填實驗 1-1 D 的兩個角度。D4 關門為 1 時將 LOW 改成 HIGH。填回上頁的 BUZZ\_MODE，最後把 CALIBRATE 改成 false，先斷馬達電源再上傳。以下僅示範格式。
 \begin{code}
 const bool CALIBRATE=false;
+const byte BUZZ_MODE=1;
 const int LOCK=90, RELEASE=15;
 const int DIR=1, EMPTY_MIN=220, LOAD_MAX=140, DROP_MIN=80;
 const int CLOSED_RAW=LOW;
 \end{code}
-\Step{4}{確認狀態是 BOOT。移走道具、關好兩蓋，確認舵盤四周淨空後開馬達電源。按住旋鈕 D12 兩秒再放開，門閂先釋放，自檢連續三筆空箱後鎖回 READY。重新開 USB 可能使 UNO 重啟，依同樣步驟復歸。}
+\Step{4}{確認狀態是 BOOT。移走道具、關好兩蓋，確認舵盤四周淨空後開馬達電源。鑰匙從 OFF 轉 ON 兩秒再回 OFF，門閂先釋放，自檢連續三筆空箱後鎖回 READY。重新開 USB 可能使 UNO 重啟，依同樣步驟復歸。}
 \Step{5}{現在看第七欄。只有 BOOT、UNLOCK、CHECK 和校正模式會取樣，其他時間顯示的是上一筆。待機後關閉監控視窗，把 USB 移交給 Pi。}
 \checkpt{裝箱後重新校正，另將信封與包裹各取放三次，空關三次。只要有一次空關誤判，先修正光路。單束光只能確認遮擋，無法辨識物品或確認鎖舌到位。}
 
-
-\labpage{實驗 1-3 延伸　接上 CH10 的喇叭，讓門口能出聲}
-\gear{CH10 第一代黑色 Voice HAT、紅黑線喇叭、塑膠支柱、螺絲起子。對照 CH10 第 2 頁圖 10.2、10.3。已有整套時不用再買喇叭，也不用做 Google Assistant 登入。}
-\Step{1}{先看板子。以下適用有 40 針母座及藍色喇叭端子的 Voice HAT。若已裝在這台 Pi 且可播放，直接做 Step 3。若板子寫 Voice Bonnet，勿套用這份接線圖。}
-\Step{2}{將 Pi 正常關機，拔掉 Pi、螢幕電源及 USB。確認螢幕供電跳線沒有占用 40 針座，HAT 下方不會壓到 DSI 與相機排線。若有衝突，先保留螢幕，跳過本頁，切勿硬疊或並接兩組電源。裝好支柱，對齊兩排 40 針後平壓到底。}
-\begin{center}
-\begin{tikzpicture}[font=\small,text=navy]
-\draw[board] (0,0) rectangle (4.3,1.8);
-\node at (2.15,1.2){Pi 4 的 40 針座};
-\node at (2.15,.6){兩排各 20 針};
-\draw[->,thick] (4.3,.9)--node[above]{套上}(5.75,.9);
-\draw[board] (5.75,0) rectangle (9.6,1.8);
-\node at (7.44,.9){Voice HAT};
-\node at (9.3,1.35){$+$};\node at (9.3,.45){$-$};
-\draw[plus,very thick] (9.6,1.35)--node[above]{紅線}(12.25,1.35);
-\draw[gnd,very thick] (9.6,.45)--node[below]{黑線}(12.25,.45);
-\draw[board] (12.25,0) rectangle (14.8,1.8);\node at (13.53,.9){喇叭};
-\end{tikzpicture}
-\end{center}
-依端子印字將紅線鎖到喇叭輸出 $+$、黑線鎖到 $-$，輕拉確認。這是音訊輸出，黑線不要另接 GND。喇叭不可直接插 GPIO 或耳機孔。麥克風和套件按鈕都不用接。
-\Step{3}{開機，保留專題原本的系統。在 Pi 桌面開終端機輸入下列指令。若播放清單已有 Voice HAT，直接做 Step 5。}
-\begin{code}
-aplay -l
-\end{code}
-\Step{4}{若只有 HDMI 或耳機，以下以 Raspberry Pi OS Bookworm 為例。先確認第一行能列出檔案，找不到就跳過音效。若有，執行第二行，檢查是否已有下列設定。}
-\begin{code}
-ls /boot/firmware/overlays/googlevoicehat-soundcard.dtbo
-sudo nano /boot/firmware/config.txt
-\end{code}
-若未設定，在檔尾另起一行加上下列兩行。按 Ctrl+O、Enter、Ctrl+X，執行 \texttt{sudo reboot}。重開再跑 \texttt{aplay -l}。仍沒有就移除本次新增的兩行、重開，用燈號繼續。
-\begin{code}
-[all]
-dtoverlay=googlevoicehat-soundcard
-\end{code}
-\Step{5}{點桌面音量圖示選 Voice HAT，先調低音量。下一頁啟動門口網站，登入後按【試音】。若無聲，先確認瀏覽器分頁沒有靜音、輸出沒有選到 HDMI。}
-\checkpt{音效只由門口瀏覽器播放。設定參考 \href{https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm/boot/dts/overlays/README}{Raspberry Pi 官方 overlay 清單}。不必刷入 CH10 的舊映像。}
 
 \stage{實驗 1-4　在 Pi 建立簽收服務}{先用 USB 直接確認網頁能收到 UNO，再切換 MQTT。}\label{usb}
 \Step{1}{在電腦關閉序列埠監控視窗，關馬達電源並拔 USB。將專案的整個 \texttt{03\_Project/src} 複製到 Pi 家目錄。Pi 關機斷電後按排線座標示接相機、螢幕，將 UNO 用 USB 接 Pi。網路連線後開 Pi 桌面終端機。}
@@ -425,8 +388,8 @@ rpicam-still -n -o ~/test.jpg
 cat ~/.bell/codes.json
 http://127.0.0.1:8080/display
 \end{code}
-\checkpt{網址貼到瀏覽器。看到 BOOT 後做空箱復歸。出現 READY 時確認有【點我按鈴】，回到執行 lab.py 的終端按 Ctrl+C。接下來讓 gateway.py 獨占 USB。}
-\par\textbf{門口試音}\quad 確認桌面音訊輸出選到上頁的 Voice HAT。登入 /display 後點右上【試音】，應聽到兩個音，按【靜音】可關閉。使用瀏覽器合成音，無須下載音檔。若未裝音效板就跳過。
+\checkpt{網址貼到瀏覽器。看到 BOOT 後清空、關兩蓋，開伺服電源，轉鑰匙 ON 兩秒再 OFF。出現 READY 時確認有【點我按鈴】，先做下方按鈴驗收，再回到 lab.py 終端按 Ctrl+C，關伺服電源。}
+\par\textbf{按鈴驗收}\quad 在 READY、尚未選件時點【點我按鈴】，應顯示訪客通知，啟用 D5 時響兩聲，門閂不動。完成後再停止服務。
 
 \stage{實驗 1-5　讓 Pi 經 MQTT 控制 UNO}{在門口螢幕看見裝置狀態，再用 HTTPS 連入兩支手機。}\label{mqtt}
 \Step{1}{僅在專用教學 Pi 操作。先檢查 1883 是否已有服務。如果是安裝後自動啟動的課程用 Mosquitto，先停止它再用本次設定。若有其他用途，請另用獨立 Pi，勿中斷他人的服務。}
@@ -440,7 +403,7 @@ mosquitto -c ~/.bell/plain.conf -v
 .venv/bin/python gateway.py /dev/ttyACM0 --stage 1
 .venv/bin/python lab.py --stage 1 --camera
 \end{code}
-\Step{3}{A 應有兩個用戶端連入，B 出現 BOOT。重新登入 Pi 的 /display，開啟馬達電源並按 D12 復歸。若顯示離線，在第四個終端檢查是否每 0.3 秒有一筆 state，看到後 Ctrl+C。}
+\Step{3}{A 應有兩個用戶端連入，B 出現 BOOT。重新登入 Pi 的 /display，開啟馬達電源，轉鑰匙 ON 兩秒再 OFF 復歸。若顯示離線，在第四個終端檢查是否每 0.3 秒有一筆 state，看到後 Ctrl+C。}
 \begin{code}
 mosquitto_sub -h 127.0.0.1 -t 'bell/B01/#' -v
 \end{code}
@@ -488,18 +451,18 @@ cloudflared tunnel --url http://127.0.0.1:8080
 6 關外門上鎖 & 配送員關上外門，D9 上鎖。 & 壓回 D4。顯示 LOCKING 後出現 DONE，兩支手機顯示已交付。另觀察扣臂是否到位。\\\bottomrule
 \end{tabularx}
 \st{展示時看燈、聽音}
-按鈴成功響兩音，OPEN 音階上升。PASS 綠閃一聲，提示關外門。DONE 綠恆亮三聲，表示已送上鎖指令，仍需目視確認。EMPTY 紅閃兩聲，重開內蓋調整位置。HOLD 紅恆亮三聲，請停止操作。短暫狀態可能在網頁更新間隔內跳過，以板上燈號為準。
+D5 啟用後，按鈴成功兩聲，OPEN 解閂一聲，PASS 綠閃一聲，請關外門。DONE 綠恆亮兩聲，輕拉確認扣住。EMPTY 紅閃長響，重開內蓋調整位置。HOLD 紅恆亮長響，請住戶處理。畫面輪詢可能略過短暫狀態，以板上燈號和操作紀錄核對。
 \st{如何算光差}
 以方向乘上亮燈減熄燈作為一筆光差。核銷後、解閂前，兩蓋都關著時取三筆平均作空箱基準。例如空箱 300，放件後 40，相差 260。內蓋打開時感測器會跟著移動，這段資料不參與判斷。
-\checkpt{沒有確認有物就關外門，或沒打開內蓋就關外門，都會進 HOLD，D9 保持釋放，網頁顯示待處理。連續三筆合格只表示光束被遮住。沒有鎖舌回授，DONE 只證明控制程式走完，最後仍要輕拉確認。}
+\checkpt{空箱判定 EMPTY 後關外門，或未開內蓋就關外門，會進 HOLD，D9 保持釋放，網頁顯示待處理。連續三筆合格只表示光束被遮住。沒有鎖舌回授，DONE 只證明控制程式走完，最後仍要輕拉確認。}
 
 \stage{實驗 1-8　重掃、逾時、空關和異常停機}{每個案例都用新任務。保留狀態、影像和量測資料。}
 \Step{1}{正常投件後，留在原配送頁按【重掃上一張票】。應拒絕再開，B 終端不應再出現新操作號。}
 \begin{center}\includegraphics[width=.59\linewidth]{lab4.png}\par
 {\small 已交付後重掃，畫面保留上次驗證結果，但拒絕重複核銷。}\end{center}
-\Step{2}{取件時按住 D12 兩秒，D9 放開。打開外門和內蓋取回道具，再關好兩蓋。空箱自檢通過後 D9 自動上鎖，回到 READY 才選下一件。禁止帶電硬扳伺服。}
+\Step{2}{取件時鑰匙轉 ON 兩秒，D9 放開。打開外門和內蓋取回道具，再關好兩蓋，鑰匙轉 OFF 並拔出。空箱自檢通過後 D9 自動上鎖，回到 READY 才選下一件。禁止帶電硬扳伺服。}
 \Step{3}{重新選 R17、按鈴、簽名，這次不掃碼。等 120 秒過去，門口 QR 應消失，外門未動。重選後再簽。}
-\Step{4}{這次正常核銷。開外門、開關內蓋，但不放件。關好內蓋後應顯示 EMPTY。再關外門，應顯示 HOLD 和待處理，D9 不上鎖。記下基準和第六欄後按 D12 復歸。}
+\Step{4}{這次正常核銷。開外門、開關內蓋，但不放件。關好內蓋後應顯示 EMPTY。再關外門，應顯示 HOLD 和待處理，D9 不上鎖。記下基準和第六欄後轉鑰匙 ON 兩秒再 OFF 復歸。}
 \Step{5}{再測兩種異常。一次解閂後只開關外門、不碰內蓋，一次解閂後 90 秒都不開門。兩次都應進 HOLD，D9 保持釋放。}
 \Step{6}{另開終端，進入 src 後執行下列指令匯出事件。檔案在 Pi 家目錄的隱藏資料夾 .bell。依操作號對照核銷、開門、檢查、關門與上鎖。}
 \begin{code}
@@ -523,8 +486,8 @@ mosquitto_sub -h 127.0.0.1 -p 8883 --cafile ~/.bell/ca.crt \
   --cert ~/.bell/server.crt --key ~/.bell/server.key \
   -t bell/B01/state -C 1 -W 5
 \end{code}
-\Step{5}{重新登入三個角色。B 重開可能觸發 UNO 重啟，核對空箱後按 D12。Wireshark 改用 \texttt{tcp.port == 8883}，比較相同的感測流量，預期看到 TLS Application Data。}
-\checkpt{設定由 prepare.py 建立，TLS 只聽本機。bridge 只能發佈 state、ack 及讀取 cmd，server 讀取 state、ack，發佈 cmd 和 bell/B01/ring。密碼、私鑰、原始筆跡與資料庫不得加入 Git。}
+\Step{5}{重新登入三個角色。B 重開可能觸發 UNO 重啟，核對空箱後將鑰匙轉 ON 兩秒再 OFF。Wireshark 改用 \texttt{tcp.port == 8883}，比較相同的感測流量，預期看到 TLS Application Data。}
+\checkpt{設定由 prepare.py 建立，TLS 只聽本機。bridge 只能發佈 state、ack 及讀取 cmd、ring，server 讀取 state、ack，發佈 cmd 和 bell/B01/ring。密碼、私鑰、原始筆跡與資料庫不得加入 Git。}
 
 \stage{實驗 2-2　住戶手機登記與簽章驗證}{改一個欄位就不能通過驗章，配送端無法讀取筆跡。}
 \Step{1}{用固定的住戶手機、同一個瀏覽器和相同 HTTPS 網址登入 U01。按【登記這支手機】，看到「登記成功」。若之前已登記，按鈕會隱藏。不要使用無痕瀏覽。}
@@ -543,12 +506,12 @@ RS1|item|B01|U01|courier|sid|issued|deadline|nonce|ink_sha256
 \checkpt{此示範使用一戶一把已登記的公鑰。登記權限依賴 U01 密碼，不可用於真實簽收。}
 
 \stage{Stage 3　實驗 3-1　核對派件、訂單與掛號}{未指派者不能發起簽收，真正的掛號即使沒有訂單仍可簽收。}
-\Step{1}{確認無未結任務。保留 A 和 D，停止 C、B。分別在 B、C 執行下面兩行，保持原來 HTTPS 網址與已登記的手機。}
+\Step{1}{任務結束後在 src 執行 \texttt{.venv/bin/python lab.py --stage 2 --export} 匯出本階段。保留 A 和 D，停止 C、B。分別在 B、C 執行下面兩行，保持原來 HTTPS 網址與已登記的手機。}
 \begin{code}
 .venv/bin/python gateway.py /dev/ttyACM0 --stage 3
 .venv/bin/python lab.py --stage 3 --camera
 \end{code}
-\Step{2}{三頁重新整理並登入，確認標題有 Stage 3。復歸後以 B01 為目前地址。下面是第一次啟動時寫入 SQLite 的測試資料。每次都先選件，再點 Pi 螢幕上的【點我按鈴】。}
+\Step{2}{三頁重新整理並登入，確認手機標題有 Stage 3，門口頁顯示已連線。復歸後以 B01 為目前地址。下面是第一次啟動時寫入 SQLite 的測試資料。每次都先選件，再點 Pi 螢幕上的【點我按鈴】。}
 \begin{tabularx}{\linewidth}{@{}p{18mm}p{31mm}p{34mm}Y@{}}
 \toprule 件號 & 派件／地址 & 住戶頁 & 要做的操作\\\midrule
 A101 & D01／B01 & 包裹、符合訂單 & 完成一次簽收和投件。\\
@@ -561,7 +524,7 @@ B02 & D02／B02 & 不應有簽收任務 & 用 D02 在 B01 選 B02，因地址不
 \Step{5}{切換配送員時先按【登出】，再選 D02 輸入該帳號密碼。D02 在本戶沒有合法派件。按鈴前先確認上一輪沒有其他人選件，避免把前一輪的動作誤判為這次觸發。}
 \checkpt{出現收件請求前先查派件表，核銷時再查一次。系統能驗證帳號與任務的關係，無法證明實際站在門口的人就是帳號本人。}
 
-\stage{實驗 3-2　四種防詐測試與結案}{四次拒絕均要有可觀察的結果，並保留正常件作對照。}
+\stage{實驗 3-2　四種防詐測試與結案}{四次拒絕均要有可觀察的結果，並保留正常件作對照。}\label{stage3end}
 \Step{1}{未指派。D02 選 A101，應顯示未指派或地址不符。點 Pi 螢幕上的【點我按鈴】，U01 只收到訪客通知，沒有待簽件，D9 不動。}
 \Step{2}{假連結。無待簽任務時，將本次 HTTPS 網址加上 \texttt{/sign?item=A101}，在另一個分頁貼上。應收到 404。回住戶原頁，確認只開啟連結無法產生任務。}
 \Step{3}{惡意 QR。先在 Pi 的 src 終端用下列指令生成純測試圖。開圖片讓配送頁【開啟相機掃碼】讀取。預期拒絕非票號內容，網址列不能跳轉。}
@@ -579,7 +542,63 @@ xdg-open /tmp/bell-test.png
 \Step{6}{每案換新任務做五輪。分別記拒絕次數、實際開門次數與人工介入原因。比較時保留相同道具和電路，不把軟體測試算進硬體成功率。}
 \checkpt{結束時確認無動作，依 D、C、B、A 關閉，切斷馬達電源。若原本有課程 Mosquitto 服務，依原狀執行 \texttt{sudo systemctl start mosquitto}。}
 
-\stage{三階段驗收紀錄與八分鐘展示}{每個結果能對應一筆事件或一段現場畫面。}\label{demo}
+\stage{獨立實驗　裝箱、復測與取件}{盒蓋能獨立開關，舵盤能扣住外門，放件與取件後都能回到預期狀態。}\label{box}
+\gear{現有雙蓋箱或可加工的展示盒、承物板、短料做扣片、固定件、M2 螺絲螺帽、絕緣材料。先用實際包裹和信封試放，孔位依手上機構決定。}
+\begin{center}
+\begin{tikzpicture}[font=\small,text=navy,thick]
+\draw (2,5)--(2,0)--(12,0)--(12,5);
+\draw[very thick,tealwire] (2,5)--(12.7,5);
+\draw[very thick] (2,4)--(12,4);
+\foreach \y in {4,5}{\fill[navy] (2,\y) circle(.1);}
+\node at (7,5.35){外門（手開）};
+\node at (4.5,4.3){內蓋};
+\draw[board] (6,3.4) rectangle (8,4);\node at (7,3.7){A0};
+\draw[board] (4,.95) rectangle (10,2.3);\node at (5.35,1.67){收件區};
+\draw (2,.95)--(6.6,.95) (7.4,.95)--(12,.95);
+\draw[plus,dashed,->] (7,.53)--(7,3.4);
+\node at (5.8,.43){D6 燈};
+\node at (9.1,.5){透光孔};
+\node at (10.6,4.62){D4};
+\node at (10.6,3.55){D3};
+\draw[sig,very thick] (12.43,5.25)--(13.2,5.25)--(13.2,3.6);
+\node at (13.8,3.2){D9 門閂};
+\node[align=center] at (.94,4.45){兩蓋\\轉軸};
+\end{tikzpicture}
+\par{\small 側視示意。虛線為被物品遮住的光路。機構位置依開門方向調整。}
+\end{center}
+\Step{1}{斷電並拍下桌上接線，線端貼 D3、D4、D5、D6、D9、D12、A0 標籤。先固定承物板和兩片能翻起的蓋子。沒有成品箱時，用現成有蓋紙盒做外門，另裁一片可翻起的內蓋，後緣以膠帶固定，留出轉動間隙。}
+\Step{2}{將兩個微動開關分別固定在內外蓋前緣的支撐面，壓桿朝向蓋子。以墊片承重。關一片只壓到一顆。D6 固定在承物板孔下，A0 固定在內蓋下方對準孔。保留轉軸線材餘量，開到最大確認不拉線。}
+\Step{3}{先卸扣臂，用第 \pageref{servo} 頁找出兩個角度。斷電後固定伺服和舵盤中心螺絲，讓扣臂旋入外門扣片後方。保留手動拆卸途徑，先開著側板試扣。解閂能掀蓋，上鎖後輕拉打不開，且無持續嗡鳴才合側板。}
+\Step{4}{鑰匙裝住戶側，觸控屏、相機、紅綠燈朝配送側。重新上傳 CALIBRATE=true，重測第 \pageref{doors}、\pageref{light}、\pageref{servo} 頁，依第 \pageref{threshold} 頁重新校正，再上傳控制模式。更動線路後重新核對極性。換展示場地重測空箱與薄信封。}
+\checkpt{完成一次簽收、實際扣合、取回與復歸。若只有舵盤轉動，紀錄欄填「空載」。若鑰匙 ON 後停在 BOOT，先確認兩蓋關妥、取走物品，再轉回 OFF。}
+
+\stage{實測紀錄　把畫面與數據配對}{每筆結論都能找到原始事件與實際操作。}\label{raw}
+\Step{1}{同一輪拍到件號、門口 QR 出現及消失、兩蓋動作、燈號和舵盤。採用測試姓名與簽名。重放影片時遮住密碼和有效票號。以手機錄影計時，起點用核銷成功，終點用 DONE，另記輕拉結果。}
+\Step{2}{桌上、裝箱各複製一份下表。每輪換新任務。第 \pageref{demo} 頁彙總成功與失敗，保留失敗輪次。下表的空箱與關蓋分別記錄閘道的 base 與 DIR 乘上 delta。CSV 的空箱欄名為 baseline。}
+\begin{tabularx}{\linewidth}{@{}p{28mm}YYYYYY@{}}
+\toprule 案例 & 空箱 & 關蓋 & 終態 & 扣合 & 秒數 & 影片\\\midrule
+包裹 1 & & & & & & \\
+包裹 2 & & & & & & \\
+包裹 3 & & & & & & \\
+包裹 4 & & & & & & \\
+包裹 5 & & & & & & \\
+薄信封 1 & & & & & & \\
+薄信封 2 & & & & & & \\
+薄信封 3 & & & & & & \\
+薄信封 4 & & & & & & \\
+薄信封 5 & & & & & & \\
+空關 1 & & & & & & \\
+空關 2 & & & & & & \\
+空關 3 & & & & & & \\
+空關 4 & & & & & & \\
+空關 5 & & & & & & \\
+\bottomrule
+\end{tabularx}
+\Step{3}{拒絕案例逐項記「預期、畫面原文、D9 有無動作、是否能接下一件」。測試未指派者之前先讓上一筆結束。重掃測試只計第二次掃描引起的動作。}
+\Step{4}{報告用「成功數／嘗試數」列出包裹、掛號、空關、重掃及未指派的結果。有測耗時才計算平均值，並列最快、最慢。每列寫明測試環境、樣本數及失敗原因。}
+\checkpt{備份事件 CSV、已遮蔽個資的截圖、封包對照與影片。用展示電腦離線開一次影片和表格，確認字能看清楚。}
+
+\stage{三階段驗收彙總}{每個結果能對應一筆事件或一段現場畫面。}\label{demo}
 \textbf{先準備兩個道具}\quad 用 A101 紙盒和 R17 信封貼上大字標籤。攝影機拍得到件號，投影看得到住戶頁，另外一支鏡頭拍內蓋、外門與扣臂。不要投影登入密碼和金鑰。
 \st{每組做五輪}
 \begin{tabularx}{\linewidth}{@{}p{51mm}YYYY@{}}
@@ -595,18 +614,41 @@ xdg-open /tmp/bell-test.png
 \end{tabularx}
 \Step{1}{保存每輪的 Stage、件號、sid、空箱基準、關內蓋後光差、實際馬達動作及最後狀態。CSV 中的 ts 是 Pi 記錄事件的 Unix 秒數。用同一筆的「核銷」至「已交付」相減，得到投件耗時。}
 \Step{2}{正常完成率用正常成功次數除以正常嘗試數。未授權誤開率只以拒絕案例為分母。不要把看不到 ACK 當作肯定沒有開門。用同一台 Pi 做時間比較。}
-\st{建議展示順序}
-\Step{3}{第 0 至 1 分鐘交代平日不在家無法簽收。第 1 至 4 分鐘用 R17 示範遠端影像、手寫、實掃、投件。核銷前停兩秒讓觀眾看清 D9，關內蓋後指出基準與光差。}
-\Step{4}{第 4 至 6 分鐘重掃、展示空關影片、切換到 D02 做未指派測試。第 6 至 8 分鐘對照兩種封包、筆跡權限、實測數據和限制。事先錄一份無剪接備援，播放時標為預錄。}
 \checkpt{每階段先匯出紀錄再換環境。不要把 check.py 的結果、空載舵盤或測試影像當成真實配送成功次數。}
 
-\stage{依症狀排除問題}{從第一個不符合預期的訊號開始，不要同時修改腳位、門檻和程式。}
+\stage{口頭報告　八分鐘現場操作稿}{讓觀眾看到誰同意簽收、哪一步解閂，以及系統如何處理失敗。}\label{talk}
+\st{0--1 分鐘　問題與角色}
+「平日不在家，掛號或包裹需要本人確認。我們把住戶簽名、配送員掃碼與箱子投件串在同一筆配送裡。今天用一封掛號展示。」指向配送手機、住戶手機、Pi 門口屏及收件箱。交代使用示範派件資料。
+\st{1--2 分鐘　四層如何合作}
+\begin{tabularx}{\linewidth}{@{}p{34mm}Y@{}}
+\toprule 層次 & 現場指出的元件與工作\\\midrule
+感測與制動 & 兩個開關回報門位，LED 和 A0 量遮光，SG90 轉動門閂。\\
+通訊 & UNO 透過 USB 傳給 Pi。閘道與服務經 MQTT 交換事件，手機經 HTTPS 操作。\\
+資料轉換 & 閘道把九欄序列資料轉成具欄位名稱的訊息。UNO 依校正值判斷有物，服務核對操作號。\\
+應用 & 住戶核對影像、簽名，配送員核銷，系統記錄交付狀態。\\\bottomrule
+\end{tabularx}
+\st{2--5 分鐘　用 Stage 3 跑一件}
+先讓 D02 選 A101，指出拒絕訊息與尚未動作的舵盤。換 D01 選 R17，按鈴，住戶看影像後簽名。停在 QR 畫面指出「此時仍鎖著」。掃描、開門、放件、關內蓋、等綠燈、關外門。輕拉確認，重掃一次，再用鑰匙取回。
+\st{5--7 分鐘　提問與實測}
+展示空關影片、TLS 前後封包及驗章失敗截圖。「同一件再次掃碼會怎樣？」指出已核銷事件。「掛號沒有訂單怎麼辦？」指出派件與地址核對。用上一頁實測數據回答成功率與耗時。
+\st{7--8 分鐘　結論與限制}
+先用一張表對照使用前後，數字只填本次實測：\par
+\begin{tabularx}{\linewidth}{@{}p{30mm}YY@{}}
+\toprule & 使用前（住戶不在家） & 使用後（本系統）\\\midrule
+當次能否交付 & 需本人簽名，當次無法交付，改期或招領 & 住戶遠端簽名，當次放入箱內\\
+誰能讓箱子打開 & — & 只有通過簽名與派件核對的票號，拒絕案例誤開 \rule{8mm}{.4pt} 次\\
+投件耗時 & — & 核銷到 DONE 平均 \rule{8mm}{.4pt} 秒（\rule{6mm}{.4pt} 輪）\\\bottomrule
+\end{tabularx}
+「本次測了 \rule{9mm}{.4pt} 次，成功 \rule{9mm}{.4pt} 次。最常見的失敗是 \rule{24mm}{.4pt}。」說明單束光只能判斷遮擋、門閂靠人工覆核，一個箱格取空後才接下一件。現場網路失效時播放已標示的預錄影片。
+\checkpt{上台前確認 Stage 3 三端登入、場地光差、兩支手機權限、鑰匙在 OFF、空箱 READY、備份可播放。展示後依第 \pageref{stage3end} 頁的檢查點關閉通道。}
+
+\stage{依症狀排除問題}{從第一個不符合預期的訊號開始，不要同時修改腳位、門檻和程式。}\label{trouble}
 \begin{tabularx}{\linewidth}{@{}p{32mm}Y@{}}
 \toprule 現象 & 檢查方法\\\midrule
 IDE 看不到 UNO & 拔插傳輸線比對連接埠。檢查 Arduino AVR Boards、Arduino Uno 及 Servo 程式庫。上傳前先關掉其他占用序列埠的程式。\\
 Pi 無權讀取 USB & 用 \texttt{ls -l /dev/ttyACM0} 及 \texttt{groups} 查看裝置群組。若屬 dialout 且自己未加入，執行 \texttt{sudo usermod -aG dialout "\$USER"}，登出後重新登入。\\
 永遠顯示 CAL & IDE 程式開頭改成 false 後還要上傳。只改 Pi 上的檔案不會更新 UNO。\\
-一直停在 BOOT & 查看第 2、3 欄，兩蓋關好時應為 0 及關閉值。空箱光差須達下限，確認後按 D12 兩秒。不要用跳線短接馬達電源。\\
+一直停在 BOOT & 查看第 2、3 欄，兩蓋關好時應為 0 及關閉值。空箱光差須達下限，確認後轉鑰匙 ON 兩秒再 OFF。不要用跳線短接馬達電源。\\
 UNLOCK 轉 HOLD & 核銷時兩蓋要關好、箱內要空。看 B 印出的 delta 是否低於 EMPTY\_MIN。\\
 LOAD 沒有進 CHECK & 內蓋要先打開再關上。確認 D3 關閉時為 0。不要用手壓住外門強迫上鎖。\\
 CHECK 轉 EMPTY 或 HOLD & 看 B 印出的 base、delta，依 DIR 修正方向。重新在內蓋關妥時校正。有物判斷失敗必須人工處理。\\
@@ -616,5 +658,4 @@ CHECK 轉 EMPTY 或 HOLD & 看 B 印出的 base、delta，依 DIR 修正方向�
 MQTT 連不到 & A、B、C 的階段要一致。第 1 階段用 1883，第 2、3 階段用 8883。檢查連接埠占用、帳號目錄及憑證日期，勿把私鑰貼進網頁。\\\bottomrule
 \end{tabularx}
 \checkpt{馬達異常時先切斷馬達電源再處理機構。若 MCU 還在運行，必須在馬達斷電時重設 UNO，確認回到 BOOT 並重新校對位置才恢復馬達供電。}
-
 \end{document}

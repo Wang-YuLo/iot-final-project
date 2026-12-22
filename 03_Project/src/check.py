@@ -66,6 +66,9 @@ def exercise(level):
         assert screen.get("/media/qr?sid="+sid).data.startswith(b"\x89PNG")
         assert courier.get("/media/ink?sid="+sid).status_code==403
         assert screen.get("/media/ink?sid="+sid).status_code==(200 if level==1 else 403)
+        mine=resident.get("/media/ink?sid="+sid)
+        assert mine.status_code==200 and mine.data!=ink and L.task()["ink"]==ink
+        assert resident.get("/state").json["stamp"]=="PENDING"
         return dict(sid=sid,item=item,code=L.ticket)
     if level==3:
         post("D02","select",False,item="A101")
@@ -99,6 +102,13 @@ def exercise(level):
     assert len(ops)==1
     tick(phase="DONE",op=ops[0])
     assert L.task()["status"]=="已交付"
+    pic="/media/ink?sid="+req["sid"]
+    assert resident.get("/state").json["stamp"]=="DELIVERED" and resident.get(pic).status_code==200
+    assert courier.get(pic).status_code==403
+    assert screen.get(pic).status_code==(200 if level==1 else 403)
+    L.db.execute("UPDATE events SET ts=ts-31 WHERE event='已交付'")
+    assert screen.get(pic).status_code==403 and screen.get("/state").json["stamp"] is None
+    if os.environ.get("SHOW"):Path(os.environ["SHOW"]).write_bytes(resident.get(pic).data)
     post("D01","redeem",False,**req)
     v=start("R17")
     exp=sign(v)

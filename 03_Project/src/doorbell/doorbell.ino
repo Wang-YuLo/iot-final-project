@@ -7,7 +7,7 @@ const byte BUZZ_MODE=1; // 0 silent, 1 passive piezo, 2 active
 const byte BUZZ_PIN=5;
 // Five progress windows from left to right when viewed from outside.
 const byte PROGRESS[] = {A1, A2, A3, A4, A5};
-const byte REMINDER = 7, FAULT = 8;
+const byte DONE_LAMP = 7, FAULT = 8;
 byte lampTest = 0;
 const int LOCK=90, RELEASE=15;
 const int DIR=1, EMPTY_MIN=220, LOAD_MAX=140, DROP_MIN=80;
@@ -206,21 +206,21 @@ void runBox(bool sample){
 }
 void updatePanel(){
   byte completed=0;
-  bool yellow=false, red=false;
+  bool green=false, red=false;
   if(CALIBRATE){
     // O/P/B reproduce the steady three lights used during CHECK.
     if(group>0) completed=3;
-    yellow=lampTest==6;
+    green=lampTest==6;
     red=lampTest==7;
   }else{
     switch(phase){
       case OPEN: completed=1; break;
       case LOAD: completed=opened ? 3 : 2; break;
       case CHECK: completed=3; break;
-      case EMPTY: completed=3; yellow=true; break;
-      case PASS: completed=4; yellow=true; break;
+      case EMPTY: completed=3; break;
+      case PASS: completed=4; break;
       case LOCKING: completed=4; break;
-      case DONE: completed=5; break;
+      case DONE: completed=5; green=true; break;
       case HOLD: red=true; break;
       default: break;
     }
@@ -228,7 +228,7 @@ void updatePanel(){
   for(byte i=0;i<5;i++){
     digitalWrite(PROGRESS[i],i<completed || (CALIBRATE && lampTest==i+1));
   }
-  digitalWrite(REMINDER,yellow);
+  digitalWrite(DONE_LAMP,green);
   digitalWrite(FAULT,red);
 }
 void setup(){
@@ -236,7 +236,7 @@ void setup(){
   for(int p=3;p<=4;p++) pinMode(p,INPUT_PULLUP);
   pinMode(BUZZ_PIN,OUTPUT);
   for(byte i=0;i<5;i++) pinMode(PROGRESS[i],OUTPUT);
-  pinMode(REMINDER,OUTPUT); pinMode(FAULT,OUTPUT);
+  pinMode(DONE_LAMP,OUTPUT); pinMode(FAULT,OUTPUT);
   pinMode(12,INPUT_PULLUP); pinMode(6,OUTPUT);
   rawInner=inner=digitalRead(3)==LOW;
   rawShut=shut=digitalRead(4)==CLOSED_RAW;

@@ -112,10 +112,10 @@ check("M2 x 20 long enough", screw <= 20 - 1, f"grip {screw:.1f} mm incl. nut")
 
 # ---- 6. UNO and breadboard on H -------------------------------------------
 UNO = (53.3, 68.6)
-uno_x0, uno_d0 = 195.0, 115.0     # USB end toward A, digital header on the left
+uno_x0, uno_d0 = 195.0, 112.0     # USB end toward A, digital header on the left
 holes_ard = [(14.0, 2.5), (15.3, 50.7), (66.1, 7.6), (66.1, 35.5)]
 uno_holes = [(uno_x0 + UNO[0] - v, uno_d0 + u) for u, v in holes_ard]
-bb = (12.0, 123.0, 165.0, 55.0)   # 60-column board, measure the real one
+bb = (20.0, 123.0, 165.0, 55.0)   # 60-column board, measure the real one
 slots_h = [(x, d) for x in (28, 107, 152, 253) for d in (44, 145)]
 check("UNO behind the Pi zone", uno_d0 - 6 >= 103,
       f"board front {uno_d0}, USB jack front {uno_d0 - 6}")
@@ -127,19 +127,34 @@ check("wire corridor under E feed hole", uno_x0 + UNO[0] <= 251 - 2,
 gap_bb = uno_x0 - (bb[0] + bb[2])
 check("breadboard beside UNO", gap_bb >= 10 and bb[1] + bb[3] <= DEPTH - 5 and bb[1] >= 103,
       f"gap {gap_bb:.0f}, breadboard d {bb[1]}-{bb[1] + bb[3]}")
-for hx, hd in uno_holes:
-    inslot = any(sx - 1.6 <= hx <= sx + 3 + 1.6 and sd - 1.6 <= hd <= sd + 18 + 1.6 for sx, sd in slots_h)
-    check("UNO hole off slots", not inslot, f"hole at x {hx:.1f}, d {hd:.1f}")
+# H is acrylic and stays undrilled: the MDF offcut from the opening of F (246 x 130)
+# carries the UNO and breadboard and is screwed through the 3 mm slots of H.
+tray = (17.0, 53.0, 263.0, 183.0)
+SHIM, TRAY = 3.0, 3.0
+tray_screws = [(29.5, 59.0), (254.5, 59.0), (254.5, 154.0)]
+check("tray inside H", tray[0] > INNER_W[0] and tray[2] < INNER_W[1] and tray[3] < DEPTH - 3, f"{tray}")
+check("tray clear of posts and tongue", tray[1] - 20 > 16, f"tongue reaches d {tray[1] - 20:.0f}, L ends at 16")
+for hx, hd in (uno_holes[0], uno_holes[2], uno_holes[3]):   # the one by the USB jack is unused
+    edge = min(hx - tray[0], tray[2] - hx, hd - tray[1], tray[3] - hd)
+    check("UNO hole in tray", edge >= 4, f"x {hx:.1f}, d {hd:.1f}, {edge:.1f} mm from the edge")
+for hx, hd in tray_screws:
+    inslot = any(sx + 1 <= hx <= sx + 2 and sd + 1 <= hd <= sd + 17 for sx, sd in slots_h)
+    on_bb = bb[0] - 3 < hx < bb[0] + bb[2] + 3 and bb[1] - 3 < hd < bb[1] + bb[3] + 3
+    on_uno = uno_x0 - 3 < hx < uno_x0 + UNO[0] + 3 and uno_d0 - 3 < hd < uno_d0 + UNO[1] + 3
+    edge = min(hx - tray[0], tray[2] - hx, hd - tray[1], tray[3] - hd)
+    check("tray screw", inslot and not on_bb and not on_uno and edge >= 5, f"x {hx}, d {hd}, in slot, {edge:.1f} mm from the edge")
+grip = 3 + SHIM + TRAY + 1.6
+check("M2 x 20 through H and tray", grip < 20 and 20 - 3 < 19, f"grip {grip:.1f}, tip at z {20 - 3} below the L top at 18.9")
+check("UNO screw heads fit the shim", 1.6 < SHIM, "head about 1.6 (assumption) in a 3 mm gap")
 plug_front = uno_d0 - 6 - 32
 check("USB plug clear of key", plug_front > 53 + 5,
       f"plug reaches d {plug_front:.0f}; key body ends near d 53")
-check("electronics under E", 10 + 1.6 + 11 + 30 < E_BOTTOM_Z, f"E underside at z {E_BOTTOM_Z:.0f}")
+check("electronics under E", SHIM + TRAY + 10 + 1.6 + 11 + 30 < E_BOTTOM_Z, f"E underside at z {E_BOTTOM_Z:.0f}")
 pull = 10.0                       # 1 kgf tug on the USB cable
 per_screw = pull / 3
 check("UNO screws", per_screw < 50, f"{per_screw:.1f} N per screw for a 10 N tug")
 
 # ---- 6b. screw lengths on hand: M2 x 10/20, M3 x 10/20 ----------------------
-check("M3 x 10 in 15 mm post", 10 - 3 < 15, "7 mm of thread after the 3 mm base")
 print(f"NOTE two M3 x 10 in a 10 mm post would need {(10 - 3) + (10 - 1.6):.1f} mm, so M2 goes right through")
 uno_grip = 3 + 10 + 1.6 + 1.6
 check("M2 x 20 through UNO post", uno_grip < 20, f"grip {uno_grip:.1f} mm incl. nut")

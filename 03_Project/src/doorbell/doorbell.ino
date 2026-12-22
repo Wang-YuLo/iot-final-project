@@ -5,6 +5,10 @@
 const bool CALIBRATE=true;
 const byte BUZZ_MODE=1; // 0 silent, 1 passive piezo, 2 active
 const byte BUZZ_PIN=5;
+// Five progress windows from left to right when viewed from outside.
+const byte PROGRESS[] = {A1, A2, A3, A4, A5};
+const byte REMINDER = 7, FAULT = 8;
+byte lampTest = 0;
 const int LOCK=90, RELEASE=15;
 const int DIR=1, EMPTY_MIN=220, LOAD_MAX=140, DROP_MIN=80;
 const int CLOSED_RAW=LOW;
@@ -114,12 +118,17 @@ void calibratePair(){
 void command(){
   line[used]=0;
   if(CALIBRATE){
+    if(used==2 && line[0]=='L' && line[1]>='0' && line[1]<='7' && group<0){
+      lampTest=line[1]-'0';
+      Serial.print(F("Lamp ")); Serial.println(lampTest);
+    }
     if(!strcmp(line,"Z")) sound(1,220,1,2500);
     if(!strcmp(line,"Y")) sound(2,300,0,0);
     const char *key=used==1 ? strchr(groups,line[0]) : NULL;
     if(key && *key){
       int id=key-groups;
       if(id==0 || (group<0 && id==nextGroup)){
+        lampTest=0;
         group=nextGroup=id; countPairs=0;
         lo[id]=1024; hi[id]=-1024;
         Serial.println(F("Measuring..."));
@@ -195,11 +204,39 @@ void runBox(bool sample){
     default: break;
   }
 }
+void updatePanel(){
+  byte completed=0;
+  bool yellow=false, red=false;
+  if(CALIBRATE){
+    // O/P/B reproduce the steady three lights used during CHECK.
+    if(group>0) completed=3;
+    yellow=lampTest==6;
+    red=lampTest==7;
+  }else{
+    switch(phase){
+      case OPEN: completed=1; break;
+      case LOAD: completed=opened ? 3 : 2; break;
+      case CHECK: completed=3; break;
+      case EMPTY: completed=3; yellow=true; break;
+      case PASS: completed=4; yellow=true; break;
+      case LOCKING: completed=4; break;
+      case DONE: completed=5; break;
+      case HOLD: red=true; break;
+      default: break;
+    }
+  }
+  for(byte i=0;i<5;i++){
+    digitalWrite(PROGRESS[i],i<completed || (CALIBRATE && lampTest==i+1));
+  }
+  digitalWrite(REMINDER,yellow);
+  digitalWrite(FAULT,red);
+}
 void setup(){
   Serial.begin(9600);
   for(int p=3;p<=4;p++) pinMode(p,INPUT_PULLUP);
   pinMode(BUZZ_PIN,OUTPUT);
-  pinMode(7,OUTPUT); pinMode(8,OUTPUT);
+  for(byte i=0;i<5;i++) pinMode(PROGRESS[i],OUTPUT);
+  pinMode(REMINDER,OUTPUT); pinMode(FAULT,OUTPUT);
   pinMode(12,INPUT_PULLUP); pinMode(6,OUTPUT);
   rawInner=inner=digitalRead(3)==LOW;
   rawShut=shut=digitalRead(4)==CLOSED_RAW;
@@ -217,10 +254,7 @@ void loop(){
   bool sample=lightPair();
   if(CALIBRATE && sample) calibratePair();
   if(!CALIBRATE) runBox(sample);
-  // Optional front-panel indicators stay dark throughout optical sampling.
-  bool blink=(millis()/400)%2;
-  digitalWrite(7,!sampling() && (phase==DONE || (phase==PASS && blink)));
-  digitalWrite(8,!sampling() && (phase==HOLD || (phase==EMPTY && blink)));
+  updatePanel();
   if(millis()-lastReport>=300){
     lastReport=millis();
     // pickup button (D12), D3 raw, D4 raw, dark, bright, bright-dark, phase, op, baseline

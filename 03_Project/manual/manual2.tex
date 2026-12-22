@@ -92,16 +92,18 @@
 \draw[board] (9.73,2.56) rectangle (11.64,4.33);
 \foreach \y/\t in {4/SIG,3.44/+5 V,2.88/GND}{
 \node at (10.67,\y){\t};\draw[navy] (11.64,\y)--(11.92,\y);}
-\draw[board] (10.06,.12) rectangle (15.43,1.5);
-\node at (13.54,.82){外接穩壓 5 V};
-\node at (10.76,.85){$-$};\node at (11.83,.85){$+$};
+\draw[board,fill=tealwire!12] (10.06,.12) rectangle (15.43,1.5);
+\node[font=\small\bfseries] at (13.6,1.05){Pi 排針};
+\node[font=\scriptsize] at (13.6,.55){板邊那排};
+\node[font=\scriptsize] at (10.9,.82){2　5V};\node[font=\scriptsize] at (12.3,.82){14 GND};
+\node[font=\scriptsize] at (14.95,.4){20};
 \lead{sig}{D9}{-- (3.6,5.41) -| (8.38,4) --}{9.73,4}
-\lead{plus}{9.73,3.44}{-- (9,3.44) |- (9.6,1.9) -|}{11.83,1.5}
-\lead{gnd}{G2}{-- (3.7,-.41) -| (7.99,2.88) --}{9.73,2.88}
-\lead{gnd}{7.99,2.88}{-- (7.99,1.7) -|}{10.76,1.5}
+\lead{plus}{9.73,3.44}{-- (9,3.44) |- (9.6,1.9) -|}{10.9,1.5}
+\lead{gnd}{9.73,2.88}{-- (9.35,2.88) |- (12.3,2.3) --}{12.3,1.5}
+\lead{gnd}{G2}{-- (3.7,-.41) -|}{14.95,.12}
 \node[wirelabel,text=sig] at (6,5.41){D9};
-\node[wirelabel] at (5.79,-.41){GND};
-\finishfig{圖 4　伺服三線接法。黑色分岔點表示三個負端相連。外接電源的正端只接伺服。}}
+\node[wirelabel] at (6.8,-.41){UNO GND 到 Pi 第 20 腳};
+\finishfig{圖 4　伺服紅線接 Pi 第 2 腳（5V），棕線接第 14 腳（GND），橘線接 D9。UNO 下排第二個 GND 接 Pi 第 20 腳。}}
 
 
 \newcommand{\figlight}{
@@ -175,13 +177,14 @@
 \textbf{03　把小零件先分開}\par
 左上 F 固定框、左下 G 內蓋，右上 J 外門。右下細長的 R 是螢幕背條，兩個雙榫 L 是托片，鉤形 K 是門閂，方形 P 是墊片，雙槽 S 是綁板。\par
 \textbf{裝箱順序}\par
-第 \pageref{wirecut} 頁備線，第 \pageref{box} 頁裝前板，第 \pageref{screenfit}--\pageref{camfit} 頁裝螢幕、Pi 和相機，第 \pageref{layers} 頁插骨架，第 \pageref{hinges} 頁裝雙蓋，第 \pageref{latchfit} 頁才裝門閂。
+第 \pageref{basefit} 頁先裝底板 H，第 \pageref{wirecut} 頁備線，第 \pageref{box} 頁裝前板，第 \pageref{screenfit}--\pageref{camfit} 頁裝螢幕、Pi 和相機，第 \pageref{layers} 頁插骨架，第 \pageref{hinges} 頁裝雙蓋，第 \pageref{latchfit} 頁才裝門閂。
 \end{minipage}
 \end{center}
 \par\textbf{開工前把這些東西放到桌上}\par
 {\small
-第 \pageref{first}--\pageref{servo} 頁用 UNO、USB 線、麵包板、12 mm 鑰匙開關、兩顆拉桿微動開關、類比光感測器、紅色 LED 與 $330\,\Omega$ 一顆、P007 SG90 與附帶舵盤、中心螺絲、5 V 穩壓電源。伺服電源檢查見第 \pageref{servo} 頁。\par
-第 \pageref{allwires}--\pageref{threshold} 頁另備 3 mm 綠燈五顆、5 mm 黃紅燈各一、兩腳蜂鳴器、$330\,\Omega$ 三顆及 $1\,\mathrm{k}\Omega$ 五顆、掛號信封與小包裹。裝前板時備妥 Pi 4、觸控螢幕、相機、兩支手機與網路。\par
+第 \pageref{first}--\pageref{servo} 頁用 UNO、USB 線、麵包板、12 mm 鑰匙開關、兩顆拉桿微動開關、類比光感測器、紅色 LED 與 $330\,\Omega$ 一顆、P007 SG90 與附帶舵盤、中心螺絲、Pi 4 與原廠 5.1 V 3 A 電源、母對母及公對母跳線。伺服電源取自 Pi 排針，見第 \pageref{servo} 頁。全程使用 60 欄、背面有膠的麵包板，兩側電源排不用。\par
+第 \pageref{allwires}--\pageref{threshold} 頁另備 5 mm 綠燈五顆、5 mm 黃紅燈各一、兩腳蜂鳴器、$330\,\Omega$ 三顆及 $1\,\mathrm{k}\Omega$ 五顆、掛號信封與小包裹。裝前板時備妥 Pi 4、觸控螢幕、相機、兩支手機與網路。\par
+\textbf{固定件}\quad M3 母母銅柱 15 mm 兩根、10 mm 四根、5 mm 兩根，M3×6 螺絲十顆，M2×20 螺絲與螺帽六組，圓規尖或錐子一支。\par
 \textbf{接頭處理}\quad PCB3.5-2P 每組兩極，公母插合後逐極相通，兩極彼此獨立。公座腳距 3.5 mm，麵包板孔距 2.54 mm。用課程烙鐵將公座兩腳各焊一條轉接線，分別套絕緣管，另一端接公頭跳線。母座鎖多芯線，檢查銅絲沒有跨極。兩組接頭分別貼「內」「外」。先斷電再插拔。\par
 \textbf{記錄與報告}\quad 逐輪紀錄見第 \pageref{raw} 頁，彙總見第 \pageref{demo} 頁，口頭報告見第 \pageref{talk} 頁，排錯見第 \pageref{trouble} 頁。}
 \stage{Stage 1　實驗 1-1　逐步接線與測試}{每次只接一組。先做 A 取件鍵，再做 B 兩蓋、C 光路及 D 門閂。}\label{first}
@@ -200,7 +203,7 @@
 0,1,1, ...     CAL,-,0
 1,1,1, ...     CAL,-,0
 \end{code}
-\checkpt{第一欄須為 0、1、0。控制模式上電時先 OFF，再轉 ON 兩秒觸發一次，最後回 OFF 才能重新上鎖。每次增接前先拔 USB 並關外接電源。}
+\checkpt{第一欄須為 0、1、0。控制模式上電時先 OFF，再轉 ON 兩秒觸發一次，最後回 OFF 才能重新上鎖。每次增接前先拔 USB 並關伺服電源。}
 
 \labpage{實驗 1-1 B　接兩顆拉桿微動開關}\label{doors}
 \gear{兩條公對公跳線、兩顆拉桿微動開關、兩組已焊好的 PCB3.5 接頭。這一頁仍然不用箱子。把線插到地代表門關好，拔出麵包板那端代表門打開。後續各圖只畫本步要用的線，a1 共地線沿用。}
@@ -235,21 +238,21 @@ d1、e1 都接著 & 兩蓋關好 & 0,0,0\\
 \checkpt{若兩種讀值相近，先縮短距離並用不透光短套筒遮側光。裝箱時讓光路穿過指定放件區，底板需透光或留孔。保留這組線，先不要計算門檻。}
 
 \labpage{實驗 1-1 D　最後才接 D9 伺服門閂}\label{servo}
-\gear{P007 SG90、附帶舵盤和螺絲、符合馬達規格的獨立穩壓電源與接線端子。以下以額定可用 5 V 的伺服為例。電源須能供應馬達啟動電流。}
+\gear{P007 SG90、附帶舵盤和螺絲、Pi 4 與原廠 5.1 V 3 A 電源、三條公對母跳線和一條母對母跳線。Pi 只要插上電源，排針的 5V 就有電，不必進系統。}
 \figservo
-\textbf{免剪線供電}\quad 用手邊符合規格的穩壓電源及輸出線，確認 DC 5 V，依伺服規格確認峰值電流足夠。若已有輸出 5 V 的穩壓變壓器，圓頭尺寸吻合時可直接插入手邊的 DC 母座轉螺絲端子。用電表確認端子正負與電壓後，關閉輸出再接馬達。母座只轉接，沒有降壓功能。Pi、UNO 的 USB 線保持完整。鹼性電池盒先收起。電源未就緒時拔掉伺服三線，待供電確認後補做本頁和裝箱驗收。\par
-\Step{1}{關閉外接電源並拔 USB。先卸下機構連桿，固定馬達本體。依馬達標示找到 SIG、正極及 GND。腳位不確定先停，勿用試插判斷。}
-\Step{2}{用接線端子把伺服 GND、電源負端、UNO 下排剩下的 GND 接在一起。再將伺服正極接電源正端，最後 SIG 接 D9。外接正端不可接 UNO 的 5V、Pi 或麵包板第 1 欄。}
-\Step{3}{先插 USB，打開監控視窗，確認看到 CAL。保持轉軸周圍淨空，開馬達電源，在輸入框送出單獨一個加號，再送一個減號。每次都按 Enter，行尾用 New Line。}
+\textbf{伺服電源}\quad SG90 用 5 V，轉動約 0.1--0.25 A，卡住時約 0.6--0.7 A（一般規格，未實測）。Pi 排針第 2 腳直接連到 Pi 的 5 V 電源，原廠 3 A 電源扣掉 Pi、螢幕與相機後仍有餘量，不必另買電源。Pi 的 GPIO 訊號腳是 3.3 V，這裡只用電源腳，伺服訊號仍由 UNO 的 D9 送出。本手冊說「伺服電源」或「馬達電源」，都指插在 Pi 第 2 腳上的那條紅線：插上為開，拔下為關。拔下時只拔 Pi 那一端，母座線頭有塑膠殼，不會碰出短路。\par
+\Step{1}{拔掉 Pi 電源和 UNO 的 USB。先卸下機構連桿，固定馬達本體。SG90 三條線：橘為訊號、紅為 +5 V、棕為 GND。}
+\Step{2}{找 Pi 排針的第 1 腳標記，正對面靠板邊那排依序是 2、4、6、8、10、12、14、16、18、20。第 4、6 腳留給螢幕供電。依圖 4 用公對母跳線把伺服紅線接第 2 腳、棕線接第 14 腳、橘線接 D9。再用母對母跳線把 UNO 下排第二個 GND 接到 Pi 第 20 腳，讓兩塊板共地。紅線絕不能接到第 2、4 腳以外的針腳，5 V 碰到 GPIO 會燒壞 Pi。}
+\Step{3}{先拔下第 2 腳的紅線，插上 Pi 電源，再插 UNO 的 USB，打開監控視窗，確認看到 CAL。保持轉軸周圍淨空，把紅線插回第 2 腳，在輸入框送出單獨一個加號，再送一個減號。每次都按 Enter，行尾用 New Line。}
 \begin{code}
 +
 D9=95
 -
 D9=90
 \end{code}
-\Step{4}{只輸入符號，D9 是板子回覆的目標角度。第一次可能直接轉到 95 度。之後每次改 5 度。先關外接電源再拔 USB，裝上空載舵盤，重接後用減號逐步找釋放角，加號回到鎖定角。若持續嗡鳴或 UNO 重啟，立即關馬達電源。}
+\Step{4}{只輸入符號，D9 是板子回覆的目標角度。第一次可能直接轉到 95 度。之後每次改 5 度。先拔下紅線再拔 USB，裝上空載舵盤，重接後用減號逐步找釋放角，加號回到鎖定角。若持續嗡鳴、UNO 重啟或 Pi 螢幕出現閃電圖示，立即拔下紅線。}
 \Step{5}{未裝箱時只需看舵盤能否往返兩個位置。記下鎖定角 \rule{10mm}{.4pt}、釋放角 \rule{10mm}{.4pt}。裝箱後以實際行程重測，避免讓馬達頂住門框。}
-\checkpt{D9 只轉動門閂，外門和內蓋由人開關。若沒有合適電源，先不接伺服三條線，照常測感測器與網頁，暫不宣稱完成開鎖。}
+\checkpt{D9 只轉動門閂，外門和內蓋由人開關。往返十次，UNO 不重啟、舵盤不抖動才算通過。Pi 一定要用原廠 3 A 電源，手機充電器電流不足。}
 
 \stage{實驗 1-2　核對總圖並加裝指示燈}{斷電接好訊號線，共地並確認極性。先留伺服電源關閉。}\label{allwires}
 門鈴由 Pi 的 /display 送出。D12 為住戶鑰匙。D3、D4 的 NO 在關蓋時接地。下圖共用接地排接 UNO GND。
@@ -302,13 +305,13 @@ D9=90
 \fill (11.03,2.66) circle(.06);
 \draw[plus] (13.98,1.21)--(13.98,3.28) node[above]{+5 V};
 \draw[board] (9.71,.08) rectangle (15.53,1.21);
-\node at (11.03,.95){$-$};\node at (13.98,.95){$+$};
-\node at (12.62,.48){獨立穩壓電源};
+\node[font=\scriptsize] at (11.03,.95){14 GND};\node[font=\scriptsize] at (13.98,.95){2　5V};
+\node at (12.62,.45){Pi 排針};
 \node[white] at (6.93,2.38){D5};
 \draw (6.32,2.38)--(5.42,2.38);
 \node[anchor=east] at (5.46,2.38){GND ～ 蜂鳴器 ～ $330\,\Omega$};
 \end{tikzpicture}\par
-{\small 圖 5　照端子名稱配線。紅色 LED 長腳接電阻、短腳接地。Pi 與 UNO 走 USB，伺服只共地。}
+{\small 圖 5　照端子名稱配線。紅色 LED 長腳接電阻、短腳接地。伺服電源取自 Pi 排針，UNO GND 另接 Pi 第 20 腳。}
 \end{center}
 \checkpt{D5 依第 \pageref{buzz} 頁試音。先接兩顆提醒燈，下一頁接五顆進度燈。}
 \par\textbf{面板指示燈（另取兩顆 LED 和兩顆電阻，勿拆 D6）}\par
@@ -325,7 +328,7 @@ D9=90
 \par 斷電。D7 接 j22，電阻跨 f22 與 f25，黃燈長腳接 h25，短腳接 b20。D8 接 j26，另一顆電阻跨 f26 與 f29，紅燈長腳接 h29，短腳接 c20。將 g16 接 a20 共地。兩燈均用普通兩腳常亮型。第 5 頁的量光燈 D6 保留。
 
 \labpage{實驗 1-2 A　五盞進度燈、黃燈提醒、紅燈異常}\label{panel}
-\gear{3 mm 綠色兩腳 LED 五顆、$1\,\mathrm{k}\Omega$ 電阻五顆、跳線。選普通常亮型。上排另用前頁的 5 mm 黃、紅兩燈。A0 留給光感測器。}
+\gear{5 mm 綠色兩腳 LED 五顆、$1\,\mathrm{k}\Omega$ 電阻五顆、跳線、電火布、熱縮管。上排另用前頁的 5 mm 黃、紅兩燈。A0 留給光感測器。}
 \begin{center}
 \begin{tikzpicture}[font=\small,draw=navy]
 \draw[fill=pad,rounded corners](0,0)rectangle(6.3,3.2);
@@ -355,8 +358,9 @@ D9=90
 5 最右 & A5 到 a9 & e9 到 f9 & j9 & e20\\\bottomrule
 \end{tabularx}
 \Step{2}{上傳新版 doorbell.ino，保持 CALIBRATE=true。開 9600 baud、New Line，每次送一個指令。L1 至 L5 應各亮一顆綠燈，L6 只亮黃燈，L7 只亮紅燈，L0 全滅。從背面固定時順序左右相反，回到正面再跑一遍。}
-\Step{3}{3 mm 燈頭貼住直徑 2.6 mm 孔的背面，中心距 5 mm。先固定中間，再往兩側貼。用窄條電火布隔開相鄰燈、遮住朝箱內的光，各腳分開絕緣。D5 改放在側板散熱槽後，聲孔朝外。}
-\checkpt{第 1 至 5 盞依序代表已下解閂命令、外門已開、內蓋已開過、光差通過、關門後上鎖流程完成。三綠加黃請重新放件，四綠加黃請關外門，單紅請住戶處理。五綠後仍須輕拉確認。}
+\Step{3}{\textbf{綠燈排成一條燈條，裝箱時才貼。}A 上五個小孔直徑 2.6 mm、間距 5 mm；5 mm 燈的底座寬 5.8 mm，無法一孔一燈對正。把五顆綠燈依 A1 到 A5 的順序並排，底座互相貼緊（間距 5.8 mm），每兩顆之間夾一小段對折的電火布，一直夾到燈頭前端，擋住相鄰的光。再用電火布繞燈身後段兩圈，綁成一條。燈腳各套熱縮管。}
+\Step{4}{裝 A 時，燈頭頂住小孔背面，中間那顆對準中間孔，兩側燈與孔最多偏 1.6 mm，孔內仍有約九成被自己的燈照到。燈條上下各貼一條電火布到 A 背面。黃、紅燈從背面推進 5.2 mm 孔，底座卡住後用電火布貼住。D5 改放在側板散熱槽後，聲孔朝外。}
+\checkpt{從箱外看，送 L1 到 L5 時只有對應的一個孔亮，旁邊的孔不能跟著亮。第 1 至 5 盞依序代表已下解閂命令、外門已開、內蓋已開過、光差通過、關門後上鎖流程完成。三綠加黃請重新放件，四綠加黃請關外門，單紅請住戶處理。五綠後仍須輕拉確認。}
 
 \labpage{實驗 1-2 B　D5 兩腳蜂鳴器試音}\label{buzz}
 \gear{兩腳蜂鳴器、$330\,\Omega$ 電阻一顆、跳線。先保持 CALIBRATE=true。}
@@ -444,8 +448,43 @@ Y 持續響 0.3 秒 & 有源。填 2，控制高電位持續時間。\\
 \end{tikzpicture}
 \end{center}
 \checkpt{橘線為包皮線。左圖穿過相鄰兩道長槽繞回，收緊固定。右圖將外門平放在後板頂端，後緣兩組孔各穿一圈，留到能轉動再打結。G 與 F 同樣留活動量。}
+\labpage{實驗 1-2 B1　先把銅柱、UNO 和麵包板固定在底板 H}\label{basefit}
+\gear{H、M3 母母銅柱 15 mm 兩根與 10 mm 四根、M3×6 螺絲八顆、UNO、已接好線的 60 欄麵包板、圓規尖或錐子、尺、筆。F 的中央餘板當試鑽板。}
+\begin{center}
+\begin{tikzpicture}[x=.05cm,y=.05cm,font=\small,draw=navy]
+\filldraw[fill=pad](3,0)rectangle(281,190);
+\foreach \y in {22,138}{\filldraw[fill=pad](0,\y)rectangle(3,\y+30);\filldraw[fill=pad](281,\y)rectangle(284,\y+30);}
+\foreach \x in {28,107,152,253}\foreach \y in {44,145}\draw[fill=white](\x,\y)rectangle+(3,18);
+\filldraw[fill=white,draw=navy,dashed](12,123)rectangle(177,178);
+\node at(94.5,150.5){60 欄麵包板（背膠）};
+\filldraw[fill=pcb!25](195,115)rectangle(248.3,183.6);
+\fill[black!45](198,109)rectangle(210,115);\node[font=\scriptsize,anchor=east] at(196,110){USB};
+\node[align=center] at(221.6,152){UNO\\USB 朝前};
+\foreach \x/\y in {245.8/129,240.7/181.1,212.8/181.1}\filldraw[fill=sig](\x,\y)circle(2.4);
+\draw[sig,thick](197.6,130.3)circle(2.4);
+\foreach \x in {18,226}\filldraw[fill=sig](\x,10)circle(3.2);
+\node[anchor=west] at(30,13){左柱　距左緣 15、距前緣 10};
+\node[anchor=east] at(220,13){右柱　距右緣 55};
+\draw[<->](3,198)--(195,198)node[midway,fill=white]{192};
+\draw[<->](248.3,198)--(281,198)node[midway,below]{33};
+\draw[<->](290,0)--(290,115)node[midway,right]{115};
+\draw[<->](290,178)--(290,190);
+\node[anchor=west] at(294,184){12};\draw[dashed,navy!50](177,178)--(290,178);
+\node[anchor=west] at(296,115){UNO 前緣};
+\node at(142,-9){前　這一邊貼著 A，你站在這裡往下看};
+\node at(142,206){後　B};
+\end{tikzpicture}
+\par{\small 站在 A 前方往下看，1:20 比例。橘點是要鑽的孔：兩根 15 mm 銅柱和 UNO 的三顆螺絲；空心圈靠 USB 的那顆可省略。}
+\end{center}
+\Step{1}{先認方向。H 上兩排槽，離邊 44 mm 的那排在前、離邊 27 mm 的那排在後，與上圖相同。在前緣板面寫「前」，裝箱時這一邊貼著 A。左右以站在 A 前方往下看為準。以下距離都從主體邊量，不含兩側凸出的榫頭。}
+\Step{2}{畫記號。兩根 15 mm 銅柱的中心都距前緣 10 mm，左柱距左緣 15 mm，右柱距右緣 55 mm，正好在 L1、L2 下方。UNO 依圖擺放：USB 朝前，板前緣距 H 前緣 115 mm，板右緣距 H 右緣 33 mm。用筆從 UNO 的安裝孔描出孔位。右邊留空的 33 mm 是 E 右後孔下來的線路通道。}
+\Step{3}{鑽孔。先在 F 中央餘板試一次：用圓規尖或錐子壓在記號上旋轉，鑽穿後翻面再鑽一次，直到 M3 螺絲能旋過去。M3 螺絲會自己擠開 MDF，孔不必很圓，但不要大過 4 mm。試鑽能鎖緊後，才在 H 上鑽。}
+\Step{4}{M3×6 從 H 底面往上穿，鎖進銅柱。記號處各鎖一根：15 mm 兩根、10 mm 三根。H 離桌面約 4 mm，螺絲頭不會頂到桌面。UNO 放到 10 mm 銅柱上，再用 M3×6 從上面鎖。靠 USB 那顆若螺絲頭碰到排母就省略，三顆已足夠。}
+\Step{5}{麵包板。先依 1-1 至 1-2 B 把線插好、拍照。在 H 上描出位置：左緣距 H 左緣 9 mm，後緣距 H 後緣 12 mm。撕掉背面離型紙，對準後一次壓下，壓住 30 秒。背膠貼上後很難移動，先對準再壓。}
+\checkpt{拿起 H 傾斜 45 度，UNO 和麵包板都不移動，用手推 UNO 不會晃。兩根 15 mm 銅柱要直立。銅柱頂端在 1-2 E 插上骨架後才會頂到 L。}
+
 \labpage{裝箱備線　先量一條，再剪同組的線}\label{wirecut}
-\textbf{先把 UNO 和麵包板墊到預定高度。}\quad 用手邊結實的空小紙箱放在 H 的右後方，兩塊板正面朝上，E 下方留手指與插頭空間。可從約 6--8 cm 的墊高試起，以插拔方便、後板能合上為準。
+\textbf{UNO 和麵包板已依第 \pageref{basefit} 頁固定在 H。}\quad 量線時把 H 放在箱內的預定位置，前緣貼著 A 的背面。
 \begin{center}
 \begin{tikzpicture}[font=\small,draw=navy]
 \draw[fill=pad](0,0)rectangle(7.1,3.85);
@@ -474,11 +513,11 @@ D7 面板黃燈 & 2 條 & 長腳到 h25，短腳到 b20。\\
 A1--A5 進度 & 每燈 2 條 & 依第 \pageref{panel} 頁，先從箱外確認最左為 A1。\\
 D8 面板紅燈 & 2 條 & 長腳到 h29，短腳到 c20。\\
 A0 光感測板 & 3 條 & SIG 到 A0、VCC 到 b3、GND 到 b1。NC 不接。\\
-D9 伺服 & 3 條 & 訊號到 D9，正負到獨立電源端子。先量原線。\\\bottomrule
+D9 伺服 & 4 條 & 橘到 D9，紅到 Pi 第 2 腳，棕到 Pi 第 14 腳；另一條 UNO GND 到 Pi 第 20 腳。\\\bottomrule
 \end{tabularx}}
 \Step{1}{用一條未裁的線貼著預定路徑比到兩端接點。量好後，固定線加約 5 cm 供插拔，A0 先開合 G 確認最長路徑，再留約 10 cm 作活動彎。扣掉已經夠得到的原廠線、轉接線與跳線，再剪不足的那一段。同組第二條照第一條比。}
 \Step{2}{\textbf{短線用現成跳線。}UNO 到麵包板先抓 15--20 cm，接 GND 到 a1、5V 到 a3、另一 GND 到 j16、D6 到 j11、D5 到 j17、D7 到 j22、D8 到 j26。板內 g16 到 a20、j20 到 i16 各抓 5--10 cm。D7、D8 各串 $330\,\Omega$，分別跨 f22 至 f25、f26 至 f29，原先已接好的電阻直接移用。}
-\Step{3}{\textbf{不剪 USB、排線或模組原線。}伺服負端另用約 15 cm 接 UNO 空的 GND 共地。供電延長要能承受啟動電流，別用細跳線串接供電。A0 活動彎依 Step 1 檢查。J 限位線另留 20 cm 兩條，與電線分開。}
+\Step{3}{\textbf{不剪 USB、排線或模組原線。}伺服原線約 25 cm，到 D9 和 Pi 排針不夠時，每條只接一段跳線延長，不要串兩段以上。A0 活動彎依 Step 1 檢查。J 限位線另留 20 cm 兩條，與電線分開。}
 \stage{實驗 1-2 C　先裝前板上的開關與馬達}{拿起 A 時，鑰匙能轉、馬達牢固，所有線端都能辨認。}\label{box}
 \gear{A、鑰匙開關與原螺帽、SG90、M2 螺絲螺帽、七顆面板燈、D4 微動開關、蜂鳴器、絕緣線、電火布。先收好舵盤和 K。}
 \begin{center}
@@ -513,7 +552,7 @@ D9 伺服 & 3 條 & 訊號到 D9，正負到獨立電源端子。先量原線。
 \checkpt{鑰匙轉三次，開關本體不能跟轉。按下 D4 可自行彈回。先別把 A 綁到側板，下一頁還要從背面鎖螢幕。}
 
 \labpage{實驗 1-2 D　先把螢幕固定在 A 前板}\label{screenfit}
-\gear{A、L1/L2、R1/R2、P 墊片、原底座螺絲、Pi 與螢幕、相機、包皮線。Pi 全程關機並拔電。}
+\gear{A、L1/L2、R1/R2、P 墊片、M3×6 螺絲四顆、M2×20 螺絲與螺帽四組、Pi 與螢幕、包皮線。Pi 全程關機並拔電。}
 \begin{center}
 \begin{tikzpicture}[font=\small,draw=navy]
 \begin{scope}[x=.027cm,y=-.027cm]
@@ -541,16 +580,16 @@ D9 伺服 & 3 條 & 訊號到 D9，正負到獨立電源端子。先量原線。
 \draw[fill=sig!25](.95,-.64)rectangle(2.05,-.95);
 \draw[very thick](.5,-.79)--(2.65,-.79);
 \draw[very thick,sig](1.7,-1.65)--(2.65,-1.65);
-\foreach \x/\y/\t in {2.65/-.79/{端孔穿 M2，P 墊高},2.65/-1.65/{原 M3 鎖入背孔},2.4/-2.34/{R 背條},1.55/-2.95/{螢幕},2.35/-3.68/{L 托片承重}}{\draw(\x,\y)--(3,\y)node[right]{\t};}
+\foreach \x/\y/\t in {2.65/-.79/{端孔穿 M2，P 墊高},2.65/-1.65/{M3×6 鎖入背孔},2.4/-2.34/{R 背條},1.55/-2.95/{螢幕},2.35/-3.68/{L 托片承重}}{\draw(\x,\y)--(3,\y)node[right]{\t};}
 \node at (.75,-4.52){A 前板};
 \end{scope}
 \end{tikzpicture}
 \end{center}
-\Step{1}{把 A 翻面，鑰匙在左。墊高四角，讓凸出的馬達和鑰匙懸空。兩個 L 各有兩個短榫，從箱內插入窗下四個橫槽，平台伸向你。將包皮線穿過 L 圓孔與 A 下方圓孔綁牢。托面墊電火布，試壓不能翻倒。}
+\Step{1}{把 A 翻面，鑰匙在左。墊高四角，讓凸出的馬達和鑰匙懸空。兩個 L 各有兩個短榫，從箱內插入窗下四個橫槽，平台伸向你。將包皮線穿過 L 圓孔與 A 下方圓孔綁牢。托面墊電火布，試壓不能翻倒。現在 L 單獨承重，只撐到第 \pageref{layers} 頁；插上骨架後，H 上的 15 mm 銅柱會從下方頂住 L。}
 \Step{2}{螢幕顯示面貼向窗，玻璃下緣靠兩個 L。將中央排線留在兩托片之間，別夾住。兩支 R 直放，端孔離板端較遠的一端朝上。先對齊 A 的四個小圓孔，確認 R 長孔對上螢幕背面外側四孔。}
-\Step{3}{先試原底座 M3 螺絲，穿過 R 後能咬合且鎖入深度不超過原裝才用。R 兩端與 A 的空隙用 P 補齊，再用 M2 螺絲螺帽或包皮線固定端孔。兩側輪流收緊。M2 不鎖入螢幕。若原螺絲不合，R 只能抵住有絕緣墊的金屬框，無法穩固就先平放排查。}
+\Step{3}{用 M3×6 穿過 R 的長孔，鎖進螢幕背面外側四孔，咬入約 3 mm，不要換更長的螺絲。量 R 兩端與 A 的空隙，用 P 疊到剛好，或改用 5 mm、10 mm 銅柱當墊片（M2 螺絲可穿過 M3 銅柱的孔）。M2×20 從 A 正面穿過端孔、墊片和 R，背面鎖螺帽。兩側輪流收緊。M2 不鎖入螢幕。}
 \Step{4}{檢查 R 兩端和金屬框。若螢幕背面已裝好 Pi，保留原支柱和排線，依下頁核對接頭。若 Pi 尚未裝上，先確認中央四根支柱與 DSI 插座都能操作。}
-\checkpt{手扶螢幕，慢慢將 A 立起。玻璃不下滑、畫面區沒被窗框擋住、背條沒壓住元件才繼續。放回墊高的前板，接著裝 Pi。}
+\checkpt{手扶螢幕，慢慢將 A 立起。玻璃不下滑、畫面區沒被窗框擋住、背條沒壓住元件才繼續。輕點螢幕四角，R 只能微彎。展示時正常點按即可，不要用力壓螢幕。放回墊高的前板，接著裝 Pi。}
 
 \labpage{實驗 1-2 D1　把 Pi 4 鎖在螢幕背面，接 DSI 和電源}
 \textbf{拔掉全部電源和 USB。}螢幕正面朝下，墊住前板四角。以下假設 Display V1.1 背面已裝好原廠驅動板與四根支柱。若整組原本就能顯示和觸控，核對後直接接相機。
@@ -593,37 +632,45 @@ D9 伺服 & 3 條 & 訊號到 D9，正負到獨立電源端子。先量原線。
 \textbf{從箱內看 A。} 找鑰匙上方的五個進度燈孔，再往上是兩顆指示燈。兩燈上方、左右各有一道直槽的圓孔就是鏡頭孔。從箱外看，它位在螢幕右上方。
 \begin{center}
 \begin{tikzpicture}[draw=navy,font=\small]
-\draw[fill=pad](0,0)rectangle(7,4.7);
+\draw[fill=pad](0,0)rectangle(7,5.6);
 \draw[fill=white](3.5,2.68)circle(1.35);
-\foreach \x in {1.72,5.28}\draw[fill=sea!40](\x-.17,2)rectangle(\x+.17,3.36);
-\draw[thick,dashed,sea](1.39,.8)rectangle(5.61,4.36);
-\draw[fill=navy!20](3.5,2.68)circle(.62);
-\node at(3.5,2.68){鏡頭};
-\node at(3.5,.37){虛線是相機板示意};
-\draw[fill=navy!20](8.3,.4)rectangle(8.7,1.55);
-\draw[fill=navy!20](8.3,3.08)rectangle(8.7,4.3);
-\draw[fill=sea!25](9.85,.73)rectangle(10.15,3.92);
-\draw[fill=navy!15](8.54,1.85)rectangle(9.85,2.8);
-\draw[fill=pad](10.78,.83)rectangle(11.02,3.82);
-\draw[sig,thick](8.12,1.22)--(8.12,.57)--(11.24,.57)--(11.24,4.04)--(8.12,4.04)--(8.12,3.4);
-\foreach \x/\y/\t in {10/3.51/{相機板},10.9/2.29/{S 背托（選用）},11.24/1.15/{包皮線固定板邊}}{\draw(\x,\y)--(11.68,\y)node[right]{\t};}
-\node[rotate=90] at(7.84,2.32){箱外};\node at(8.5,.09){A};
+\foreach \x in {1.72,5.28}{\draw[fill=sea!40](\x-.21,2)rectangle(\x+.21,3.36);\filldraw[fill=sig](\x,2.68)circle(.17);}
+\draw[thick,dashed,sea](1.39,1.07)rectangle(5.61,5.13);
+\foreach \x in {1.72,5.28}\draw[sea](\x,4.79)circle(.17);
+\draw[fill=navy!20](2.82,2)rectangle(4.18,3.36);
+\fill[navy](3.5,2.68)circle(.3);
+\draw[fill=white,draw=sea](2.15,1.07)rectangle(4.85,.25);\node[font=\scriptsize] at(3.5,.62){排線往下出};
+\node[font=\scriptsize] at(3.5,4.55){上排孔留空};
+\node[font=\scriptsize,align=center] at(.68,4.4){從箱外\\看};
+\begin{scope}[shift={(8,0)}]
+\fill[navy!25](.3,.3)rectangle(.81,5.3);\node at(.55,.05){A};
+\fill[sea!60](1.66,1.2)rectangle(1.83,5.3);
+\draw[fill=navy!20](.81,1.9)rectangle(1.66,3.36);
+\draw[fill=sig!35](.81,1.13)rectangle(1.66,1.47);
+\draw[fill=navy](1.83,1.08)rectangle(2.1,1.52);
+\draw[fill=navy](.13,1.03)rectangle(.3,1.57);
+\draw[thick](.3,1.3)--(3.7,1.3);
+\draw[sea,very thick](1.75,1.2)--(1.75,.6)to[out=-90,in=180](2.6,.25)--(4,.25);
+\foreach \x/\y/\v/\t in {.55/4.8/4.8/{A 前板 3 mm},1.75/4.3/4.3/{相機板},1.24/2.63/2.63/{鏡頭座對準圓孔，不碰板},1.24/1.42/1.95/{5 mm 銅柱墊片},1.97/1.47/1.45/{M2 螺帽},3.3/1.3/.95/{M2×20},3.2/.25/.4/{排線立刻往箱內折}}
+\draw(\x,\y)--(4.2,\v)node[right]{\t};
+\end{scope}
 \end{tikzpicture}
-\par{\small 左圖對準圓心。右圖從側面看固定順序，綁線位置依板上元件調整。}
+\par{\small 左圖從箱外看，橘點是穿過直槽的兩顆 M2，正好在鏡頭同高。右圖從側面看，比例約 1:6。}
 \end{center}
 \Step{1}{若相機已帶排線，保留原接法。若要插入，鬆開相機板背面的卡扣，金屬接點朝相機電路板，平插後鎖回。手拿板邊，避免扯到鏡頭旁的小排線。}
-\Step{2}{鏡頭朝外，從內側對準直徑 16 mm 的孔，先讓排線往 Pi 自然彎。從正面看，鏡頭應在圓孔中央。左右兩槽中心距 21 mm，先看相機實際固定孔能否對上。}
-\Step{3}{孔位對得上時，用手邊合孔的螺絲或包皮線穿過相機安裝孔和長槽，兩側交替收緊。若孔位不合，用 S 橫跨背面，在無元件的板邊墊絕緣層，分別從左右槽穿線固定。避開排線座、晶片和鏡頭。輕碰板邊確認鏡頭不移位。}
-\Step{4}{Pi 4 的 CAMERA 插座在 micro HDMI 和音源孔之間。卡扣兩端抬起，金屬面朝 micro HDMI、背向活動扣片。插直再壓回兩端。留一段弧度，避開 R 和板邊。}
-\Step{5}{先斷電完成後面骨架與蓋板。到第 \pageref{usb} 頁 Pi 開機後、啟動簽收服務前，點螢幕四角測觸控，再於終端執行下列指令。}
+\Step{2}{認孔。相機板四個 2.2 mm 孔：左右相距 21 mm，上下兩排相距 12.5 mm。靠排線那排孔與鏡頭中心同高，正好對上 A 鏡頭孔兩側的兩道直槽。鏡頭朝外、排線朝下（朝鑰匙方向）。若你的副廠板下排孔與鏡頭不同高，改用 S 橫壓相機板無元件的板邊，左右各穿包皮線到直槽綁住。}
+\Step{3}{固定。兩顆 M2×20 從箱外穿過兩道直槽，在箱內各套一根 5 mm 銅柱當墊片（M2 可穿過 M3 銅柱的孔），再穿相機下排兩孔，鎖上 M2 螺帽。銅柱讓相機板離開 A 背面，板上元件不會被壓到。從正面看，鏡頭要在 16 mm 圓孔正中央；直槽有 8 mm 高，可上下微調。鎖到相機板推不動即可，不要壓彎板子。上排兩孔留空。}
+\Step{4}{排線出相機板後立刻往箱內折，從黃、紅燈上方通過，不要往下壓到燈腳。距相機約 3 cm 處用一小段電火布把排線貼在 A 背面，讓排線的拉力落在這裡，不會扯動相機板。Pi 4 的 CAMERA 插座在 micro HDMI 和音源孔之間。卡扣兩端抬起，金屬面朝 micro HDMI、背向活動扣片。插直再壓回兩端。留一段弧度，避開 R 和板邊。}
+\Step{5}{先斷電完成後面骨架與蓋板。到第 \pageref{usb} 頁 Pi 開機後、啟動簽收服務前，點螢幕四角測觸控，再於終端執行下列指令。若照片上下顛倒，第二行改用第三行，之後所有 lab.py 指令都加上 \texttt{--flip}。}
 \begin{code}
 rpicam-hello --list-cameras
 rpicam-still -n -o ~/test.jpg
+rpicam-still -n --hflip --vflip -o ~/test.jpg
 \end{code}
-\checkpt{開啟家目錄的 test.jpg，檢查件號正向、四角沒有黑邊。若有遮擋，關機拔電後移動鏡頭再試。找不到相機時核對 CAMERA 兩端。參考\href{https://www.raspberrypi.com/documentation/accessories/camera-software.html}{原廠相機安裝圖}。}
+\checkpt{開啟家目錄的 test.jpg，檢查件號正向、四角沒有黑邊。若有黑邊，關機拔電後在直槽內上下微調鏡頭。找不到相機時核對 CAMERA 兩端。參考\href{https://www.raspberrypi.com/documentation/accessories/camera-software.html}{原廠相機安裝圖}。}
 
 \labpage{實驗 1-2 E　把三層板插進左右側板}\label{layers}
-\gear{C、D、E、F、H、S、D3 微動開關、D6 紅燈、UNO 和麵包板。先不要接電。}
+\gear{C、D、E、F、已裝好銅柱、UNO 和麵包板的 H、S、D3 微動開關、D6 紅燈、電火布。先不要接電。}
 \begin{center}
 \begin{tikzpicture}[font=\small,draw=navy]
 \node at(3.5,0){從正面看，兩側板往中間合};
@@ -634,7 +681,7 @@ rpicam-still -n -o ~/test.jpg
 \draw[->,sig,thick](6.7,\y)--(6.25,\y);
 \node[above] at (3.55,\y){\t};}
 \node at (3.55,-1.95){放信封或包裹};
-\node[align=center] at (3.55,-4.25){前半部留給螢幕和 Pi\\後半部墊高 UNO 與麵包板};
+\node[align=center] at (3.55,-4.25){前半部留給螢幕和 Pi\\後半部 UNO 與麵包板};
 \node at(.36,-6.55){C 左};\node at (6.77,-6.55){D 右};
 \begin{scope}[shift={(8.4,0)}]
 \node at(3.35,0){俯視，兩張圖上方都朝前板 A};
@@ -653,10 +700,10 @@ rpicam-still -n -o ~/test.jpg
 \end{tikzpicture}
 \end{center}
 \Step{1}{先平放 F，讓大開口旁的小缺口朝前、走線孔在右後。把 D3 本體放在 F 下方，包皮線穿兩道細槽固定。拉桿尖端經小缺口露出，讓 G 的前緣能壓到它。先拿 G 試壓，放平會響一聲，抬起會回彈。}
-\Step{2}{E 的走線孔也放右後。D6 從 E 下方對準中央圓孔，光朝上，燈頭不要高過放件面。用 S 和兩側槽固定，接腳絕緣。把小紙箱放 H 的右後方，壓一壓確認不會塌，再用電火布把紙箱固定在 H。UNO 和麵包板正面朝上，接頭朝後。用電火布固定板邊，UNO 焊點下可墊乾燥平整的紙板。試插 USB 並確認板子不跟著滑動。}
+\Step{2}{E 的走線孔也放右後。D6 從 E 下方對準中央圓孔，光朝上，燈頭不要高過放件面。用 S 和兩側槽固定，接腳絕緣。H 的「前」朝 A，UNO、麵包板和銅柱已在第 \pageref{basefit} 頁固定好。}
 \Step{3}{把 C、D 散熱孔朝下，靠頂的單一圓孔距後緣 78 mm。先將 C 平放，依圖把 H、E、F 左側的兩個榫頭插入對應槽，再把 D 套住另一側六個榫。扶住兩側立起，三層板要平行。透明側板若卡住，先退回檢查方向，不能敲入。}
 \Step{4}{扶好 A，讓它蓋住 C、D 的前端面。從 A 邊槽穿包皮線，繞回相鄰側板的槽，每角由上往下綁四處。線頭包好，避開電路。D3、D4、D9 沿壁走到 E 右後孔；A 下半部的線直接走入 H 上方。}
-\checkpt{從背面看得到 UNO 的 USB 插座。B 先不綁，確認鑰匙接點、螢幕和 Pi 都沒有頂到其他板件。}
+\checkpt{兩根 15 mm 銅柱頂在 L1、L2 下方，L 保持水平。若銅柱頂端與 L 之間還有縫，在銅柱頂端貼電火布補平，設計值約 0.7 mm，約四層。若 L 被頂高，表示 A 沒有和側板對齊，A 的下緣要與 C、D 下緣齊平。B 先不綁，確認鑰匙接點、螢幕和 Pi 都沒有頂到其他板件。}
 
 \labpage{實驗 1-2 F　接好光路，裝內蓋再裝外門}\label{hinges}
 \gear{G、J、B、A0 光感測板、包皮軟線、電火布。此時 K 仍未安裝。}
@@ -768,7 +815,7 @@ python3 -m venv --system-site-packages .venv
 .venv/bin/python check.py
 \end{code}
 \Step{3}{舊版升級也要重跑 prepare.py 更新按鈴權限。它會核對本機 jsQR 解碼器的雜湊，並為示範產生 90 天憑證。check.py 在暫存資料庫測三個階段，應出現三行 PASS。沒有 PASS 就先修正該錯誤，不要開放遠端。}
-\Step{4}{確認當前沒有其他程式使用攝影機。拍測試照，打開圖片確認看得清單號。最後一行列出 UNO 埠名，若不同請改下一行的 ttyACM0。}
+\Step{4}{確認當前沒有其他程式使用攝影機。拍測試照，打開圖片確認看得清單號。最後一行列出 UNO 埠名，若不同請改下一行的 ttyACM0。若第 \pageref{camfit} 頁需要翻轉影像，下一行和之後所有 lab.py 指令都加上 \texttt{--flip}。}
 \begin{code}
 rpicam-still -n -o ~/test.jpg
 .venv/bin/python -m serial.tools.list_ports
@@ -779,8 +826,12 @@ rpicam-still -n -o ~/test.jpg
 cat ~/.bell/codes.json
 http://127.0.0.1:8080/display
 \end{code}
-\checkpt{網址貼到瀏覽器。看到 BOOT 後清空、關兩蓋，開伺服電源，轉鑰匙 ON 兩秒再 OFF。出現 READY 時確認有【點我按鈴】，先做下方按鈴驗收，再回到 lab.py 終端按 Ctrl+C，關伺服電源。}
-\par\textbf{按鈴驗收}\quad 在 READY、尚未選件時點【點我按鈴】，應顯示訪客通知，啟用 D5 時響兩聲，門閂不動。完成後再停止服務。
+\checkpt{網址貼到瀏覽器。看到 BOOT 後清空、關兩蓋，開伺服電源，轉鑰匙 ON 兩秒再 OFF。出現 READY 時確認有【點我按鈴】，先做下方按鈴驗收與伺服供電驗收，再回到 lab.py 終端按 Ctrl+C，關伺服電源。}
+\par\textbf{按鈴驗收}\quad 在 READY、尚未選件時點【點我按鈴】，應顯示訪客通知，啟用 D5 時響兩聲，門閂不動。
+\par\textbf{伺服供電驗收}\quad 保持服務執行，鑰匙 ON 兩秒再 OFF，等門閂放開、自檢後鎖回 READY，重複十次，共轉動二十次。另開終端執行下列指令，應顯示 \texttt{throttled=0x0}，期間螢幕右上角不出現閃電圖示、Pi 不重開。不是 0x0 時先查是否用原廠 3 A 電源，再查扣臂是否頂住。完成後再停止服務。
+\begin{code}
+vcgencmd get_throttled
+\end{code}
 
 \stage{實驗 1-5　讓 Pi 經 MQTT 控制 UNO}{在門口螢幕看見裝置狀態，再用 HTTPS 連入兩支手機。}\label{mqtt}
 \Step{1}{僅在專用教學 Pi 操作。先檢查 1883 是否已有服務。如果是安裝後自動啟動的課程用 Mosquitto，先停止它再用本次設定。若有其他用途，請另用獨立 Pi，勿中斷他人的服務。}
@@ -1018,6 +1069,7 @@ CHECK 轉 EMPTY 或 HOLD & 看 B 印出的 base、delta，依 DIR 修正方向�
 手機不能掃碼 & 先確認網址為 HTTPS，再開網站的相機權限。若出現缺少 jsQR，檢查 Pi 的 \texttt{\textasciitilde/.bell/jsQR.js}，重跑 prepare.py 後重整配送頁。\\
 手機登入後畫面混用 & 同一瀏覽器的分頁共享登入狀態。兩支手機分別登入住戶、配送員，門口顯示頁留在 Pi。伺服器重啟後三頁都要重新登入。\\
 影像不更新 & 關閉其他相機程式。停止 C 後重試 rpicam-still。檢查使用系統套件的虛擬環境，C 加上 \texttt{--camera} 再啟動。只有住戶待簽名時有影像。\\
+Pi 出現閃電圖示或重開 & 執行 \texttt{vcgencmd get\_throttled}，不是 0x0 表示 5 V 不足。改用原廠 5.1 V 3 A 電源。檢查扣臂是否頂住凸舌或門框，卡住時伺服會吃到最大電流。調整前先拔下第 2 腳紅線。\\
 MQTT 連不到 & A、B、C 的階段要一致。第 1 階段用 1883，第 2、3 階段用 8883。檢查連接埠占用、帳號目錄及憑證日期，勿把私鑰貼進網頁。\\\bottomrule
 \end{tabularx}
 \checkpt{馬達異常時先切斷馬達電源再處理機構。若 MCU 還在運行，必須在馬達斷電時重設 UNO，確認回到 BOOT 並重新校對位置才恢復馬達供電。}

@@ -77,35 +77,16 @@ for P in (2.0, 5.0, 10.0):
     ok = MOR / s >= 1.5
     check(f"R press {P:.0f} N", ok, f"{s:.1f} MPa, safety {MOR / s:.1f}, deflection {d:.1f} mm")
 
-# ---- 4. five 5 mm green LEDs behind the 2.6 mm holes ----------------------
-HOLE_R, PITCH_H = 1.3, 5.0
-DOME_R, FLANGE = 2.5, 5.8         # 5 mm LED, flange 5.8 (typical, assumption)
-pitch_led = FLANGE                # flanges touching
-def covered(off, n=400):
-    hit = tot = 0
-    for i in range(n):
-        for j in range(n):
-            u = -HOLE_R + 2 * HOLE_R * i / (n - 1)
-            v = -HOLE_R + 2 * HOLE_R * j / (n - 1)
-            if u * u + v * v <= HOLE_R ** 2:
-                tot += 1
-                hit += (u + off) ** 2 + v ** 2 <= DOME_R ** 2
-    return hit / tot
-worst_lit, worst_leak = 1, 99
-for k in range(-2, 3):
-    off = abs(k * (pitch_led - PITCH_H))
-    worst_lit = min(worst_lit, covered(off, 120))
-    for m in (k - 1, k + 1):
-        if -2 <= m <= 2:
-            worst_leak = min(worst_leak, abs(k * pitch_led - m * PITCH_H) - HOLE_R)
-check("LED hole lit", worst_lit >= 0.8, f"worst hole {worst_lit:.0%} inside its own dome")
-check("LED neighbour", worst_leak > DOME_R,
-      f"nearest foreign hole edge {worst_leak:.1f} mm from a dome axis (dome {DOME_R}); "
-      "glow still reaches it, so a tape divider goes between every pair")
-check("LED tape gap", pitch_led - 5.0 >= 0.5, f"{pitch_led - 5.0:.1f} mm between bodies for tape")
-bar = (249 - 2 * pitch_led - FLANGE / 2, 249 + 2 * pitch_led + FLANGE / 2)
-check("LED bar fits", bar[1] < 281 and 212 + FLANGE / 2 < 245 - 10 and 212 - FLANGE / 2 > 181 + FLANGE / 2,
-      f"bar x {bar[0]:.1f}-{bar[1]:.1f}, clear of key nut and D7/D8")
+# ---- 4. D7/D8 held by one S strap, buzzer behind the five holes ------------
+FLANGE = 5.8                      # 5 mm LED flange (typical, assumption)
+check("LED cannot fall out", FLANGE > 5.2 > 5.0, "body 5.0 in a 5.2 hole, flange 5.8 behind it")
+check("S slots match LEDs", abs(17 - (258 - 241)) < 0.5, "slot pitch 17, LED pitch 17")
+check("S holds the flange", FLANGE > 2.5 and 2.54 + 0.6 < 8, "flange wider than the 2.5 slot, legs fit its 8 mm length")
+strap = (249.5 - 19, 181 - 11.5, 249.5 + 19, 181 + 11.5)
+check("S strap clear", strap[1] > 153.5 + 5 and strap[3] < 212 - 12 and strap[2] < 281,
+      f"y {strap[1]}-{strap[3]}: below the camera board, above a 24 mm buzzer")
+check("buzzer clear of key", hypot(252 - 249, 245 - 212) - 12 - 10 > 5, "24 mm buzzer to 20 mm key nut")
+check("S stops the power cable", 38 > 34 and 23 > 22, "S 38 x 23 lies flat over the 34 x 22 hole in B")
 
 # ---- 5. camera v1.3 on the A slots ----------------------------------------
 # PCB 25 x 24, holes 21 apart at 2 and 14.5 from the top, lens centred on the

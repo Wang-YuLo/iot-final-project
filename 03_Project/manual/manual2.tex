@@ -7,7 +7,7 @@
 \setmainfont{TeX Gyre Heros}
 \setmonofont{Latin Modern Mono}
 \usepackage{graphicx,tabularx,array,booktabs,xcolor,fancyhdr,fancyvrb,hyperref}
-\graphicspath{{03_Project/manual/}}
+\graphicspath{{03_Project/manual/}{../../}}
 \definecolor{sea}{HTML}{00675E}
 \definecolor{navy}{HTML}{163650}
 \hypersetup{colorlinks=true,urlcolor=sea,linkcolor=sea,pdftitle={智慧門鈴遠端簽收實驗手冊}}
@@ -162,15 +162,28 @@
 \begin{document}
 {\color{sea}\large INTRODUCTION TO IoT \quad / \quad Arduino UNO + Raspberry Pi}\par
 {\Huge\bfseries 智慧門鈴遠端簽收}\par
-從第 \pageref{first} 頁開始，每頁接一組，接好先測，最後才看總圖。三個階段都能先在桌上完成，箱體等機構定案後再製作。
+先測單件，第 \pageref{exploded} 頁看分解圖，1-2 B 後裝箱，1-3 直接用實際箱體校正。1-8 驗收後再收線。\par
 {\small\setlength{\parskip}{0pt}\tableofcontents}
 \checkpt{Stage 1 完成觸控按鈴、手機簽名、掃碼及投件。Stage 2 驗證通訊與簽章。Stage 3 測試派件與防詐。由人開關兩蓋，D9 只控制門閂。}
+\clearpage\labpage{開工前　按切割圖分板，先不要鎖死}\label{parts}
+\textbf{先認板件}\quad 對照三張切割圖，在板背貼上代號。板已切好，不必重切。以下以 284 × 196 mm 箱體、三張板的版本為準。若你的板上孔位不同，以實物試合，不要照尺寸硬塞。\par
+\newcommand{\cutmap}[1]{\includegraphics[width=.46\linewidth]{01_Research/trials/doorbell_laser/nova3/#1_MAP.png}}
+\begin{center}
+\cutmap{01_walls}\hfill\cutmap{02_sides}\par
+\makebox[.47\linewidth]{01　A 前板、B 後板}\hfill\makebox[.47\linewidth]{02　上排 C、D，下面 E、H}\par
+\cutmap{03_decks}\hfill\begin{minipage}[b]{.48\linewidth}\small
+\textbf{03　把小零件先分開}\par
+左上 F 固定框、左下 G 內蓋，右上 J 外門。右下細長的 R 是螢幕背條，兩個雙榫 L 是托片，鉤形 K 是門閂，方形 P 是墊片，雙槽 S 是綁板。\par
+\textbf{裝箱順序}\par
+第 \pageref{wirecut} 頁備線，第 \pageref{box} 頁裝前板，第 \pageref{screenfit}--\pageref{camfit} 頁裝螢幕、Pi 和相機，第 \pageref{layers} 頁插骨架，第 \pageref{hinges} 頁裝雙蓋，第 \pageref{latchfit} 頁才裝門閂。
+\end{minipage}
+\end{center}
 \par\textbf{開工前把這些東西放到桌上}\par
 {\small
 第 \pageref{first}--\pageref{servo} 頁用 UNO、USB 線、麵包板、12 mm 鑰匙開關、兩顆拉桿微動開關、類比光感測器、紅色 LED 與 $330\,\Omega$ 一顆、P007 SG90 與附帶舵盤、中心螺絲、5 V 穩壓電源。伺服電源檢查見第 \pageref{servo} 頁。\par
-第 \pageref{allwires}--\pageref{threshold} 頁另備紅綠 LED 各一、兩腳蜂鳴器、$330\,\Omega$ 三顆、掛號信封與小包裹。第 \pageref{usb}--\pageref{stage3end} 頁用 Pi 4、觸控螢幕、相機、兩支手機與網路。\par
+第 \pageref{allwires}--\pageref{threshold} 頁另備 3 mm 綠燈五顆、5 mm 黃紅燈各一、兩腳蜂鳴器、$330\,\Omega$ 三顆及 $1\,\mathrm{k}\Omega$ 五顆、掛號信封與小包裹。裝前板時備妥 Pi 4、觸控螢幕、相機、兩支手機與網路。\par
 \textbf{接頭處理}\quad PCB3.5-2P 每組兩極，公母插合後逐極相通，兩極彼此獨立。公座腳距 3.5 mm，麵包板孔距 2.54 mm。用課程烙鐵將公座兩腳各焊一條轉接線，分別套絕緣管，另一端接公頭跳線。母座鎖多芯線，檢查銅絲沒有跨極。兩組接頭分別貼「內」「外」。先斷電再插拔。\par
-\textbf{做完三個階段之後}\quad 依序是裝箱（第 \pageref{box} 頁）、逐輪紀錄（第 \pageref{raw} 頁）、驗收彙總（第 \pageref{demo} 頁）和八分鐘口頭報告（第 \pageref{talk} 頁）。卡住時查最後一頁的排錯表（第 \pageref{trouble} 頁）。每輪記錄件號、操作人、輸入與實際結果。}
+\textbf{記錄與報告}\quad 逐輪紀錄見第 \pageref{raw} 頁，彙總見第 \pageref{demo} 頁，口頭報告見第 \pageref{talk} 頁，排錯見第 \pageref{trouble} 頁。}
 \stage{Stage 1　實驗 1-1　逐步接線與測試}{每次只接一組。先做 A 取件鍵，再做 B 兩蓋、C 光路及 D 門閂。}\label{first}
 \st{A　用住戶鑰匙測試 D12}
 \gear{UNO、USB 線、麵包板、12 mm 鑰匙開關與三條接線。門鈴在 Pi 觸控螢幕上，D2 留空。}
@@ -224,7 +237,7 @@ d1、e1 都接著 & 兩蓋關好 & 0,0,0\\
 \labpage{實驗 1-1 D　最後才接 D9 伺服門閂}\label{servo}
 \gear{P007 SG90、附帶舵盤和螺絲、符合馬達規格的獨立穩壓電源與接線端子。以下以額定可用 5 V 的伺服為例。電源須能供應馬達啟動電流。}
 \figservo
-\textbf{免剪線供電}\quad 先向實驗室借穩壓電源和附接頭的輸出線，設定 DC 5 V，依伺服規格確認峰值電流足夠。若已有輸出 5 V 的穩壓變壓器，圓頭尺寸吻合時可直接插入手邊的 DC 母座轉螺絲端子。用電表確認端子正負與電壓後，關閉輸出再接馬達。母座只轉接，沒有降壓功能。Pi、UNO 的 USB 線保持完整。鹼性電池盒先收起。電源未就緒時拔掉伺服三線，待供電確認後補做本頁和裝箱驗收。\par
+\textbf{免剪線供電}\quad 用手邊符合規格的穩壓電源及輸出線，確認 DC 5 V，依伺服規格確認峰值電流足夠。若已有輸出 5 V 的穩壓變壓器，圓頭尺寸吻合時可直接插入手邊的 DC 母座轉螺絲端子。用電表確認端子正負與電壓後，關閉輸出再接馬達。母座只轉接，沒有降壓功能。Pi、UNO 的 USB 線保持完整。鹼性電池盒先收起。電源未就緒時拔掉伺服三線，待供電確認後補做本頁和裝箱驗收。\par
 \Step{1}{關閉外接電源並拔 USB。先卸下機構連桿，固定馬達本體。依馬達標示找到 SIG、正極及 GND。腳位不確定先停，勿用試插判斷。}
 \Step{2}{用接線端子把伺服 GND、電源負端、UNO 下排剩下的 GND 接在一起。再將伺服正極接電源正端，最後 SIG 接 D9。外接正端不可接 UNO 的 5V、Pi 或麵包板第 1 欄。}
 \Step{3}{先插 USB，打開監控視窗，確認看到 CAL。保持轉軸周圍淨空，開馬達電源，在輸入框送出單獨一個加號，再送一個減號。每次都按 Enter，行尾用 New Line。}
@@ -297,10 +310,10 @@ D9=90
 \end{tikzpicture}\par
 {\small 圖 5　照端子名稱配線。紅色 LED 長腳接電阻、短腳接地。Pi 與 UNO 走 USB，伺服只共地。}
 \end{center}
-\checkpt{上圖 D5 的限流試音接法見下一頁。下圖燈號接好後，控制模式會在 PASS、DONE、EMPTY、HOLD 顯示對應狀態。}
+\checkpt{D5 依第 \pageref{buzz} 頁試音。先接兩顆提醒燈，下一頁接五顆進度燈。}
 \par\textbf{面板指示燈（另取兩顆 LED 和兩顆電阻，勿拆 D6）}\par
 \begin{tikzpicture}[font=\small,text=navy]
-\foreach \p/\y/\name in {7/.72/綠,8/0/紅}{
+\foreach \p/\y/\name in {7/.72/黃,8/0/紅}{
 \node at (1,\y){UNO D\p};
 \draw (2,\y)--(3,\y) (5,\y)--(6,\y) (10,\y)--(11,\y);
 \draw[board] (3,\y-.29) rectangle (5,\y+.29);
@@ -309,9 +322,43 @@ D9=90
 \node at (8,\y){長腳 $+$　\name LED　$-$ 短腳};
 \node at (12,\y){UNO GND};}
 \end{tikzpicture}
-\par 斷電後接線。綠燈長腳經電阻接 D7，紅燈長腳經另一顆電阻接 D8，短腳各接地。從 g16 拉一條地線到 a20，再把兩個短腳各用線引到 b20、c20。燈朝外，隔開箱內光路。校正、量光及待機時兩燈皆滅。
+\par 斷電。D7 接 j22，電阻跨 f22 與 f25，黃燈長腳接 h25，短腳接 b20。D8 接 j26，另一顆電阻跨 f26 與 f29，紅燈長腳接 h29，短腳接 c20。將 g16 接 a20 共地。兩燈均用普通兩腳常亮型。第 5 頁的量光燈 D6 保留。
 
-\labpage{實驗 1-2 B　D5 兩腳蜂鳴器試音}
+\labpage{實驗 1-2 A　五盞進度燈、黃燈提醒、紅燈異常}\label{panel}
+\gear{3 mm 綠色兩腳 LED 五顆、$1\,\mathrm{k}\Omega$ 電阻五顆、跳線。選普通常亮型。上排另用前頁的 5 mm 黃、紅兩燈。A0 留給光感測器。}
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\draw[fill=pad,rounded corners](0,0)rectangle(6.3,3.2);
+\foreach \x/\c/\t in {1.8/yellow/{D7 提醒},4.5/plus/{D8 異常}}{
+\draw[fill=\c](\x,2.63)circle(.27);\node at(\x,2.05){\t};}
+\foreach \i in {1,...,5}{
+\draw[fill=sea](1.1*\i-.15,1.21)circle(.17);
+\node at(1.1*\i-.15,.59){A\i};}
+\node at(3.15,-.35){站在箱外看，從左往右累加};
+\foreach \i in {1,...,5}{
+\pgfmathsetmacro{\yy}{3.5-.66*\i}
+\draw (7.7,\yy)node[left]{A\i}--(8.7,\yy) (10.3,\yy)--(11.5,\yy) (12.9,\yy)--(14.35,\yy);
+\draw[fill=pad](8.7,\yy-.23)rectangle(10.3,\yy+.23);
+\node at(9.5,\yy){$1\,\mathrm{k}\Omega$};
+\node at(12.2,\yy){$+$ 燈\i\ $-$};}
+\draw (14.35,2.84)--(14.35,.2)node[right]{GND};
+\node at(11.1,-.35){每顆燈各自串電阻，負端共地};
+\end{tikzpicture}
+\end{center}
+\Step{1}{斷電。從前頁已接地的 d20 拉一條跳線到 a14。確認麵包板中溝在 e、f 之間。每顆電阻跨過中溝，兩腳分屬不同接點。按表接入五個獨立回路。}
+\begin{tabularx}{\linewidth}{@{}lYYYY@{}}
+\toprule 正面位置 & UNO 到板 & 電阻跨接 & 燈長腳 & 燈短腳\\\midrule
+1 最左 & A1 到 a5 & e5 到 f5 & j5 & b14\\
+2 & A2 到 a6 & e6 到 f6 & j6 & c14\\
+3 & A3 到 a7 & e7 到 f7 & j7 & d14\\
+4 & A4 到 a8 & e8 到 f8 & j8 & e14\\
+5 最右 & A5 到 a9 & e9 到 f9 & j9 & e20\\\bottomrule
+\end{tabularx}
+\Step{2}{上傳新版 doorbell.ino，保持 CALIBRATE=true。開 9600 baud、New Line，每次送一個指令。L1 至 L5 應各亮一顆綠燈，L6 只亮黃燈，L7 只亮紅燈，L0 全滅。從背面固定時順序左右相反，回到正面再跑一遍。}
+\Step{3}{3 mm 燈頭貼住直徑 2.6 mm 孔的背面，中心距 5 mm。先固定中間，再往兩側貼。用窄條電火布隔開相鄰燈、遮住朝箱內的光，各腳分開絕緣。D5 改放在側板散熱槽後，聲孔朝外。}
+\checkpt{第 1 至 5 盞依序代表已下解閂命令、外門已開、內蓋已開過、光差通過、關門後上鎖流程完成。三綠加黃請重新放件，四綠加黃請關外門，單紅請住戶處理。五綠後仍須輕拉確認。}
+
+\labpage{實驗 1-2 B　D5 兩腳蜂鳴器試音}\label{buzz}
 \gear{兩腳蜂鳴器、$330\,\Omega$ 電阻一顆、跳線。先保持 CALIBRATE=true。}
 \Step{1}{先查外殼或型號規格，確認極性及能接受 5 V 訊號。下圖供低電流壓電元件試音，串 $330\,\Omega$ 限流。音量取決於元件，滋滋聲不足以辨識類型。若為磁式、需要外接驅動或規格不明，先留空 D5，模式填 0。}
 \begin{center}
@@ -330,18 +377,362 @@ D9=90
 \Step{2}{斷電後，在麵包板空白區將 D5 接 j17，電阻跨 f17、f19。蜂鳴器正腳接 h19，負腳接 h20，可用跳線延伸。將 j20 接 i16，與 j16 共地。確認不與 D6 的 h15、h16 短接。}
 \Step{3}{接 USB，監控視窗選 9600、New Line。輸入大寫 Z，按 Enter，等一秒。再輸入 Y。Z 依序發出 2500、1500 Hz 訊號，Y 輸出 0.3 秒高電位。兩者均保留串聯電阻。}
 \begin{tabularx}{\linewidth}{@{}p{63mm}Y@{}}
-\toprule 實際聽到的結果 & 下頁 BUZZ\_MODE 填什麼\\\midrule
+\toprule 實際聽到的結果 & 實驗 1-3 的 BUZZ\_MODE 填什麼\\\midrule
 Z 有清楚高低兩音，Y 只有「喀」一聲 & 無源。填 1，使用 tone() 產生頻率。\\
 Y 持續響 0.3 秒 & 有源。填 2，控制高電位持續時間。\\
 兩者皆無聲或只聽到雜音 & 填 0，斷電拆下蜂鳴器。不要拿掉電阻提高音量。\\\bottomrule
 \end{tabularx}
-\Step{4}{記下聲音模式 \rule{8mm}{.4pt}。下一頁完成光差校正再一起上傳。控制模式下 Z、Y 停用。門口螢幕按鈴成功時，Pi 經閘道送 R 給 UNO，D5 響兩聲。此命令只發聲。}
+\Step{4}{記下聲音模式 \rule{8mm}{.4pt}。接著斷電裝箱，保留 CAL 模式。控制模式下 Z、Y 停用。門口螢幕按鈴成功時，Pi 經閘道送 R 給 UNO，D5 響兩聲。此命令只發聲。}
 \checkpt{備用提示用螢幕和 D7、D8。若 Pi 已有音訊輸出，可在門口頁按【瀏覽器試音】。此鍵只控制網頁聲音。記錄報告時分別標明 D5 與瀏覽器的實際測試結果。}
 
+\labpage{裝箱總圖　先排好九片板，再依下一頁備線}\label{exploded}
+\textbf{看圖方向}\quad 站在螢幕前。板件為了看清楚而分開畫，虛線表示對齊方向。先在桌上認出各片，現在不用把它們綁起來。
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,draw=navy,line join=round]
+\draw[fill=pad](3,2.1)--(9.28,2.1)--(9.28,7.65)--(3,7.65)--cycle;
+\foreach \i in {0,...,7}\draw[navy!45](4.4+\i*.37,3.55)--+(0,.85);
+\draw[fill=white](7.75,2.35)rectangle(8.55,2.8);
+\draw[->](10.25,7.27)node[right]{B 後板，先留活結}--(9.04,6.85);
+\foreach \x/\n in {-1.18/C,8.85/D}{
+\draw[fill=sea!9](\x,0)--++(1.58,1.25)--++(0,5.55)--++(-1.58,-1.25)--cycle;
+\foreach \v in {.19,3.32,4.82}\foreach \k in {.19,1.12}\draw[very thick,navy!60](\x+\k,\v+.79*\k)--+(.23,.18);
+\node[fill=white,inner sep=2pt] at (\x+.78,3.05){\n};}
+\foreach \x in {1.22,7.22}\draw[dashed,sea!55](\x,.1)--(\x,10.15);
+\foreach \z/\name in {.2/{H 機底},3.33/{E 放件底板},4.83/{F 固定框},6.55/{G 內蓋},8.64/{J 外門}}{
+\begin{scope}[shift={(1.22,\z)}]
+\draw[fill=sea!15](0,0)--(6,0)--(7.58,1.25)--(1.58,1.25)--cycle;
+\ifdim\z pt=4.83pt
+\draw[fill=white](.85,.25)--(6.03,.25)--(6.97,1.02)--(1.79,1.02)--cycle;
+\fi
+\ifdim\z pt=8.64pt
+\draw[fill=sig!40](3.1,0)--(3.8,0)--(3.54,-.23)--(2.84,-.23)--cycle;
+\fi
+\ifdim\z pt=6.55pt
+\draw[very thick](2.98,.14)--+( .6,0);
+\fi
+\node at(3.8,.64){\name};
+\end{scope}}
+\foreach \y in {.2,3.33,4.83}{
+\draw[->,sig,thick](1.16,\y)--(-1.04,\y);
+\draw[->,sig,thick](7.28,\y)--(8.75,\y);}
+\draw[fill=white](1.22,-2.55)rectangle(7.22,-.36);
+\draw[fill=navy!15](1.9,-2.34)rectangle(5.47,-1.22);
+\node at(3.685,-1.77){A 前板，螢幕朝你};
+\draw(6.48,-2.01)circle(.14);
+\draw[fill=sig!40](3.94,-.85)rectangle(4.47,-.57);
+\draw[->,sea,thick](1.52,-.32)--(1.52,.09);
+\draw[->,sea,thick](6.92,-.32)--(6.92,.09);
+\node[anchor=west,align=left] at(10.65,5.15){橘色箭頭\\三層榫頭\\插進側板};
+\node[anchor=west,align=left] at(9.4,9.25){凸舌朝 A\\轉軸朝 B};
+\node[anchor=west,align=left] at(8.2,-1.5){前板縮短繪出\\先裝零件再合上};
+\end{tikzpicture}
+\end{center}
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\foreach \x/\t in {0/{牆角俯視　A 和側板},8/{轉軸側視　J 和 B}}{
+\begin{scope}[shift={(\x,0)}]
+\node at(3.5,0){\t};
+\pgfmathsetmacro{\flip}{180*\x/8}
+\begin{scope}[shift={(.86*\x,-.42*\x)},rotate=\flip]
+\draw[fill=pad](2,-.38)rectangle(2.32,-2.33);
+\draw[fill=pad](2,-2.33)rectangle(5.7,-2.65);
+\draw[very thick,sig,rounded corners=3pt](1.75,-1.51)--(3.21,-1.51)--(3.21,-2.9)--(1.75,-2.9)--cycle;
+\end{scope}\end{scope}}
+\node at (4.52,-2.49){A};\node at (1.14,-.97){C 或 D};
+\node at (10.52,-.87){J};\node at (13.49,-2.44){B};
+\draw[->,sea] (9.8,-1.85) to[bend left=25](10,-1.09);
+\end{tikzpicture}
+\end{center}
+\checkpt{橘線為包皮線。左圖穿過相鄰兩道長槽繞回，收緊固定。右圖將外門平放在後板頂端，後緣兩組孔各穿一圈，留到能轉動再打結。G 與 F 同樣留活動量。}
+\labpage{裝箱備線　先量一條，再剪同組的線}\label{wirecut}
+\textbf{先把 UNO 和麵包板墊到預定高度。}\quad 用手邊結實的空小紙箱放在 H 的右後方，兩塊板正面朝上，E 下方留手指與插頭空間。可從約 6--8 cm 的墊高試起，以插拔方便、後板能合上為準。
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\draw[fill=pad](0,0)rectangle(7.1,3.85);
+\draw[fill=white](.35,2.07)rectangle(4.38,3.4);
+\node at(2.34,2.77){麵包板　1 欄在右};
+\draw[fill=sea!15](4.65,2.07)rectangle(6.32,3.4);
+\node at(5.48,2.77){UNO};
+\node at(3.18,.78){螢幕、Pi 與鏡頭};
+\node at(3.55,-.29){前板 A，站在這裡往下看};
+\node at(3.55,4.13){後板 B};
+\draw[sig,very thick,->](3.55,.16)--(6.78,.16)--(6.78,3.58)--(6.33,3.58);
+\draw[sig,->](8.2,3.58)--(6.92,3.58);
+\node[right] at(8.2,3.58){F、E 右後穿線孔};
+\node[anchor=north west,text width=7.6cm,align=left] at(7.65,3.08){D4、D9 沿上層右壁到後孔往下。D3 在 F 下方，沿右壁穿 E 即可。\\[3pt]A0 從 G 後緣繞到右後孔，別拉直。\\[3pt]鑰匙、燈、側板蜂鳴器在下層，從螢幕旁往後走，不用繞上去。};
+\end{tikzpicture}
+\end{center}
+{\small\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}p{33mm}p{26mm}Y@{}}
+\toprule 零件 & 條數 & 兩端接哪裡（每個接點各量一條）\\\midrule
+D12 鑰匙 & 2 條 & NO 到 D12，COM 到 c1。兩腳型各接一條。\\
+D3 內蓋 & 2 條 & NO 到 D3，COM 到 d1。NC 留空。\\
+D4 外門 & 2 條 & NO 到 D4，COM 到 e1。NC 留空。\\
+D5 蜂鳴器 & 2 條 & 正到 h19，負到 h20。模式 0 免剪。\\
+D6 量光紅燈 & 2 條 & 長腳到 h15，短腳到 h16。線從 E 下方走。\\
+D7 面板黃燈 & 2 條 & 長腳到 h25，短腳到 b20。\\
+A1--A5 進度 & 每燈 2 條 & 依第 \pageref{panel} 頁，先從箱外確認最左為 A1。\\
+D8 面板紅燈 & 2 條 & 長腳到 h29，短腳到 c20。\\
+A0 光感測板 & 3 條 & SIG 到 A0、VCC 到 b3、GND 到 b1。NC 不接。\\
+D9 伺服 & 3 條 & 訊號到 D9，正負到獨立電源端子。先量原線。\\\bottomrule
+\end{tabularx}}
+\Step{1}{用一條未裁的線貼著預定路徑比到兩端接點。量好後，固定線加約 5 cm 供插拔，A0 先開合 G 確認最長路徑，再留約 10 cm 作活動彎。扣掉已經夠得到的原廠線、轉接線與跳線，再剪不足的那一段。同組第二條照第一條比。}
+\Step{2}{\textbf{短線用現成跳線。}UNO 到麵包板先抓 15--20 cm，接 GND 到 a1、5V 到 a3、另一 GND 到 j16、D6 到 j11、D5 到 j17、D7 到 j22、D8 到 j26。板內 g16 到 a20、j20 到 i16 各抓 5--10 cm。D7、D8 各串 $330\,\Omega$，分別跨 f22 至 f25、f26 至 f29，原先已接好的電阻直接移用。}
+\Step{3}{\textbf{不剪 USB、排線或模組原線。}伺服負端另用約 15 cm 接 UNO 空的 GND 共地。供電延長要能承受啟動電流，別用細跳線串接供電。A0 活動彎依 Step 1 檢查。J 限位線另留 20 cm 兩條，與電線分開。}
+\stage{實驗 1-2 C　先裝前板上的開關與馬達}{拿起 A 時，鑰匙能轉、馬達牢固，所有線端都能辨認。}\label{box}
+\gear{A、鑰匙開關與原螺帽、SG90、M2 螺絲螺帽、七顆面板燈、D4 微動開關、蜂鳴器、絕緣線、電火布。先收好舵盤和 K。}
+\begin{center}
+\begin{tikzpicture}[x=.025cm,y=-.025cm,font=\small,draw=navy]
+\filldraw[fill=pad] (0,0) rectangle (284,282);
+\draw[fill=white] (39,153) rectangle (201,247);
+\node at (120,200){螢幕窗};
+\draw[fill=sig!30](129,7.5)rectangle(153,20.5);
+\foreach \x in {233,250}\fill[sea](\x,6)rectangle +(3,16);
+\foreach \x in {58,185}\foreach \y in {132,267}\fill[navy](\x,\y)circle(2);
+\foreach \x in {15,36,199,220}\fill[sea](\x,256)rectangle +(9,3);
+\draw[fill=white](249,144)circle(8);
+\fill[yellow!85!orange](241,181)circle(4);\fill[plus](258,181)circle(4);
+\foreach \x in {239,244,249,254,259}\fill[navy](\x,212)circle(1.5);
+\draw[fill=sig!30](252,245)circle(7);
+\node[align=center] at (120,75){A 前板\\站在箱外看};
+\foreach \x/\y/\v/\t in {141/14/0/{D9 馬達，軸在左},250/16/35/{D4 固定在背面},249/144/138/{鏡頭孔，先留空},258/181/178/{D7 黃左、D8 紅右},259/212/212/{A1 到 A5 由左往右},252/245/251/{D12 鑰匙}}{
+\draw[sea] (\x,\y)--(303,\v)--(318,\v)node[right,text=navy]{\t};}
+\node[anchor=west] at (320,77){鑰匙剖面};
+\fill[navy!30](399,88) rectangle (409,123);
+\draw[fill=sig!25](372,99)rectangle(473,112);
+\draw[fill=sig](384,91)rectangle(399,120);
+\draw[fill=navy](411,93)rectangle(424,118);
+\node at (344,105){外};\node at (501,105){內};
+\draw(424,95)--(451,81)node[right]{螺帽};
+\end{tikzpicture}
+\end{center}
+\Step{1}{拍下已測通的麵包板。關伺服電源，拔 UNO 的 USB。把 D3、D4、D5、D6、D7、D8、D9、D12、A0 至 A5 標在兩端。要穿孔的線先鬆開可拆端子，保留麵包板端的位置。}
+\Step{2}{大窗在左下、小圓孔在右下。卸下鑰匙開關背面的螺帽與墊圈，讓接點先穿過右下孔。從背面裝回墊圈、螺帽，扶住正面鎖緊，再接 D12 和地。若有止轉凸起，先確認能貼平，不要用螺帽硬壓。}
+\Step{3}{卸舵盤。把伺服線和機身從正面穿入上方長方孔，兩耳靠在板外，軸朝左。用兩顆合孔的 M2 穿耳孔，從背面鎖螺帽。線往側邊走，勿頂住後面的內蓋。}
+\Step{4}{D4 用包皮線穿右上兩道直槽，綁在背面，讓拉桿略高於板頂。先不要勒緊。上排從箱外看左黃右紅，下排依第 \pageref{panel} 頁固定五燈。D5 待側板立起再固定在散熱槽後。}
+\checkpt{鑰匙轉三次，開關本體不能跟轉。按下 D4 可自行彈回。先別把 A 綁到側板，下一頁還要從背面鎖螢幕。}
+
+\labpage{實驗 1-2 D　先把螢幕固定在 A 前板}\label{screenfit}
+\gear{A、L1/L2、R1/R2、P 墊片、原底座螺絲、Pi 與螢幕、相機、包皮線。Pi 全程關機並拔電。}
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\begin{scope}[x=.027cm,y=-.027cm]
+\draw[fill=pad](0,0)rectangle(284,174);
+\draw[fill=sea!10](67.5,32.6)rectangle(260.5,143.4);
+\foreach \x in {99.41,225.61}{
+\draw[fill=navy!15](\x-8,12)rectangle(\x+8,160);
+\foreach \y in {20,155}\fill[navy](\x,\y)circle(2.5);
+\foreach \y in {54.38,120.03}\draw[fill=sig](\x,\y)circle(4);}
+\foreach \x in {52,236}\fill[sea](\x,144)rectangle +(36,5);
+\draw[fill=white](114,57)rectangle(210,119);
+\node[align=center] at (162,88){Pi 與驅動板\\留出排線};
+\node at (164,39){螢幕背面};
+\draw(35,32)circle(8);\draw(32,133)circle(7);
+\node at(34,83){鑰匙側};
+\node at (142,-12){從箱內看 A，左右已翻轉};
+\node at (142,187){橘點為四個外側 M3 孔};
+\end{scope}
+\begin{scope}[shift={(8.65,-.2)}]
+\node[anchor=west] at (0,0){側面剖視};
+\draw[fill=navy!25](.65,-.4)rectangle(.95,-4.2);
+\draw[fill=sea!20](.96,-1.2)rectangle(2,-3.55);
+\draw[fill=sea](.65,-3.55)rectangle(2.35,-3.8);
+\draw[fill=navy!15](2.05,-.5)rectangle(2.4,-4.1);
+\draw[fill=sig!25](.95,-.64)rectangle(2.05,-.95);
+\draw[very thick](.5,-.79)--(2.65,-.79);
+\draw[very thick,sig](1.7,-1.65)--(2.65,-1.65);
+\foreach \x/\y/\t in {2.65/-.79/{端孔穿 M2，P 墊高},2.65/-1.65/{原 M3 鎖入背孔},2.4/-2.34/{R 背條},1.55/-2.95/{螢幕},2.35/-3.68/{L 托片承重}}{\draw(\x,\y)--(3,\y)node[right]{\t};}
+\node at (.75,-4.52){A 前板};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\Step{1}{把 A 翻面，鑰匙在左。墊高四角，讓凸出的馬達和鑰匙懸空。兩個 L 各有兩個短榫，從箱內插入窗下四個橫槽，平台伸向你。將包皮線穿過 L 圓孔與 A 下方圓孔綁牢。托面墊電火布，試壓不能翻倒。}
+\Step{2}{螢幕顯示面貼向窗，玻璃下緣靠兩個 L。將中央排線留在兩托片之間，別夾住。兩支 R 直放，端孔離板端較遠的一端朝上。先對齊 A 的四個小圓孔，確認 R 長孔對上螢幕背面外側四孔。}
+\Step{3}{先試原底座 M3 螺絲，穿過 R 後能咬合且鎖入深度不超過原裝才用。R 兩端與 A 的空隙用 P 補齊，再用 M2 螺絲螺帽或包皮線固定端孔。兩側輪流收緊。M2 不鎖入螢幕。若原螺絲不合，R 只能抵住有絕緣墊的金屬框，無法穩固就先平放排查。}
+\Step{4}{檢查 R 兩端和金屬框。若螢幕背面已裝好 Pi，保留原支柱和排線，依下頁核對接頭。若 Pi 尚未裝上，先確認中央四根支柱與 DSI 插座都能操作。}
+\checkpt{手扶螢幕，慢慢將 A 立起。玻璃不下滑、畫面區沒被窗框擋住、背條沒壓住元件才繼續。放回墊高的前板，接著裝 Pi。}
+
+\labpage{實驗 1-2 D1　把 Pi 4 鎖在螢幕背面，接 DSI 和電源}
+\textbf{拔掉全部電源和 USB。}螢幕正面朝下，墊住前板四角。以下假設 Display V1.1 背面已裝好原廠驅動板與四根支柱。若整組原本就能顯示和觸控，核對後直接接相機。
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\draw[fill=pad](0,0)rectangle(8.4,5.3);
+\draw[fill=sea!12](1,1.05)rectangle(7.4,4.65);
+\foreach \x in {1.26,7.14}\foreach \y in {1.3,4.4}\draw[fill=white](\x,\y)circle(.1);
+\draw[fill=navy!50](1.83,4.12)rectangle(6.44,4.42);
+\node[white] at(4.13,4.27){GPIO};
+\draw[fill=navy!20](6.5,1.61)rectangle(7.6,3.92);
+\node[align=center] at(7.05,2.75){USB\\網路};
+\draw[fill=white](1.28,1.97)rectangle(1.6,3.64);
+\draw[fill=white](4.88,1.25)rectangle(5.2,2.88);
+\draw[->,very thick,sea](1.62,2.92)--(2.5,2.92);
+\draw[->,very thick,sig](4.86,2.06)--(4.06,2.06);
+\node[sea] at(3.63,2.92){DISPLAY};
+\node[sig] at(3.06,2.06){CAMERA};
+\foreach \x/\t in {2/{USB-C},3.75/{micro HDMI},5.93/{音源}}{\node at(\x,.58){\t};}
+\draw[fill=navy!12](9.05,.43)rectangle(15.54,1.07);
+\node at(12.3,.75){螢幕背面金屬框};
+\draw[fill=sea!15](9.74,1.43)rectangle(14.85,2.01);
+\node at(12.3,1.72){原廠驅動板};
+\foreach \x in {10,14.3}{\draw[fill=sig!35](\x,2.01)rectangle+(.32,1.13);}
+\node at(12.3,2.55){M2.5 支柱};
+\draw[fill=sea!15](9.74,3.14)rectangle(14.85,3.64);
+\node at(12.3,3.39){Pi 4};
+\foreach \x in {10.16,14.46}{\draw[very thick](\x,3.9)--(\x,2.86);\draw[very thick](\x-.13,3.9)--(\x+.13,3.9);}
+\node at(12.3,4.57){元件和接頭朝箱內};
+\end{tikzpicture}
+\par{\small 左圖將 USB-A 轉到右側辨認插座，箭頭是 Pi 端排線金屬面朝向。右圖為疊裝順序。}
+\end{center}
+\Step{1}{先接螢幕端。找驅動板上空的 DSI 排線座，保留連往玻璃的原裝排線。鬆開卡扣兩端，白色排線的金屬接點朝上，背向玻璃。平推到底，確認兩側露出的長度一樣，再扣回。}
+\Step{2}{先把 microSD 卡裝好。將 Pi 四角圓孔套準驅動板上的四根支柱，確認底下沒有夾線。先用原配 M2.5 螺絲各鎖一兩圈，再交叉鎖到板子穩固。外側 M3 孔留給 R 背條。}
+\Step{3}{找 Pi 板邊印有 DISPLAY 的插座。把卡扣兩端同步往上拉到鬆開，排線金屬面朝 USB-A 與網路孔，插到底再壓回。排線自然彎曲，避開螺絲和背條。}
+\Step{4}{使用螢幕原廠供電跳線時，找 Pi 排針的第 1 腳標記。正對面是實體第 2 腳，沿該排依序為 2、4、6。紅線從實體 4 腳接驅動板 5V，黑線從實體 6 腳接 GND。依板上文字核對。這組接法只從 Pi 的 USB-C 供電，螢幕的電源插座留空。}
+\checkpt{對照 \href{https://www.raspberrypi.com/documentation/accessories/display.html}{原廠 Touch Display 組裝圖}。排線坐正，電源兩端的 5V 和 GND 一一對應。維持斷電，接著裝相機。}
+
+\labpage{實驗 1-2 D2　把相機對準鏡頭孔，再接 CSI}\label{camfit}
+\textbf{從箱內看 A。} 找鑰匙上方的五個進度燈孔，再往上是兩顆指示燈。兩燈上方、左右各有一道直槽的圓孔就是鏡頭孔。從箱外看，它位在螢幕右上方。
+\begin{center}
+\begin{tikzpicture}[draw=navy,font=\small]
+\draw[fill=pad](0,0)rectangle(7,4.7);
+\draw[fill=white](3.5,2.68)circle(1.35);
+\foreach \x in {1.72,5.28}\draw[fill=sea!40](\x-.17,2)rectangle(\x+.17,3.36);
+\draw[thick,dashed,sea](1.39,.8)rectangle(5.61,4.36);
+\draw[fill=navy!20](3.5,2.68)circle(.62);
+\node at(3.5,2.68){鏡頭};
+\node at(3.5,.37){虛線是相機板示意};
+\draw[fill=navy!20](8.3,.4)rectangle(8.7,1.55);
+\draw[fill=navy!20](8.3,3.08)rectangle(8.7,4.3);
+\draw[fill=sea!25](9.85,.73)rectangle(10.15,3.92);
+\draw[fill=navy!15](8.54,1.85)rectangle(9.85,2.8);
+\draw[fill=pad](10.78,.83)rectangle(11.02,3.82);
+\draw[sig,thick](8.12,1.22)--(8.12,.57)--(11.24,.57)--(11.24,4.04)--(8.12,4.04)--(8.12,3.4);
+\foreach \x/\y/\t in {10/3.51/{相機板},10.9/2.29/{S 背托（選用）},11.24/1.15/{包皮線固定板邊}}{\draw(\x,\y)--(11.68,\y)node[right]{\t};}
+\node[rotate=90] at(7.84,2.32){箱外};\node at(8.5,.09){A};
+\end{tikzpicture}
+\par{\small 左圖對準圓心。右圖從側面看固定順序，綁線位置依板上元件調整。}
+\end{center}
+\Step{1}{若相機已帶排線，保留原接法。若要插入，鬆開相機板背面的卡扣，金屬接點朝相機電路板，平插後鎖回。手拿板邊，避免扯到鏡頭旁的小排線。}
+\Step{2}{鏡頭朝外，從內側對準直徑 16 mm 的孔，先讓排線往 Pi 自然彎。從正面看，鏡頭應在圓孔中央。左右兩槽中心距 21 mm，先看相機實際固定孔能否對上。}
+\Step{3}{孔位對得上時，用手邊合孔的螺絲或包皮線穿過相機安裝孔和長槽，兩側交替收緊。若孔位不合，用 S 橫跨背面，在無元件的板邊墊絕緣層，分別從左右槽穿線固定。避開排線座、晶片和鏡頭。輕碰板邊確認鏡頭不移位。}
+\Step{4}{Pi 4 的 CAMERA 插座在 micro HDMI 和音源孔之間。卡扣兩端抬起，金屬面朝 micro HDMI、背向活動扣片。插直再壓回兩端。留一段弧度，避開 R 和板邊。}
+\Step{5}{先斷電完成後面骨架與蓋板。到第 \pageref{usb} 頁 Pi 開機後、啟動簽收服務前，點螢幕四角測觸控，再於終端執行下列指令。}
+\begin{code}
+rpicam-hello --list-cameras
+rpicam-still -n -o ~/test.jpg
+\end{code}
+\checkpt{開啟家目錄的 test.jpg，檢查件號正向、四角沒有黑邊。若有遮擋，關機拔電後移動鏡頭再試。找不到相機時核對 CAMERA 兩端。參考\href{https://www.raspberrypi.com/documentation/accessories/camera-software.html}{原廠相機安裝圖}。}
+
+\labpage{實驗 1-2 E　把三層板插進左右側板}\label{layers}
+\gear{C、D、E、F、H、S、D3 微動開關、D6 紅燈、UNO 和麵包板。先不要接電。}
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\node at(3.5,0){從正面看，兩側板往中間合};
+\foreach \x in {.3,6.7}{\fill[navy!40](\x,-.5)rectangle +(.14,-5.7);}
+\foreach \y/\t in {-1.2/{F 固定框　36 mm},-2.7/{E 放件底板　110 mm},-6/{H 機底　275 mm}}{
+\filldraw[fill=sea!20](.9,\y)rectangle +(5.3,-.11);
+\draw[->,sig,thick](.44,\y)--(.87,\y);
+\draw[->,sig,thick](6.7,\y)--(6.25,\y);
+\node[above] at (3.55,\y){\t};}
+\node at (3.55,-1.95){放信封或包裹};
+\node[align=center] at (3.55,-4.25){前半部留給螢幕和 Pi\\後半部墊高 UNO 與麵包板};
+\node at(.36,-6.55){C 左};\node at (6.77,-6.55){D 右};
+\begin{scope}[shift={(8.4,0)}]
+\node at(3.35,0){俯視，兩張圖上方都朝前板 A};
+\foreach \y/\t in {-.5/F,-3.8/E}{
+\draw[fill=pad](0,\y)rectangle +(6.7,-2.65);
+\node at(.36,\y-.29){\t};
+\fill[sea](5.65,\y-2.35)rectangle +( .69,-.18);}
+\draw[fill=white](.5,-1.1)rectangle(6.2,-2.84);
+\fill[sig](4.9,-.8)rectangle(5.23,-1.25);
+\draw[->](3.4,-.85)node[left]{D3 拉桿}--(4.85,-.95);
+\node at(3.35,-1.95){投件口};
+\fill[sig](3.35,-5.12)circle(.11);
+\draw[->](2.7,-4.65)node[left]{D6 朝上}--(3.27,-5);
+\draw[->](4.4,-5.98)node[left]{右後走線孔}--(5.55,-6.21);
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\Step{1}{先平放 F，讓大開口旁的小缺口朝前、走線孔在右後。把 D3 本體放在 F 下方，包皮線穿兩道細槽固定。拉桿尖端經小缺口露出，讓 G 的前緣能壓到它。先拿 G 試壓，放平會響一聲，抬起會回彈。}
+\Step{2}{E 的走線孔也放右後。D6 從 E 下方對準中央圓孔，光朝上，燈頭不要高過放件面。用 S 和兩側槽固定，接腳絕緣。把小紙箱放 H 的右後方，壓一壓確認不會塌，再用電火布把紙箱固定在 H。UNO 和麵包板正面朝上，接頭朝後。用電火布固定板邊，UNO 焊點下可墊乾燥平整的紙板。試插 USB 並確認板子不跟著滑動。}
+\Step{3}{把 C、D 散熱孔朝下，靠頂的單一圓孔距後緣 78 mm。先將 C 平放，依圖把 H、E、F 左側的兩個榫頭插入對應槽，再把 D 套住另一側六個榫。扶住兩側立起，三層板要平行。透明側板若卡住，先退回檢查方向，不能敲入。}
+\Step{4}{扶好 A，讓它蓋住 C、D 的前端面。從 A 邊槽穿包皮線，繞回相鄰側板的槽，每角由上往下綁四處。線頭包好，避開電路。D3、D4、D9 沿壁走到 E 右後孔；A 下半部的線直接走入 H 上方。}
+\checkpt{從背面看得到 UNO 的 USB 插座。B 先不綁，確認鑰匙接點、螢幕和 Pi 都沒有頂到其他板件。}
+
+\labpage{實驗 1-2 F　接好光路，裝內蓋再裝外門}\label{hinges}
+\gear{G、J、B、A0 光感測板、包皮軟線、電火布。此時 K 仍未安裝。}
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\node at (3.3,0){俯視 G 放在 F 上};
+\draw[fill=pad](0,-.55)rectangle(6.6,-5.1);
+\draw[fill=sea!12](.3,-1.37)rectangle(6.3,-4.8);
+\foreach \x in {1,4.85}{
+\draw[very thick,sea](\x,-4.55)rectangle+(.42,-.42);}
+\draw[thick](3,-1.58)rectangle(3.6,-1.74);
+\node at(3.3,-.94){前方退 35 mm};
+\node at(3.3,-2.17){提環};
+\fill[sig](3.3,-2.83)circle(.12);
+\node at(3.3,-3.35){A0 在下，朝 E};
+\draw[sig,thick,dashed,->](3.3,-2.95)--(3.3,-4.52)--(4.3,-4.52)--(4.3,-4.96)--(5.87,-4.96);
+\node at(3.3,-3.99){後緣兩處鬆綁};
+\node at(3.3,-5.49){後方 B};
+\begin{scope}[shift={(8.1,0)}]
+\node at (3.6,0){側面看兩蓋掀起的位置};
+\draw[fill=pad](0,-4.13)rectangle(5,-5.45);
+\draw[very thick](.1,-5.15)--(4.9,-5.15);
+\node at(2.4,-4.81){E 放件區};
+\draw[sea,very thick](5,-4.13)--(5.96,-.55)node[right]{J};
+\draw[navy,very thick](4.55,-4.49)--(4.8,-1.65)node[left]{G};
+\draw[sig,thick,dashed](2.92,-4.33)--(5.4,-2.67);
+\fill[sig](2.92,-4.33)circle(.07);
+\node at (2,-1.05){先開 J 至約 $105^\circ$};
+\node at (1.95,-1.97){再扶 G 至 $90$--$95^\circ$};
+\draw[->,sig](2.75,-3.1)node[left]{限位線}--(4.1,-3.56);
+\node at(.25,-5.8){前};\node at(5,-5.8){後};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\Step{1}{G 只有一個長提孔的那邊朝前。翻到背面，把感光元件放在距左緣 130、距前緣 60 mm 處，感光面朝下，用兩槽綁好。線貼 G 底面走到後方中央槽，留一個活動彎，避開綁點，再從 F、E 右後孔往下穿。}
+\Step{2}{G 放回 F，左右各退 12、前退 35、後退 12 mm。後方兩組對應槽各穿一圈包皮線，先鬆綁，沿後緣用電火布作活動接縫。前槽綁提環。試掀再放，確認線不拉扯、D3 可以回彈。}
+\Step{3}{將 Pi 電源等對外線先穿過 B 下方出線孔。B 的兩個短橫槽朝上，像 A 一樣綁好兩側，留可解開的結。J 凸舌朝前，後方兩槽對 B 頂端兩槽，鬆綁成轉軸。綁線不應墊高蓋面。}
+\Step{4}{若 J 兩側各有突出小耳，從耳孔連到同側 C、D 上方圓孔。每邊先留 20 cm 軟線，扶 J 開到約 $105^\circ$，兩孔間拉直約 138 mm，調好再打結。餘線垂在箱外。無耳孔時由人扶穩 J，勿照量裁線。}
+\checkpt{先開 J 再扶 G，先關 G 再關 J。連做十次，兩蓋能放平、不夾線。J 只開到 $80^\circ$ 時，G 可能撞到 J。不要放手讓 G 往後倒。}
+
+\labpage{實驗 1-2 G　先驗兩蓋，再裝最後一片門閂}\label{latchfit}
+\gear{K1、舵盤、中心螺絲、包皮線。K2 為備品。請先讀完本頁，再開伺服電源。}
+\begin{center}
+\begin{tikzpicture}[font=\small,draw=navy]
+\foreach \x/\a/\t in {0/0/{鎖定　鉤尖朝右},8/75/{釋放　整支退到左側}}{
+\begin{scope}[shift={(\x,0)}]
+\filldraw[fill=pad](0,-2.05)rectangle(7,-4.15);
+\draw[fill=sea!30](3.99,-2.05)rectangle(6.87,-1.78);
+\draw[fill=navy!15](2.37,-3.89)rectangle(4.53,-2.73);
+\begin{scope}[shift={(3,-3.31)},rotate=\a,scale=.09]
+\draw[fill=sig!45,thick](-5,-5)--(5,-5)--(5,18.5)--(21,18.5)--(21,27)--(-5,27)--cycle;
+\draw[fill=white](0,0)circle(1.8);
+\foreach \y in {6,12}\fill[navy](-3,\y)rectangle+(6,2.3);
+\end{scope}
+\node at(3.5,-.27){\t};
+\node at(5.73,-2.38){J 凸舌};
+\node at(5.4,-3.3){D9};
+\end{scope}}
+\end{tikzpicture}
+\par{\small 正面近看。橘色 K 綁在原舵盤上。綠色凸舌從外蓋前緣伸出。}
+\end{center}
+\Step{1}{照標籤把各組線接回原位，先不接伺服電源。核對第 \pageref{allwires} 頁總圖，插 UNO 的 USB，開 9600 baud 監控視窗，應看到 CAL。鑰匙 OFF，依表操作實體蓋板，手不要代替蓋子壓開關。}
+\begin{tabularx}{\linewidth}{@{}Ylllll@{}}
+\toprule & 都關 & 掀 J & 再掀 G & 放回 G & 放回 J\\\midrule
+前三欄 D12、D3、D4 & 0,0,0 & 0,0,1 & 0,1,1 & 0,0,1 & 0,0,0\\\bottomrule
+\end{tabularx}
+\Step{2}{不符時斷電移動對應開關，讓蓋子靠自重壓到拉桿。再照第 \pageref{light} 頁試光。保持 J 開，分別在空箱和放信封後關 G，兩次光差要能分辨。透明側板在展示燈光下也要測。}
+\Step{3}{依第 \pageref{servo} 頁空載送加減號到預定鎖定角。關伺服電源再拔 USB。將 K 圓孔對準舵盤中心，讓長臂朝上，用兩個細槽綁牢。把組合件裝回軸上，對照左圖，再鎖原中心螺絲。}
+\Step{4}{先掀 J，手離開扣臂，依第 \pageref{servo} 頁重接。重開後指令從 $90^\circ$ 起算，每次只動 $5^\circ$，確認能退到右圖。方向相反就反向調，卡住或持續嗡鳴立即斷伺服電源。退開後放平 J，再逐步回鎖。}
+\Step{5}{輕提 J，確認鉤住且 D4 仍為 0。若蓋先鬆動，斷電後調拉桿或在凸舌上薄墊電火布，不可讓馬達硬頂。試扣三次，最後退到釋放位，讓下一頁能開蓋。}
+\checkpt{填實測 LOCK \rule{10mm}{.4pt}、RELEASE \rule{10mm}{.4pt}。缺伺服電源時先不裝 K，仍可校正光差。上鎖功能列為未驗收。}
+
 \stage{實驗 1-3　填入校正值，切換控制模式}{完成空箱自檢，看到 READY。}\label{threshold}
-\Step{1}{保持 CAL 模式和 9600 baud，行尾選 New Line。把光源和感測器固定好。每次先擺好下表的情境，關妥內蓋，手離開光路，再送一個大寫字母。}
+\Step{1}{保持 CAL 模式和 9600 baud，行尾選 New Line。先送 L0。E 全暗，O、P、B 量測時前三盞恆亮，與 CHECK 相同。每次先擺好下表的情境，關妥內蓋，手離開光路，再送一個大寫字母。}
 \begin{tabularx}{\linewidth}{@{}p{14mm}p{31mm}Y@{}}
-\toprule 輸入 & 外門 & 如何擺放（桌上可用 D4 跳線代表外門）\\\midrule
+\toprule 輸入 & 外門 & 如何擺放（每次都先放平 G）\\\midrule
 E & 關 & 空箱。移走信封和包裹，模擬解閂前。\\
 O & 開 & 仍空箱。模擬開外門後沒放件，保留現場側光。\\
 P & 開 & 放最薄的測試信封，平放在指定位置。\\
@@ -349,7 +740,7 @@ B & 開 & 取走信封，換成測試包裹，遮住同一條光路。\\\bottomr
 \end{tabularx}
 \Step{2}{每次等約 4 秒，看到該字母和 range 再換下一組。程式丟掉第一對讀值，再取十對。B 結束後暫停監控視窗捲動，找以 const int DIR 開頭的整行。若送錯或重開視窗，從 E 重來。}
 \Step{3}{若出現 RETRY，先遮側光、固定位置，再重測四組。程式以兩種空箱的最低光差和兩種有物的最高光差分界，方向自動換算。間隔不足 30 刻度或方向明顯異常就不給參數。30 是本次試作起點。不要硬套範例。}
-\textbf{套用參數}\quad 複製輸出的整行取代草圖原本的 DIR 那行，另填實驗 1-1 D 的兩個角度。D4 關門為 1 時將 LOW 改成 HIGH。填回上頁的 BUZZ\_MODE，最後把 CALIBRATE 改成 false，先斷馬達電源再上傳。以下僅示範格式。
+\textbf{套用參數}\quad 複製輸出的整行取代草圖原本的 DIR 那行，另填第 \pageref{latchfit} 頁的實測扣合角度。D4 關門為 1 時將 LOW 改成 HIGH。填回第 \pageref{buzz} 頁的 BUZZ\_MODE，最後把 CALIBRATE 改成 false，先斷馬達電源再上傳。以下僅示範格式。
 \begin{code}
 const bool CALIBRATE=false;
 const byte BUZZ_MODE=1;
@@ -359,11 +750,11 @@ const int CLOSED_RAW=LOW;
 \end{code}
 \Step{4}{確認狀態是 BOOT。移走道具、關好兩蓋，確認舵盤四周淨空後開馬達電源。鑰匙從 OFF 轉 ON 兩秒再回 OFF，門閂先釋放，自檢連續三筆空箱後鎖回 READY。重新開 USB 可能使 UNO 重啟，依同樣步驟復歸。}
 \Step{5}{現在看第七欄。只有 BOOT、UNLOCK、CHECK 和校正模式會取樣，其他時間顯示的是上一筆。待機後關閉監控視窗，把 USB 移交給 Pi。}
-\checkpt{裝箱後重新校正，另將信封與包裹各取放三次，空關三次。只要有一次空關誤判，先修正光路。單束光只能確認遮擋，無法辨識物品或確認鎖舌到位。}
+\checkpt{若移動光路，重做本頁。投件時將信封與包裹各取放三次，空關三次。只要有一次空關誤判，先修正光路。單束光只能確認遮擋，無法辨識物品或確認鎖舌到位。}
 
 
 \stage{實驗 1-4　在 Pi 建立簽收服務}{先用 USB 直接確認網頁能收到 UNO，再切換 MQTT。}\label{usb}
-\Step{1}{在電腦關閉序列埠監控視窗，關馬達電源並拔 USB。將專案的整個 \texttt{03\_Project/src} 複製到 Pi 家目錄。Pi 關機斷電後按排線座標示接相機、螢幕，將 UNO 用 USB 接 Pi。網路連線後開 Pi 桌面終端機。}
+\Step{1}{在電腦關閉序列埠監控視窗，關馬達電源並拔 USB。將專案的整個 \texttt{03\_Project/src} 複製到 Pi 家目錄。Pi 斷電時確認相機、螢幕排線均鎖好，將 UNO 用 USB 接 Pi。網路連線後開 Pi 桌面終端機。}
 \Step{2}{以下以 Raspberry Pi OS Bookworm、Python 3.11 為例。每行執行完成才輸入下一行。第一組用於安裝，後面每次開終端只需先執行 \texttt{cd \textasciitilde/src}。}
 \begin{code}
 cd ~/src
@@ -435,23 +826,23 @@ cloudflared tunnel --url http://127.0.0.1:8080
 {\small B01 的單次 QR 示意。}
 \end{minipage}
 \end{center}
-\Step{4}{配送頁按【開啟相機掃碼】，允許相機，對準門口的黑白方碼，讓四邊留白全部入鏡。120 秒內完成。不要用手機內建相機開連結。掃描成功，QR 消失，馬達 D9 先解閂。}
+\Step{4}{配送頁按【開啟相機掃碼】，允許相機，對準門口的黑白方碼，讓四邊留白全部入鏡。120 秒內完成。不要用手機內建相機開連結。掃描成功，QR 消失，等光差取樣完、D9 退開才掀蓋。}
 \checkpt{截圖取自 Stage 3 的本機測試，使用測試訊號。本頁票號已失效。若選件後逾時，重新選件、按鈴並簽名。下一頁從核銷成功開始。}
 
 
 \stage{實驗 1-7　完成一次投件}{配送員自己開關外門與內蓋。確認有物、外門關好，D9 才上鎖。}\label{seven}
-\textbf{先空載練習}\quad 未裝箱時，D9 只帶原舵盤，用 D3、D4 的跳線或開關代替內蓋與外門。先讀完下表再核銷。整輪要在核銷後 90 秒內完成，否則停在 HOLD。\par
+\textbf{實機操作}\quad 掃碼前先讀下表。兩蓋靠自重壓住開關，不要用手壓拉桿。核銷後 90 秒內完成投件，否則停在 HOLD。\par
 \begin{tabularx}{\linewidth}{@{}p{27mm}YY@{}}
-\toprule 順序 & 實際裝箱時會發生什麼 & 空載測試方法及通過條件\\\midrule
+\toprule 順序 & 配送員與箱子的動作 & 開關變化及通過條件\\\midrule
 1 解閂 & 核銷後 D6 亮起，先量三筆空箱光差當基準，再由 D9 解閂。 & 兩蓋保持關閉。顯示 UNLOCK 後轉為 OPEN，舵盤轉到釋放角。\\
-2 開外門 & 配送員打開外門。 & 放開 D4。顯示 LOAD。\\
-3 開內蓋放件 & 打開內蓋，把物品放到中央遮住光路。 & 放開 D3，把信封放到光路。內蓋打開時不判斷光值。\\
-4 關內蓋 & 關好內蓋，手離開箱子。 & 壓回 D3。顯示 CHECK，約一秒量三筆。\\
+2 開外門 & 扶外門 J 掀至限位。 & D4 自動放開。顯示 LOAD。\\
+3 開內蓋放件 & 打開內蓋，把物品放到中央遮住光路。 & D3 自動放開。內蓋打開時不判斷光值。\\
+4 關內蓋 & 關好內蓋，手離開箱子。 & G 壓回 D3。顯示 CHECK，約一秒量三筆。\\
 5 確認有物 & 三筆都比基準低 DROP\_MIN 以上，且不超過 LOAD\_MAX。 & 通過顯示 PASS。沒有物品顯示 EMPTY，可再開內蓋重放。\\
-6 關外門上鎖 & 配送員關上外門，D9 上鎖。 & 壓回 D4。顯示 LOCKING 後出現 DONE，兩支手機顯示已交付。另觀察扣臂是否到位。\\\bottomrule
+6 關外門上鎖 & 配送員關上外門，D9 上鎖。 & J 壓回 D4。顯示 LOCKING 後出現 DONE，兩支手機顯示已交付。另觀察扣臂是否到位。\\\bottomrule
 \end{tabularx}
 \st{展示時看燈、聽音}
-D5 啟用後，按鈴成功兩聲，OPEN 解閂一聲，PASS 綠閃一聲，請關外門。DONE 綠恆亮兩聲，輕拉確認扣住。EMPTY 紅閃長響，重開內蓋調整位置。HOLD 紅恆亮長響，請住戶處理。畫面輪詢可能略過短暫狀態，以板上燈號和操作紀錄核對。
+OPEN 一綠，LOAD 開外門兩綠、開內蓋三綠。CHECK 保持三綠。EMPTY 三綠加黃，重放物品。PASS 四綠加黃，請關外門；重掀內蓋會退回三綠。LOCKING 四綠，DONE 五綠，輕拉確認。HOLD 只亮紅燈，取件復歸後全滅。啟用 D5 時，按鈴與 DONE 各兩聲，OPEN 與 PASS 各一聲，EMPTY 與 HOLD 長響。
 \st{如何算光差}
 以方向乘上亮燈減熄燈作為一筆光差。核銷後、解閂前，兩蓋都關著時取三筆平均作空箱基準。例如空箱 300，放件後 40，相差 260。內蓋打開時感測器會跟著移動，這段資料不參與判斷。
 \checkpt{空箱判定 EMPTY 後關外門，或未開內蓋就關外門，會進 HOLD，D9 保持釋放，網頁顯示待處理。連續三筆合格只表示光束被遮住。沒有鎖舌回授，DONE 只證明控制程式走完，最後仍要輕拉確認。}
@@ -469,6 +860,8 @@ D5 啟用後，按鈴成功兩聲，OPEN 解閂一聲，PASS 綠閃一聲，請�
 .venv/bin/python lab.py --stage 1 --export
 \end{code}
 \checkpt{若只看到待處理，先看 B 的狀態與實物。通訊中斷後不可重發已核銷指令。UNO 一旦接收命令，就靠本地開關與光路完成控制，關網頁不能當急停。}
+
+\textbf{現在才收緊後板 B}\quad 正常簽收、取件與異常復歸都通過後，先關伺服電源，正常關機再拔電。線束固定在側壁，保留 G 後緣活動彎，收緊 B 四角並保留可拆結。重開機，重做一輪實際投件與取件。若改動感測位置，先回第 \pageref{threshold} 頁重校。\par
 
 \stage{Stage 2　實驗 2-1　啟用 MQTT 雙向 TLS}{將第一階段的明文連線換成驗證用戶端憑證的 8883 連線。}
 \Step{1}{先在 Stage 1 做一次對照。Pi 的 Wireshark 選 lo 介面開始擷取，篩選條件輸入 \texttt{tcp.port == 1883}。選一筆 MQTT PUBLISH，確認可讀取主題與數值，截圖後停止。只擷取自己的教學流量。}
@@ -542,39 +935,9 @@ xdg-open /tmp/bell-test.png
 \Step{6}{每案換新任務做五輪。分別記拒絕次數、實際開門次數與人工介入原因。比較時保留相同道具和電路，不把軟體測試算進硬體成功率。}
 \checkpt{結束時確認無動作，依 D、C、B、A 關閉，切斷馬達電源。若原本有課程 Mosquitto 服務，依原狀執行 \texttt{sudo systemctl start mosquitto}。}
 
-\stage{獨立實驗　裝箱、復測與取件}{盒蓋能獨立開關，舵盤能扣住外門，放件與取件後都能回到預期狀態。}\label{box}
-\gear{現有雙蓋箱或可加工的展示盒、承物板、短料做扣片、固定件、M2 螺絲螺帽、絕緣材料。先用實際包裹和信封試放，孔位依手上機構決定。}
-\begin{center}
-\begin{tikzpicture}[font=\small,text=navy,thick]
-\draw (2,5)--(2,0)--(12,0)--(12,5);
-\draw[very thick,tealwire] (2,5)--(12.7,5);
-\draw[very thick] (2,4)--(12,4);
-\foreach \y in {4,5}{\fill[navy] (2,\y) circle(.1);}
-\node at (7,5.35){外門（手開）};
-\node at (4.5,4.3){內蓋};
-\draw[board] (6,3.4) rectangle (8,4);\node at (7,3.7){A0};
-\draw[board] (4,.95) rectangle (10,2.3);\node at (5.35,1.67){收件區};
-\draw (2,.95)--(6.6,.95) (7.4,.95)--(12,.95);
-\draw[plus,dashed,->] (7,.53)--(7,3.4);
-\node at (5.8,.43){D6 燈};
-\node at (9.1,.5){透光孔};
-\node at (10.6,4.62){D4};
-\node at (10.6,3.55){D3};
-\draw[sig,very thick] (12.43,5.25)--(13.2,5.25)--(13.2,3.6);
-\node at (13.8,3.2){D9 門閂};
-\node[align=center] at (.94,4.45){兩蓋\\轉軸};
-\end{tikzpicture}
-\par{\small 側視示意。虛線為被物品遮住的光路。機構位置依開門方向調整。}
-\end{center}
-\Step{1}{斷電並拍下桌上接線，線端貼 D3、D4、D5、D6、D9、D12、A0 標籤。先固定承物板和兩片能翻起的蓋子。沒有成品箱時，用現成有蓋紙盒做外門，另裁一片可翻起的內蓋，後緣以膠帶固定，留出轉動間隙。}
-\Step{2}{將兩個微動開關分別固定在內外蓋前緣的支撐面，壓桿朝向蓋子。以墊片承重。關一片只壓到一顆。D6 固定在承物板孔下，A0 固定在內蓋下方對準孔。保留轉軸線材餘量，開到最大確認不拉線。}
-\Step{3}{先卸扣臂，用第 \pageref{servo} 頁找出兩個角度。斷電後固定伺服和舵盤中心螺絲，讓扣臂旋入外門扣片後方。保留手動拆卸途徑，先開著側板試扣。解閂能掀蓋，上鎖後輕拉打不開，且無持續嗡鳴才合側板。}
-\Step{4}{鑰匙裝住戶側，觸控屏、相機、紅綠燈朝配送側。重新上傳 CALIBRATE=true，重測第 \pageref{doors}、\pageref{light}、\pageref{servo} 頁，依第 \pageref{threshold} 頁重新校正，再上傳控制模式。更動線路後重新核對極性。換展示場地重測空箱與薄信封。}
-\checkpt{完成一次簽收、實際扣合、取回與復歸。若只有舵盤轉動，紀錄欄填「空載」。若鑰匙 ON 後停在 BOOT，先確認兩蓋關妥、取走物品，再轉回 OFF。}
-
 \stage{實測紀錄　把畫面與數據配對}{每筆結論都能找到原始事件與實際操作。}\label{raw}
 \Step{1}{同一輪拍到件號、門口 QR 出現及消失、兩蓋動作、燈號和舵盤。採用測試姓名與簽名。重放影片時遮住密碼和有效票號。以手機錄影計時，起點用核銷成功，終點用 DONE，另記輕拉結果。}
-\Step{2}{桌上、裝箱各複製一份下表。每輪換新任務。第 \pageref{demo} 頁彙總成功與失敗，保留失敗輪次。下表的空箱與關蓋分別記錄閘道的 base 與 DIR 乘上 delta。CSV 的空箱欄名為 baseline。}
+\Step{2}{以裝箱實測填表。每輪換新任務。第 \pageref{demo} 頁彙總成功與失敗，保留失敗輪次。下表的空箱與關蓋分別記錄閘道的 base 與 DIR 乘上 delta。CSV 的空箱欄名為 baseline。}
 \begin{tabularx}{\linewidth}{@{}p{28mm}YYYYYY@{}}
 \toprule 案例 & 空箱 & 關蓋 & 終態 & 扣合 & 秒數 & 影片\\\midrule
 包裹 1 & & & & & & \\
@@ -628,7 +991,7 @@ xdg-open /tmp/bell-test.png
 應用 & 住戶核對影像、簽名，配送員核銷，系統記錄交付狀態。\\\bottomrule
 \end{tabularx}
 \st{2--5 分鐘　用 Stage 3 跑一件}
-先讓 D02 選 A101，指出拒絕訊息與尚未動作的舵盤。換 D01 選 R17，按鈴，住戶看影像後簽名。停在 QR 畫面指出「此時仍鎖著」。掃描、開門、放件、關內蓋、等綠燈、關外門。輕拉確認，重掃一次，再用鑰匙取回。
+先讓 D02 選 A101，指出拒絕訊息與尚未動作的舵盤。換 D01 選 R17，按鈴，住戶看影像後簽名。停在 QR 畫面指出「此時仍鎖著」。掃描、開門、放件、關內蓋、等四綠加黃、關外門。輕拉確認，重掃一次，再用鑰匙取回。
 \st{5--7 分鐘　提問與實測}
 展示空關影片、TLS 前後封包及驗章失敗截圖。「同一件再次掃碼會怎樣？」指出已核銷事件。「掛號沒有訂單怎麼辦？」指出派件與地址核對。用上一頁實測數據回答成功率與耗時。
 \st{7--8 分鐘　結論與限制}

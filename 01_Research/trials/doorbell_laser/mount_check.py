@@ -136,7 +136,18 @@ check("USB plug clear of key", plug_front > 53 + 5,
 check("electronics under E", 10 + 1.6 + 11 + 30 < E_BOTTOM_Z, f"E underside at z {E_BOTTOM_Z:.0f}")
 pull = 10.0                       # 1 kgf tug on the USB cable
 per_screw = pull / 3
-check("UNO screws", per_screw < 50, f"{per_screw:.1f} N per M3 screw for a 10 N tug")
+check("UNO screws", per_screw < 50, f"{per_screw:.1f} N per screw for a 10 N tug")
+
+# ---- 6b. screw lengths on hand: M2 x 10/20, M3 x 10/20 ----------------------
+check("M3 x 10 in 15 mm post", 10 - 3 < 15, "7 mm of thread after the 3 mm base")
+print(f"NOTE two M3 x 10 in a 10 mm post would need {(10 - 3) + (10 - 1.6):.1f} mm, so M2 goes right through")
+uno_grip = 3 + 10 + 1.6 + 1.6
+check("M2 x 20 through UNO post", uno_grip < 20, f"grip {uno_grip:.1f} mm incl. nut")
+bite = 10 - 3 - 3
+check("M3 x 10 into display", 3 <= bite <= 4, f"{bite} mm past P and R; hole depth to be measured")
+check("M2 x 10 on servo ear", 3 + 2.5 + 1.6 < 10, "A 3, ear about 2.5 (assumption), nut 1.6")
+room = (259 - 239) - 2.6
+check("buzzer between tie holes", 12 < room, f"12 mm buzzer (assumption), {room:.1f} mm between outer holes")
 
 # ---- 7. servo on the Pi 5 V pin -------------------------------------------
 base = {"Pi 4 under load": 1.3, "7 inch display": 0.5, "camera": 0.25, "UNO and LEDs": 0.15}

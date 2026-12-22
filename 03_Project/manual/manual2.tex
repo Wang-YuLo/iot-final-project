@@ -58,7 +58,7 @@
 \coordinate (G1) at (3.45,.30);\coordinate (G2) at (3.70,.30);
 \coordinate (U5) at (3.20,.30);\coordinate (UA) at (4.62,.30);}
 \newcommand{\bread}{
-\draw[board] (7.81,-.1) rectangle (15.96,4.99);
+\draw[board] (7.81,-1.27) rectangle (15.96,4.99);
 \fill[navy!13] (7.92,2.27) rectangle (15.85,2.61);
 \foreach \y/\r in {.68/a,1/b,1.32/c,1.64/d,1.96/e,2.92/f,3.24/g,3.56/h,3.88/i,4.2/j}{
  \node[font=\scriptsize\bfseries] at (8.04,\y){\r};
@@ -66,22 +66,28 @@
  \coordinate (\r\i) at ({8.5+.353*(\i-1)},\y);
  \fill[navy!65] (\r\i) circle(.046);}}
 \foreach \i in {1,...,21}{\foreach \y in {.29,4.6}{\node[font=\fontsize{6.5}{7}\selectfont] at ({8.5+.353*(\i-1)},\y){\i};}}
-\draw[dashed,tealwire,thick,rounded corners=2pt] (8.36,.53) rectangle (8.64,2.11);}
+\draw[blue!70!black,thick] (8.36,-.3)--(15.75,-.3);
+\draw[plus,thick] (8.36,-1.12)--(15.75,-1.12);
+\node[text=blue!70!black,font=\bfseries] at (15.77,-.52){$-$};
+\node[text=plus,font=\bfseries] at (15.77,-.9){$+$};
+\foreach \i in {1,...,21}{
+\coordinate (n\i) at ({8.5+.353*(\i-1)},-.52);\fill[blue!70!black] (n\i) circle(.046);
+\coordinate (p\i) at ({8.5+.353*(\i-1)},-.9);\fill[plus] (p\i) circle(.046);}}
 \newcommand{\startfig}{\par\smallskip\noindent\begin{tikzpicture}[font=\small,text=navy]}
 \newcommand{\finishfig}[1]{\end{tikzpicture}\par{\centering\small\color{sea}#1\par}\smallskip}
 \newcommand{\figbutton}{
 \startfig\unoBoard\bread
-\lead{gnd}{G1}{-- (3.45,-.45) -|}{a1}
+\lead{gnd}{G1}{-- (3.45,-.52) --}{n1}
 \draw[board,fill=white] (10.3,1.15) rectangle (15.35,4.5);
 \draw[fill=gray!20] (13,3.2) circle(.86);
 \draw[line width=3pt] (13,2.68)--(13,3.72);
 \node at (13,1.67){12 mm 鑰匙開關};
 \lead{sig}{D12}{-- (2.85,5.65) -| (9.68,3.75) --}{10.3,3.75}
-\lead{gnd}{c1}{-- (9.18,1.32) |-}{10.3,2.23}
+\lead{gnd}{n4}{|-}{10.3,2.23}
 \node[wirelabel] at (6.3,5.65){D12};
-\node[wirelabel] at (6,-.45){GND};
+\node[wirelabel] at (6,-.52){GND};
 \node at (11.1,3.75){NO};\node at (11.1,2.23){COM};
-\finishfig{圖 1　開關只接 D12 與地。a1 接 UNO GND，c1 接開關，兩孔內部相通。}}
+\finishfig{圖 1　開關只接 D12 與接地排。藍線旁整排孔（−）內部相通，都是地。}}
 \newcommand{\figservo}{
 \startfig\unoBoard
 \draw[fill=blue!55!cyan!60,draw=navy,rounded corners] (11.92,2.18) rectangle (15.48,4.94);
@@ -108,46 +114,40 @@
 
 \newcommand{\figlight}{
 \startfig\unoBoard\bread
-\lead{gnd}{G1}{-- (3.45,-.39) -|}{a1}
-\lead{gnd}{GT}{-- (2.35,5.97) -|}{j16}
-\lead{purplewire}{D6}{-- (4.60,5.38) -|}{j11}
-\node[wirelabel] at (6.06,5.97){GND};
+\draw[board,fill=pcb] (8.75,2.72) rectangle (11.75,4.42);
+\filldraw[draw=white,fill=cyan!30] (11.2,3.9) circle(.33);
+\node[text=white] at (9.95,3.9){光感測器};
+\foreach \x/\t in {9.206/GND,10.09/VCC,10.72/NC,11.324/SIG}{\node[text=white,font=\scriptsize] at (\x,3.08){\t};}
+\lead{gnd}{G1}{-- (3.45,-.52) --}{n1}
+\lead{plus}{U5}{-- (3.20,-.9) --}{p1}
+\lead{gnd}{9.206,2.8}{--}{n3}
+\lead{plus}{10.09,2.8}{-- (10.09,-.71) -|}{p6}
+\lead{tealwire}{UA}{-- (4.62,-.14) -- (7.2,-.14) |- (11.324,2.44) --}{11.324,2.8}
+\lead{purplewire}{D6}{-- (4.60,5.38) -|}{e11}
 \node[wirelabel,text=purplewire] at (7.59,5.38){D6};
-\draw[gray,very thick] (f11)--(f15);
-\draw[fill=orange!25,draw=orange!65!black,rounded corners=1pt] (12.26,2.78) rectangle (13.22,3.06);
-\foreach \x/\c in {12.4/orange,12.56/orange,12.72/brown,13.06/yellow!70!black}{\draw[\c,line width=2pt] (\x,2.79)--(\x,3.05);}
-\node[wirelabel] at (12.76,2.42){330 $\Omega$};
-\draw[gray,thick] (h15)--(13.50,3.81) (h16)--(13.74,3.81);
-\filldraw[fill=red!70,draw=plus] (13.62,3.81) circle(.19);
-\node[wirelabel,text=plus] at (12.98,3.63){$+$};
-\node[wirelabel] at (14.29,3.63){$-$};
-\node[wirelabel] at (11.17,4.2){j11};
-\node[wirelabel] at (14.69,4.2){j16};
-\draw[board,fill=pcb] (10.44,.42) rectangle (15.34,2);
-\filldraw[draw=white,fill=cyan!30] (14.61,1.32) circle(.39);
-\node[text=white] at (12.72,1.47){光感測器};
-\foreach \x/\t in {10.98/GND,11.98/VCC,12.94/NC,13.84/SIG}{\node[text=white,font=\scriptsize] at (\x,.81){\t};}
-\lead{gnd}{b1}{-- (8.81,1) |- (10.3,.14) -|}{10.98,.42}
-\lead{plus}{U5}{-- (3.20,-1.31) -|}{a3}
-\lead{plus}{b3}{-- (9.92,1) |- (10.56,-.53) -|}{11.98,.42}
-
-\node[wirelabel,text=plus] at (9.64,1.34){b3};
-\lead{tealwire}{UA}{-- (4.62,-.87) -|}{13.84,.42}
-\node[wirelabel,text=tealwire] at (7.23,-.87){A0};
-\node[wirelabel,text=plus] at (6.31,-1.31){5V};
-\node[wirelabel] at (6,-.39){GND};
-\finishfig{圖 3　LED 與類比光感測器。模組畫在麵包板上方供對線，實物用轉接線，依板上文字辨認腳位。}}
+\draw[gray,very thick] (c11)--(c15);
+\draw[fill=orange!25,draw=orange!65!black,rounded corners=1pt] (12.26,1.18) rectangle (13.22,1.46);
+\foreach \x/\c in {12.4/orange,12.56/orange,12.72/brown,13.06/yellow!70!black}{\draw[\c,line width=2pt] (\x,1.19)--(\x,1.45);}
+\node[wirelabel] at (13,1.82){330 $\Omega$};
+\draw[gray,thick] (a15)--(13.75,.16) (n17)--(13.97,-.02);
+\filldraw[fill=red!70,draw=plus] (13.86,.07) circle(.2);
+\node[text=plus,font=\scriptsize\bfseries] at (13.52,-.08){$+$};
+\node[font=\scriptsize\bfseries] at (14.28,-.08){$-$};
+\node[wirelabel,text=tealwire] at (6.1,-.14){A0};
+\node[wirelabel,text=plus] at (6.6,-.9){5V};
+\node[wirelabel] at (5.4,-.52){GND};
+\finishfig{圖 3　LED 與類比光感測器。感測模組只是畫在板上方便對線，實物放板外，依模組上的文字辨認腳位。}}
 \newcommand{\figdoors}{
 \startfig\unoBoard\bread
-\lead{gnd}{G1}{-- (3.45,-.41) -|}{a1}
-\lead{purplewire}{D4}{-- (5.10,5.85) -| (9.89,1.96) --}{e1}
-\lead{tealwire}{D3}{-- (5.35,5.36) -| (9.32,1.64) --}{d1}
+\lead{gnd}{G1}{-- (3.45,-.52) --}{n1}
+\lead{purplewire}{D4}{-- (5.10,5.85) -|}{n5}
+\lead{tealwire}{D3}{-- (5.35,5.36) -|}{n3}
 \node[wirelabel,text=purplewire] at (7,5.85){D4};
 \node[wirelabel,text=tealwire] at (7,5.36){D3};
-\node[wirelabel] at (5.79,-.41){GND};
+\node[wirelabel] at (5.79,-.52){GND};
 \draw[fill=white,draw=navy!20,rounded corners] (10.45,.55) rectangle (15.65,4.23);
 \node[anchor=west,font=\small\bfseries] at (10.65,3.88){換成微動開關時};
-\foreach \y/\t/\c/\u in {2.85/D3/tealwire/d1,1.38/D4/purplewire/e1}{
+\foreach \y/\t/\c/\u in {2.85/D3/tealwire/接地,1.38/D4/purplewire/接地}{
 \node[text=\c] at (10.97,\y){\t};
 \draw[\c,very thick] (11.26,\y)--(12.14,\y);
 \filldraw[fill=navy!10,draw=navy] (12.14,\y-.38) rectangle (14.06,\y+.38);
@@ -155,7 +155,7 @@
 \node[font=\scriptsize] at (13.10,\y){NO \quad COM};
 \draw[gnd,very thick] (14.06,\y)--(14.89,\y);
 \node at (15.15,\y){\u};}
-\finishfig{圖 2　左圖用跳線測開關，右框是替換接法。d1 和 e1 都通往 UNO 的 GND。}}
+\finishfig{圖 2　左圖用跳線測開關，右框是替換接法。「接地」是接地排，任一孔都可以。}}
 
 \renewcommand{\contentsname}{實驗目錄}
 \setcounter{tocdepth}{1}
@@ -182,7 +182,7 @@
 \end{center}
 \par\textbf{開工前把這些東西放到桌上}\par
 {\small
-第 \pageref{first}--\pageref{servo} 頁用 UNO、USB 線、麵包板、12 mm 鑰匙開關、兩顆拉桿微動開關、類比光感測器、紅色 LED 與 $330\,\Omega$ 一顆、P007 SG90 與附帶舵盤、中心螺絲、Pi 4 與 5 V 3 A 電源、公對公及公對母跳線。伺服電源取自 Pi 排針，見第 \pageref{servo} 頁。全程使用 60 欄、背面有膠的麵包板，兩側電源排不用。\par
+第 \pageref{first}--\pageref{servo} 頁用 UNO、USB 線、麵包板、12 mm 鑰匙開關、兩顆拉桿微動開關、類比光感測器、紅色 LED 與 $330\,\Omega$ 一顆、P007 SG90 與附帶舵盤、中心螺絲、Pi 4 與 5 V 3 A 電源、公對公及公對母跳線。伺服電源取自 Pi 排針，見第 \pageref{servo} 頁。全程使用 60 欄、背面有膠的麵包板。\par \textbf{電源排只用靠近 a 那一側}\quad 藍線（−）旁那排稱「接地排」，接 UNO GND；紅線（+）旁那排稱「5V 排」，接 UNO 5V。每排整條相通，插任一孔都一樣。若印刷線在中間有缺口，兩段不相通，請都插在靠第 1 欄的那一段。另一側的電源排留空。\par
 第 \pageref{allwires}--\pageref{threshold} 頁另備 5 mm 黃紅燈各一、兩腳蜂鳴器、$330\,\Omega$ 三顆、掛號信封與小包裹。裝前板時備妥 Pi 4、觸控螢幕、相機、兩支手機與網路。\par
 \textbf{固定件}\quad M3 母母銅柱 15 mm 兩根、10 mm 三根、5 mm 兩根，M3×10 螺絲六顆，M2×10 螺絲與螺帽兩組，M2×20 螺絲與螺帽九組。M3×20 不使用，圓規尖或錐子一支。\par
 \textbf{接頭處理}\quad PCB3.5-2P 每組兩極，公母插合後逐極相通，兩極彼此獨立。公座腳距 3.5 mm，麵包板孔距 2.54 mm。用課程烙鐵將公座兩腳各焊一條轉接線，分別套絕緣管，另一端接公頭跳線。母座鎖多芯線，檢查銅絲沒有跨極。兩組接頭分別貼「內」「外」。先斷電再插拔。\par
@@ -191,8 +191,8 @@
 \st{A　用住戶鑰匙測試 D12}
 \gear{UNO、USB 線、麵包板、12 mm 鑰匙開關與三條接線。門鈴在 Pi 觸控螢幕上，D2 留空。}
 \figbutton
-\Step{1}{拔 USB。將 UNO 的 USB 插座朝左。麵包板 a1 到 e1 內部相通，隔著中溝的 f1 到 j1 是另一組。將 UNO 下排 GND 接 a1。}
-\Step{2}{若鑰匙只有兩個接點，各接一條線，分別到 c1 和 D12。三接點則選 COM 接 c1、NO 接 D12。接點全程只用內部上拉，切勿接電池或 5V。}
+\Step{1}{拔 USB。將 UNO 的 USB 插座朝左。麵包板第 1 欄在左、a 列靠自己。將 UNO 下排 GND 接到接地排（藍線 −）。a 到 e 同一欄的五孔相通，欄與欄之間不相通，後面接燈時才會用到。}
+\Step{2}{若鑰匙只有兩個接點，一條接到接地排，另一條接 D12，哪一腳都可以。三接點則選 COM 接接地排、NO 接 D12。接點全程只用內部上拉，切勿接電池或 5V。}
 \Step{3}{將鑰匙轉回可以拔出的 OFF 位置。若無標示，先選一對接點測試，按下方步驟讀值。若結果反向或固定，斷電再換另一對，直到 OFF 為 0、ON 為 1。}
 \Step{4}{用 USB 接電腦。Arduino IDE 選【檔案 → 開啟】，開下列草圖。選【工具 → 開發板 → Arduino Uno】及剛出現的連接埠。保留 CALIBRATE=true，按右箭頭上傳。若找不到 Servo.h，從程式庫管理員安裝 Servo 再試。}
 \begin{code}
@@ -206,29 +206,29 @@
 \checkpt{第一欄須為 0、1、0。控制模式上電時先 OFF，再轉 ON 兩秒觸發一次，最後回 OFF 才能重新上鎖。每次增接前先拔 USB 並關伺服電源。}
 
 \labpage{實驗 1-1 B　接兩顆拉桿微動開關}\label{doors}
-\gear{兩條公對公跳線、兩顆拉桿微動開關、兩組已焊好的 PCB3.5 接頭。這一頁仍然不用箱子。把線插到地代表門關好，拔出麵包板那端代表門打開。後續各圖只畫本步要用的線，a1 共地線沿用。}
+\gear{兩條公對公跳線、兩顆拉桿微動開關、兩組已焊好的 PCB3.5 接頭。這一頁仍然不用箱子。把線插到地代表門關好，拔出麵包板那端代表門打開。後續各圖只畫本步要用的線，UNO GND 到接地排的線一直留著。}
 \figdoors
-\Step{1}{確認已拔 USB。把 UNO 的 D3 接 d1，D4 接 e1。兩條都接在第 1 欄，原本 a1、c1 不拔。用小標籤把 D3 標成「內」、D4 標成「外」。}
+\Step{1}{確認已拔 USB。把 UNO 的 D3、D4 各用一條跳線接到接地排，原本的線不拔。用小標籤把 D3 標成「內」、D4 標成「外」。}
 \Step{2}{插回 USB，重新開啟監控視窗，不用再上傳。照表從上往下做，每次停一秒。以下只列每行前三欄，鑰匙全程 OFF。}
 \begin{tabularx}{\linewidth}{@{}Yll@{}}
 \toprule 動作 & 模擬狀態 & 前三欄\\\midrule
-d1、e1 都接著 & 兩蓋關好 & 0,0,0\\
-只拔 e1，線頭懸空 & 外門打開 & 0,0,1\\
-再拔 d1 & 內蓋也打開 & 0,1,1\\
-插回 d1 & 內蓋關好 & 0,0,1\\
-插回 e1 & 外門關好 & 0,0,0\\\bottomrule
+兩條都插在接地排 & 兩蓋關好 & 0,0,0\\
+只拔 D4 那條，線頭懸空 & 外門打開 & 0,0,1\\
+再拔 D3 那條 & 內蓋也打開 & 0,1,1\\
+插回 D3 那條 & 內蓋關好 & 0,0,1\\
+插回 D4 那條 & 外門關好 & 0,0,0\\\bottomrule
 \end{tabularx}
-\Step{3}{如果開外門時變的是第二欄，先斷電再交換 UNO 端 D3、D4。若某欄一直為 1，確認接的是 a1 同一組的孔、GND 沒鬆。}
-\Step{4}{斷電，拔除兩條測試跳線。按圖右接法，內蓋 COM 接 d1、NO 接 D3。外門 COM 接 e1、NO 接 D4。NC 留空並絕緣。兩個端子座各接一組訊號和地。}
-\Step{5}{若接腳沒標字，在開關沒有外部電源的情況下，用 D3、d1 逐對試，換線前拔 USB。找出放開為 1、壓下為 0 的一對。接回兩顆開關，依表格將插回改成壓住，拔出改成放開。}
+\Step{3}{如果開外門時變的是第二欄，先斷電再交換 UNO 端 D3、D4。若某欄一直為 1，確認插的是藍線旁那排、UNO GND 沒鬆。}
+\Step{4}{斷電，拔除兩條測試跳線。按圖右接法，內蓋 COM 接接地排、NO 接 D3。外門 COM 接接地排、NO 接 D4。NC 留空並絕緣。兩個端子座各接一組訊號和地。}
+\Step{5}{若接腳沒標字，在開關沒有外部電源的情況下，用 D3 和接地排的兩條線逐對試，換線前拔 USB。找出放開為 1、壓下為 0 的一對。接回兩顆開關，依表格將插回改成壓住，拔出改成放開。}
 \checkpt{兩顆都壓住時前三欄為 0,0,0。各測三次，只有對應欄改變。用夾具保持壓下代表蓋子關好。}
 
 \labpage{實驗 1-1 C　接會閃的光源，再接收光的感測器}\label{light}
 \gear{紅色 LED 一顆、$330\,\Omega$ 電阻一顆、課程類比光感測器及其轉接線、跳線、信封。這顆 LED 專門量光，請勿與面板紅燈共用。}
 \figlight
-\Step{1}{斷電。D6 接 j11，電阻兩端插 f11 與 f15。紅色 LED 長腳插 h15、短腳插 h16。再把 j16 接 UNO 上排靠近 13 的 GND。電阻沒有方向。}
+\Step{1}{斷電。D6 接 e11，電阻兩端插 c11 與 c15。紅色 LED 長腳插 a15，短腳直接插接地排。電流從 D6 經電阻、LED 回到地。電阻沒有方向。}
 \Step{2}{暫時只接 USB。校正程式會每 0.15 秒切換明暗。若 LED 不閃，拔 USB，檢查是否插反、電阻是否跨兩欄、程式是否為 CAL 模式。確認會閃後拔 USB。}
-\Step{3}{看光感測器板上的字，GND 接 b1，先將 UNO 5V 接 a3，VCC 接 b3，SIG 接 UNO 類比排 A0，NC 不接。模組本體留在麵包板外，圖中位置僅方便對線。勿照線色猜腳位。}
+\Step{3}{看光感測器板上的字，先將 UNO 5V 接到 5V 排（紅線 +）。感測器 VCC 接 5V 排、GND 接接地排、SIG 接 UNO 類比排 A0，NC 不接。插上 USB 前再看一次，5V 排和接地排之間不能有任何跳線。模組本體留在麵包板外，圖中位置僅方便對線。勿照線色猜腳位。}
 \Step{4}{先讓 LED 正對感光面，相距約 5 cm，用夾具固定，保留中間縫隙。插回 USB，開監控視窗。第 4、5、6 欄依序是熄燈值、亮燈值和亮減暗。以下數字僅示範。}
 \begin{code}
 0,0,0,120,420,300,CAL,-,0
@@ -242,7 +242,7 @@ d1、e1 都接著 & 兩蓋關好 & 0,0,0\\
 \figservo
 \textbf{伺服電源}\quad SG90 用 5 V，轉動約 0.1--0.25 A，卡住時約 0.6--0.7 A（一般規格，未實測）。Pi 排針第 2 腳直接連到 Pi 的 5 V 電源，估算轉動時全部約 2.5 A，在 3 A 以內，不必另買電源。整箱只用一顆充電器：充電器接 Pi 的 USB-C，UNO 由 Pi 的 USB 供電，不用電池盒。可用 Letv EQ-24ACN，先核對標籤在 5 V 時有 3 A，再配短而粗的 USB-A 轉 USB-C 線；也可用 Pi 原廠電源。Pi 的 GPIO 訊號腳是 3.3 V，這裡只用電源腳，伺服訊號仍由 UNO 的 D9 送出。本手冊說「伺服電源」或「馬達電源」，都指插在 Pi 第 2 腳上的那條紅線：插上為開，拔下為關。拔下時只拔 Pi 那一端，母座線頭有塑膠殼，不會碰出短路。\par
 \Step{1}{拔掉 Pi 電源和 UNO 的 USB。先卸下機構連桿，固定馬達本體。SG90 三條線：橘為訊號、紅為 +5 V、棕為 GND。}
-\Step{2}{找 Pi 排針的第 1 腳標記，正對面靠板邊那排依序是 2、4、6、8、10、12、14、16、18、20。第 4、6 腳留給螢幕供電。依圖 4 用公對母跳線把伺服紅線接第 2 腳、棕線接第 14 腳，橘線用公對公跳線接 D9。再用一條公對母跳線，公頭插 UNO 下排第二個 GND，母頭套 Pi 第 20 腳，讓兩塊板共地。紅線絕不能接到第 2、4 腳以外的針腳，5 V 碰到 GPIO 會燒壞 Pi。}
+\Step{2}{找 Pi 排針的第 1 腳標記，正對面靠板邊那排依序是 2、4、6、8、10、12、14、16、18、20。第 4、6 腳留給螢幕供電。依圖 4 用公對母跳線把伺服紅線接第 2 腳、棕線接第 14 腳，橘線用公對公跳線接 D9。再用一條公對母跳線，公頭插 UNO 下排第二個 GND，母頭套 Pi 第 20 腳，讓兩塊板共地。伺服不經過麵包板，Pi 的 5V 也不要接到麵包板的 5V 排。紅線絕不能接到第 2、4 腳以外的針腳，5 V 碰到 GPIO 會燒壞 Pi。}
 \Step{3}{先拔下第 2 腳的紅線，插上 Pi 電源，再插 UNO 的 USB，打開監控視窗，確認看到 CAL。保持轉軸周圍淨空，把紅線插回第 2 腳，在輸入框送出單獨一個加號，再送一個減號。每次都按 Enter，行尾用 New Line。}
 \begin{code}
 +
@@ -255,7 +255,7 @@ D9=90
 \checkpt{D9 只轉動門閂，外門和內蓋由人開關。往返十次，UNO 不重啟、舵盤不抖動才算通過。完整供電在第 \pageref{usb} 頁用二十次轉動驗收。}
 
 \stage{實驗 1-2　核對總圖並加裝指示燈}{斷電接好訊號線，共地並確認極性。先留伺服電源關閉。}\label{allwires}
-門鈴由 Pi 的 /display 送出。D12 為住戶鑰匙。D3、D4 的 NO 在關蓋時接地。下圖共用接地排接 UNO GND。
+門鈴由 Pi 的 /display 送出。D12 為住戶鑰匙。D3、D4 的 NO 在關蓋時接地。圖中所有 GND 都插麵包板的接地排，感測器的 5V 插 5V 排；伺服例外，直接接 Pi。
 \begin{center}
 \begin{tikzpicture}[font=\small,text=navy,thick]
 \draw[board] (0,10.3) rectangle (4.65,11.54);
@@ -279,7 +279,7 @@ D9=90
 \fill[gnd] (.58,\y) circle(.06);}
 \draw (.58,7.75)--(.58,3.5)--(6.32,3.5);
 \node[white] at (7.03,3.5){GND};
-\node at (3,3.81){共用接地排};
+\node at (3,3.81){麵包板接地排};
 \draw[board] (11.67,6.66) rectangle (15.53,8.33);
 \node at (13.57,8.05){類比光感測器};
 \foreach \y/\pin/\part/\col in {7.67/A0/SIG/tealwire,7.26/5V/VCC/plus,6.85/GND/GND/gnd}{
@@ -325,7 +325,7 @@ D9=90
 \node at (8,\y){長腳 $+$　\name LED　$-$ 短腳};
 \node at (12,\y){UNO GND};}
 \end{tikzpicture}
-\par 斷電。D7 接 j22，電阻跨 f22 與 f25，黃燈長腳接 h25，短腳接 b20。D8 接 j26，另一顆電阻跨 f26 與 f29，紅燈長腳接 h29，短腳接 c20。將 g16 接 a20 共地。兩燈均用普通兩腳常亮型。第 5 頁的量光燈 D6 保留。
+\par 斷電。插法與 D6 相同。D7 接 e17，電阻跨 c17 與 c21，黃燈長腳接 a21，短腳接接地排。D8 接 e23，另一顆電阻跨 c23 與 c27，紅燈長腳接 a27，短腳接接地排。兩燈均用普通兩腳常亮型。第 5 頁的量光燈 D6 保留。
 
 \labpage{實驗 1-2 A　測黃燈、紅燈，認識固定方法}\label{panel}
 \gear{前頁接好的 5 mm 黃燈、紅燈，電火布、S 綁板一片。進度由觸控螢幕顯示，前板只裝這兩顆燈。}
@@ -383,7 +383,7 @@ UNO、麵包板 & 平放在 H，銅柱與背膠固定 & 不需要\\\bottomrule
 \node at (14.3,.6){GND};
 \end{tikzpicture}
 \end{center}
-\Step{2}{斷電後，在麵包板空白區將 D5 接 j17，電阻跨 f17、f19。蜂鳴器正腳接 h19，負腳接 h20，可用跳線延伸。將 j20 接 i16，與 j16 共地。確認不與 D6 的 h15、h16 短接。}
+\Step{2}{斷電後，將 D5 接 e5，電阻跨 c5 與 c9。蜂鳴器正腳接 a9，負腳接接地排，可用跳線延伸。}
 \Step{3}{接 USB，監控視窗選 9600、New Line。輸入大寫 Z，按 Enter，等一秒。再輸入 Y。Z 依序發出 2500、1500 Hz 訊號，Y 輸出 0.3 秒高電位。兩者均保留串聯電阻。}
 \begin{tabularx}{\linewidth}{@{}p{63mm}Y@{}}
 \toprule 實際聽到的結果 & 實驗 1-3 的 BUZZ\_MODE 填什麼\\\midrule
@@ -392,6 +392,18 @@ Y 持續響 0.3 秒 & 有源。填 2，控制高電位持續時間。\\
 兩者皆無聲或只聽到雜音 & 填 0，斷電拆下蜂鳴器。不要拿掉電阻提高音量。\\\bottomrule
 \end{tabularx}
 \Step{4}{記下聲音模式 \rule{8mm}{.4pt}。接著斷電裝箱，保留 CAL 模式。控制模式下 Z、Y 停用。門口螢幕按鈴成功時，Pi 經閘道送 R 給 UNO，D5 響兩聲。此命令只發聲。}
+\st{麵包板完成總表}
+{\small\begin{tabularx}{\linewidth}{@{}p{30mm}YYYY@{}}
+\toprule 零件 & UNO 訊號 & $330\,\Omega$ 電阻 & 正腳 & 負腳／COM\\\midrule
+D5 蜂鳴器 & D5 到 e5 & c5 到 c9 & a9 & 接地排\\
+D6 量光紅燈 & D6 到 e11 & c11 到 c15 & a15 & 接地排\\
+D7 黃燈 & D7 到 e17 & c17 到 c21 & a21 & 接地排\\
+D8 紅燈 & D8 到 e23 & c23 到 c27 & a27 & 接地排\\
+A0 光感測器 & SIG 直接到 A0 & 不用 & VCC 到 5V 排 & 接地排\\
+D3、D4、D12 開關 & NO 直接到 UNO & 不用 & 不用 & 接地排\\
+D9 伺服 & 橘線直接到 D9 & 不用 & Pi 第 2 腳 & Pi 第 14 腳\\\bottomrule
+\end{tabularx}}
+另有三條共用線：UNO GND 到接地排、UNO 5V 到 5V 排、UNO 另一個 GND 到 Pi 第 20 腳。\par
 \checkpt{備用提示用螢幕和 D7、D8。若 Pi 已有音訊輸出，可在門口頁按【瀏覽器試音】。此鍵只控制網頁聲音。記錄報告時分別標明 D5 與瀏覽器的實際測試結果。}
 
 \labpage{裝箱總圖　先排好九片板，再依下一頁備線}\label{exploded}
@@ -509,18 +521,18 @@ Y 持續響 0.3 秒 & 有源。填 2，控制高電位持續時間。\\
 {\small\renewcommand{\arraystretch}{1.16}
 \begin{tabularx}{\linewidth}{@{}p{33mm}p{26mm}Y@{}}
 \toprule 零件 & 條數 & 兩端接哪裡（每個接點各量一條）\\\midrule
-D12 鑰匙 & 2 條 & NO 到 D12，COM 到 c1。兩腳型各接一條。\\
-D3 內蓋 & 2 條 & NO 到 D3，COM 到 d1。NC 留空。\\
-D4 外門 & 2 條 & NO 到 D4，COM 到 e1。NC 留空。\\
-D5 蜂鳴器 & 2 條 & 正到 h19，負到 h20。模式 0 免剪。\\
-D6 量光紅燈 & 2 條 & 長腳到 h15，短腳到 h16。線從 E 下方走。\\
-D7 面板黃燈 & 2 條 & 長腳到 h25，短腳到 b20。\\
-D8 面板紅燈 & 2 條 & 長腳到 h29，短腳到 c20。\\
-A0 光感測板 & 3 條 & SIG 到 A0、VCC 到 b3、GND 到 b1。NC 不接。\\
+D12 鑰匙 & 2 條 & NO 到 D12，COM 到接地排。兩腳型各接一條。\\
+D3 內蓋 & 2 條 & NO 到 D3，COM 到接地排。NC 留空。\\
+D4 外門 & 2 條 & NO 到 D4，COM 到接地排。NC 留空。\\
+D5 蜂鳴器 & 2 條 & 正到 a9，負到接地排。模式 0 免剪。\\
+D6 量光紅燈 & 2 條 & 長腳到 a15，短腳到接地排。線從 E 下方走。\\
+D7 面板黃燈 & 2 條 & 長腳到 a21，短腳到接地排。\\
+D8 面板紅燈 & 2 條 & 長腳到 a27，短腳到接地排。\\
+A0 光感測板 & 3 條 & SIG 到 A0、VCC 到 5V 排、GND 到接地排。NC 不接。\\
 D9 伺服 & 4 條 & 橘到 D9，紅到 Pi 第 2 腳，棕到 Pi 第 14 腳；另一條 UNO GND 到 Pi 第 20 腳。\\\bottomrule
 \end{tabularx}}
 \Step{1}{用一條未裁的線貼著預定路徑比到兩端接點。量好後，固定線加約 5 cm 供插拔，A0 先開合 G 確認最長路徑，再留約 10 cm 作活動彎。扣掉已經夠得到的原廠線、轉接線與跳線，再剪不足的那一段。同組第二條照第一條比。}
-\Step{2}{\textbf{短線用現成跳線。}UNO 到麵包板先抓 15--20 cm，接 GND 到 a1、5V 到 a3、另一 GND 到 j16、D6 到 j11、D5 到 j17、D7 到 j22、D8 到 j26。板內 g16 到 a20、j20 到 i16 各抓 5--10 cm。D7、D8 各串 $330\,\Omega$，分別跨 f22 至 f25、f26 至 f29，原先已接好的電阻直接移用。}
+\Step{2}{\textbf{短線用現成跳線。}UNO 到麵包板先抓 15--20 cm，GND 接接地排、5V 接 5V 排、D5 到 e5、D6 到 e11、D7 到 e17、D8 到 e23。四顆 $330\,\Omega$ 電阻沿用桌上測試的位置：c5--c9、c11--c15、c17--c21、c23--c27。}
 \Step{3}{\textbf{不剪 USB、排線或模組原線。}伺服原線約 25 cm，到 D9 和 Pi 排針不夠時，每條只接一段跳線延長，不要串兩段以上。A0 活動彎依 Step 1 檢查。J 限位線另留 20 cm 兩條，與電線分開。}
 \stage{實驗 1-2 C　先裝前板上的開關與馬達}{拿起 A 時，鑰匙能轉、馬達牢固，所有線端都能辨認。}\label{box}
 \gear{A、鑰匙開關與原螺帽、SG90、M2×10 螺絲螺帽兩組、黃紅兩燈、S 綁板、D4 微動開關、蜂鳴器、絕緣線、電火布。先收好舵盤和 K。}

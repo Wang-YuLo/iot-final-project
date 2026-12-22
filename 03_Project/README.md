@@ -1,6 +1,6 @@
 # 03_Project
 
-[打開三階段實驗手冊](manual/manual2.pdf) · [手冊原始檔](manual/manual2.tex) · [程式](src/)
+[打開三階段實驗手冊](manual/manual2.pdf) · [組裝圖](manual/figures/) · [手冊原始檔](manual/manual2.tex) · [程式](src/)
 
 從第 2 頁開始。住戶用 12 mm 鑰匙開關，配送員用 Pi 的 `/display`。上電前鑰匙先 OFF，復歸時 ON 兩秒，清空並關好兩蓋後轉回 OFF。
 

@@ -22,6 +22,6 @@
 | 資料夾 | 內容 | 狀態 |
 |---|---|---|
 | [智慧門鈴實驗](../03_Project/README.md) | [三階段手冊](../03_Project/manual/manual2.pdf)、[程式與韌體](../03_Project/src/)、[部署準備](../03_Project/src/prepare.py)、[套件](../03_Project/src/requirements.txt)、[驗收測試](../03_Project/src/check.py) | 本機流程已測，待接硬體及跨網路驗收 |
-| [trials/doorbell_laser](trials/doorbell_laser/README.md) | NOVA 35 雙蓋收件箱舊版尺寸 | 圖檔已撤下，暫勿加工 |
+| [雙蓋收件箱](trials/doorbell_laser/README.md) | [製圖與模擬](trials/doorbell_laser/nova3.py) 及 [SVG、DXF、零件圖](trials/doorbell_laser/nova3.zip)，600 × 400 × 3 mm 三張，02 可換透明 PMMA | 桌上展示用，先試切 00_fit 核對螢幕、鑰匙、馬達與槽寬 |
 | [混合材質收件箱](trials/doorbell_laser/01_混合材質收件箱.md) | 混合材質舊版尺寸及[製圖程式](trials/doorbell_laser/make_hybrid.py) | 圖檔已撤下，暫勿加工 |
 | [trials/doorbell_open_first](trials/doorbell_open_first/) | 舊流程的原型：doorbell.ino、index.html、lab.py | 舊流程，尚未依新流程改寫 |

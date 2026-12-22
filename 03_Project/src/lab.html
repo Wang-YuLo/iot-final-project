@@ -9,7 +9,7 @@ button,input,select{font:inherit;padding:11px;border-radius:8px;border:1px solid
 button{background:#00675e;color:white;cursor:pointer}button.other{background:#465867}
 button:disabled{opacity:.4}canvas,video,#view{display:block;width:100%;max-width:500px}
 #view{aspect-ratio:4/3;object-fit:contain;background:#eee}canvas{border:2px dashed #91a8b2;touch-action:none}
-img{max-width:100%}#inkPic{width:25%;vertical-align:top}#qr{width:min(48vh,65vw);image-rendering:pixelated}
+img{max-width:100%}#inkPic{width:48%;vertical-align:top}.ink{border:1px solid #98b4ba;border-radius:8px}#qr{width:min(48vh,65vw);image-rendering:pixelated}
 #msg{color:#aa3913;font-weight:bold}#guide{color:#9df9de;font-size:20px}
 [hidden]{display:none!important}p{margin:9px 0}#ring{font-weight:700;font-size:32px;border-radius:22px;min-height:128px;width:min(92%,420px);display:inline-flex;align-items:center;justify-content:center;gap:20px;touch-action:manipulation}
 #ring svg{width:54px;height:54px}#ring:active{background:#154054}
@@ -27,10 +27,10 @@ body.kiosk header[data-cue="warn"] #guide{color:#fff4da}
 <form id="login"><article><select id="uid"></select>
 <input id="pass" type="password" placeholder="角色密碼" autocomplete="current-password" required><button>登入</button></article></form>
 <main hidden id="main">
-<article hidden id="display"><button hidden id="ring"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 35h32l-4-6V18a12 12 0 0 0-24 0v11zM20 40q4 6 8 0M5 17q0-7 5-11M43 17q0-7-5-11"/></svg><span>點我按鈴</span></button><p id="instruction"></p><img hidden id="qr" alt="本次收件票"><img hidden id="inkPic" alt="測試筆跡"></article>
+<article hidden id="display"><button hidden id="ring"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 35h32l-4-6V18a12 12 0 0 0-24 0v11zM20 40q4 6 8 0M5 17q0-7 5-11M43 17q0-7-5-11"/></svg><span>點我按鈴</span></button><p id="instruction"></p><img hidden id="qr" alt="本次收件票"><img hidden class="ink" id="inkPic" alt="蓋上件號與日期的測試筆跡"></article>
 <article hidden id="resident">
 <button id="pair" hidden>登記這支手機</button>
-<p id="meta"></p><div hidden id="pending">
+<p id="meta"></p><img hidden class="ink" id="inkMine" alt="蓋上件號與日期的簽名"><div hidden id="pending">
 <img id="view" alt="等待相機畫面"><p id="camnote"></p>
 <p>核對上方件號後，在下框簽假名</p>
 <canvas width="500" height="170" id="canvas"></canvas>
@@ -179,7 +179,7 @@ async function refresh(){
  s=v;$('main').hidden=false;$('login').hidden=true;$(role).hidden=false;
  $('summary').textContent=['Stage '+v.stage,v.uid,v.item,v.status,['選件','待簽名','待核銷'].includes(v.status)?v.remaining+' 秒':''].filter(Boolean).join(' · ');
  $('guide').textContent=v.online?guide[v.phase]||v.phase:'裝置離線';
- const id=v.sid+v.status;
+ const id=v.sid+v.status+(v.stamp||'');
  if(role==='display'){
   $('sound').hidden=false;
   const phase=v.online?v.phase:'offline';
@@ -195,8 +195,8 @@ async function refresh(){
   if(seen!==id)say('');
   if(seen!==id){
    for(const [el,type] of [['qr','qr'],['inkPic','ink']]){
-    $(el).hidden=v.status!=='待核銷'||(type==='ink'&&v.stage>=2);
-    if($(el).hidden)$(el).removeAttribute('src');else $(el).src='/media/'+type+'?sid='+v.sid;
+    $(el).hidden=type==='ink'?!v.stamp:v.status!=='待核銷';
+    if($(el).hidden)$(el).removeAttribute('src');else $(el).src='/media/'+type+'?sid='+v.sid+'&v='+encodeURIComponent(v.stamp||'');
    }
   }
  }else if(role==='resident'){
@@ -204,7 +204,11 @@ async function refresh(){
   $('pair').hidden=v.stage<2||v.paired;
   $('meta').textContent=[v.kind,v.sender,v.order].filter(Boolean).join(' · ');
   $('pending').hidden=v.status!=='待簽名';
-  if(seen!==id){clearInk();say('')}
+  if(seen!==id){
+   clearInk();say('');
+   $('inkMine').hidden=!v.stamp;
+   if(v.stamp)$('inkMine').src='/media/ink?sid='+v.sid+'&v='+encodeURIComponent(v.stamp);else $('inkMine').removeAttribute('src');
+  }
   if(!$('pending').hidden && ($('view').complete||seen!==id))$('view').src='/media/camera?sid='+v.sid+'&t='+Date.now();
   if($('pending').hidden)$('view').removeAttribute('src');
  }else{

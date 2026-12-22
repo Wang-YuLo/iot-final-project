@@ -884,7 +884,7 @@ cloudflared tunnel --url http://127.0.0.1:8080
 \stage{實驗 1-6　讓住戶簽名，配送員用手機掃碼}{手機簽名時外門仍鎖定，票號核銷成功才解閂。}\label{phones}
 \Step{1}{Pi 顯示頁由 B01 登入。住戶手機關掉 Wi-Fi，使用行動網路登入 /resident，帳號 U01。配送員用另一支手機登入 /courier，帳號 D01。使用各自的密碼。三個角色必須在三個獨立瀏覽器工作階段。}
 \Step{2}{先不選件，點門口【點我按鈴】，U01 應只顯示約 15 秒訪客通知，門閂不動。在配送頁選 A101，按【送出選件】後才點 Pi 螢幕上的【點我按鈴】。住戶應看見 A101、書店、包裹及相機畫面。移動信封，確認影像不是靜止照片。若看不到，檢查 C 是否有加 \texttt{--camera}，先不要簽名。}
-\Step{3}{住戶核對後，在虛線框畫假名，按【確認簽收】。看見【待核銷】後觀察外門仍鎖住。Stage 1 門口顯示測試筆跡與一次性票，Stage 2 起只顯示票。}
+\Step{3}{住戶核對後，在虛線框畫假名，按【確認簽收】。看見【待核銷】後觀察外門仍鎖住。簽名會蓋上件號、門鈴編號與時間，先標示 PENDING，箱子感測到物品並上鎖後才變成 DELIVERED。Stage 1 門口也顯示這張簽名，Stage 2 起只有住戶看得到，門口只顯示票。}
 \begin{center}
 \begin{minipage}{.53\linewidth}\centering
 \includegraphics[width=\linewidth]{lab1.png}\par

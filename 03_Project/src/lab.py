@@ -1,8 +1,9 @@
 """Single-bell teaching application. Run on the Pi. Never use real identities."""
 import argparse, base64, csv, hashlib, io, json, os, re, secrets, sqlite3, threading, time
+from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import qrcode
-from PIL import Image
+from PIL import Image,ImageDraw,ImageFont
 from flask import Flask, request, session, jsonify, abort, Response
 from cryptography.hazmat.primitives.asymmetric import ec,utils
 from cryptography.hazmat.primitives import hashes,serialization
@@ -121,6 +122,46 @@ def verify(t,digest,sig):
     try:key.verify(der,record(t,digest),ec.ECDSA(hashes.SHA256()))
     except (InvalidSignature,ValueError):return False
     return True
+
+def when(t,name):
+    row=db.execute("SELECT ts FROM events WHERE sid=? AND event=? ORDER BY rowid DESC LIMIT 1",
+                   (t["sid"],name)).fetchone()
+    return row[0] if row else None
+def stamp(uid,t):
+    """Watermark text this viewer may see now, or None."""
+    text={"待核銷":"PENDING","已核銷":"PENDING","已交付":"DELIVERED","待處理":"CHECK BOX"}.get(t["status"])
+    if not text or not t["ink"]:return None
+    if uid=="U01":return text
+    # Stage 1 also shows the handwriting at the door. Later stages keep it with the resident.
+    if uid=="B01" and stage==1:
+        if text=="PENDING" or (text=="DELIVERED" and time.time()-(when(t,"已交付") or 0)<30):return text
+    return None
+def stamped(t,text):
+    """Draw the watermark on a copy. The stored PNG stays byte-identical to what was signed."""
+    def font(size):
+        try:return ImageFont.truetype("DejaVuSans.ttf",size)
+        except OSError:
+            try:return ImageFont.load_default(size)
+            except TypeError:return ImageFont.load_default()
+    clock=lambda ts:datetime.fromtimestamp(ts,timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S") if ts else "-"
+    signed,done=when(t,"待核銷"),when(t,"已交付")
+    color={"PENDING":(176,96,0),"DELIVERED":(0,110,80)}.get(text,(170,40,30))
+    out=Image.new("RGBA",(500,250),"white")
+    mark=Image.new("RGBA",(700,460),(255,255,255,0))
+    pen=ImageDraw.Draw(mark)
+    for y in range(0,460,62):
+        pen.text((y%124,y),f"{t['item']}  B01  {clock(signed)[:10]}   "*3,font=font(20),fill=color+(60,))
+    mark=mark.rotate(18).crop((100,145,600,315))
+    out.alpha_composite(mark)
+    out.alpha_composite(Image.open(io.BytesIO(t["ink"])).convert("RGBA"))
+    pen=ImageDraw.Draw(out)
+    pen.rectangle((0,170,500,250),fill=color+(255,))
+    pen.text((12,176),f"{t['item']}  B01  {text}",font=font(24),fill="white")
+    pen.text((12,206),"Signed     "+clock(signed),font=font(16),fill="white")
+    pen.text((12,227),"Delivered  "+(clock(done) if text=="DELIVERED" else "waiting for box sensors" if text=="PENDING" else "not confirmed"),font=font(16),fill="white")
+    buf=io.BytesIO()
+    out.convert("RGB").save(buf,"PNG")
+    return buf.getvalue()
 
 @app.after_request
 def secure(r):
@@ -270,7 +311,8 @@ def state():
         if uid in ("B01","U01"):data["visitor"]=visitor_at is not None and time.monotonic()-visitor_at<15
         if not t or uid not in ("U01","B01",t["courier"]):return jsonify(data)
         if uid=="U01" and t["status"]=="選件":return jsonify(data)
-        data.update(status=t["status"],sid=t["sid"],item=t["item"],remaining=max(0,t["deadline"]-int(time.time())))
+        data.update(status=t["status"],sid=t["sid"],item=t["item"],remaining=max(0,t["deadline"]-int(time.time())),
+                    stamp=stamp(uid,t))
         if uid=="U01":
             meta=db.execute("SELECT kind,sender FROM dispatch WHERE item=?",(t["item"],)).fetchone()
             known=db.execute("SELECT 1 FROM orders WHERE item=?",(t["item"],)).fetchone()
@@ -290,8 +332,11 @@ def media(kind):
         if kind=="camera" and uid=="U01" and t["status"]=="待簽名":
             if camera is None:abort(503)
             return Response(camera(),mimetype="image/jpeg")
+        if kind=="ink":
+            text=stamp(uid,t)
+            if not text:abort(403)
+            return Response(stamped(t,text),mimetype="image/png")
         if uid!="B01" or t["status"]!="待核銷":abort(403)
-        if kind=="ink" and stage==1:return Response(t["ink"],mimetype="image/png")
         if kind=="qr" and ticket:
             out=io.BytesIO()
             qrcode.make(ticket,border=4,box_size=9).save(out,format="PNG")

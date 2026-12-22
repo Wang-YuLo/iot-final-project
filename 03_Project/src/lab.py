@@ -333,11 +333,13 @@ def start_mqtt():
     c.loop_start()
     send=tx
 
-def start_camera():
+def start_camera(flip=False):
     global camera
     from picamera2 import Picamera2
+    from libcamera import Transform
     cam=Picamera2()
-    cam.configure(cam.create_preview_configuration(main={"size":(640,480),"format":"RGB888"}))
+    cam.configure(cam.create_preview_configuration(main={"size":(640,480),"format":"RGB888"},
+                                                   transform=Transform(hflip=flip,vflip=flip)))
     cam.start()
     def jpeg():
         out=io.BytesIO()
@@ -351,6 +353,7 @@ def main():
     parser.add_argument("--stage",type=int,choices=[1,2,3],required=True)
     parser.add_argument("--usb")
     parser.add_argument("--camera",action="store_true")
+    parser.add_argument("--flip",action="store_true",help="rotate the camera image by 180 degrees")
     parser.add_argument("--export",action="store_true")
     parser.add_argument("--reset-key",action="store_true")
     a=parser.parse_args()
@@ -368,7 +371,7 @@ def main():
         db.execute("DELETE FROM keys")
         print("Register U01 again before use")
         return
-    if a.camera:start_camera()
+    if a.camera:start_camera(a.flip)
     if a.usb:start_usb(a.usb)
     else:start_mqtt()
     print("http://127.0.0.1:8080/display  |  codes:",HOME/"codes.json",flush=True)

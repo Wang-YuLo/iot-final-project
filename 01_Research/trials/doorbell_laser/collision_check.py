@@ -103,6 +103,55 @@ def k(deg):
 for deg in (0, 30, 60, 75):
     over = [p for p in k(deg) if 147 <= p[0] <= 179 and p[1] < 0]
     print(f"  K {deg:2d} deg: {'over the tongue, J held' if over else 'clear, J can open'}")
+# ---- assembly moves, with A already fastened to C ---------------------------
+print('ASSEMBLY (A is on C; the right side and the back are open)')
+A = [(0, 284, 0, 282, 0, 3)]
+parts['H load'] = parts['tray'] + parts['UNO'] + parts['breadboard'] + [(212, 226, 243, 256, 77, 109)]   # with USB plug*
+parts['screen posts'] = [(15, 21, 259.6, 274.6, 10, 16), (223, 229, 259.6, 274.6, 10, 16)]
+parts['camera ribbon, loose*'] = [(165, 262, 90, 150, 20, 70)]
+parts['camera ribbon, taped down*'] = [(165, 262, 118, 150, 20, 45)]
+parts['screws at A corners'] = [(8, 20, y - 3, y + 3, -6, 7) for y in CORNER_Y] + [(264, 276, y - 3, y + 3, -6, 7) for y in CORNER_Y]
+parts['G on F'] = [(12, 272, 33, 36, 38, 181)]
+front_r = [b for y, q in ((51, 51), (199, LOW_FRONT_RIGHT)) for b in bracket(1, 0, q)]
+old_r = [b for y in CORNER_Y for b in bracket(1, 0, y)]
+rear_r = [b for y in CORNER_Y for b in bracket(1, 1, y)]
+rear_l = [b for y in CORNER_Y for b in bracket(0, 1, y)]
+left = [b for y in CORNER_Y for b in bracket(0, 0, y)] + rear_l
+pins = [(270 - 1, 270 + 1, y - 1, y + 1, -5, 7) for y in CORNER_Y]          # screws that point forward through A
+onA = ['servo', 'D4 with plugs*', 'screen', 'rails R', 'Pi*', 'Pi USB-C plug*', 'Pi USB-A plug*', 'camera',
+       'LED strap', 'buzzer*', 'key', 'screen posts', 'E bracket on A', 'F block on A']
+def sweep(boxes, axis, start):
+    """Union of positions along one axis; start is where the part comes from."""
+    out = []
+    for b in boxes:
+        b = list(b)
+        if start > 0: b[2*axis+1] += start
+        else: b[2*axis] += start
+        out.append(tuple(b))
+    return out
+def move(title, boxes, axis, start, others, rest=()):
+    """rest: parts it is meant to sit on, reported but not counted."""
+    global bad
+    worst = sorted((min(gap(p, q) for p in sweep(boxes, axis, start) for q in obs), n) for n, obs in others)
+    hits = [(g, n) for g, n in worst if g < 0 and n not in rest]
+    g, n = [w for w in worst if w[1] not in rest][0]
+    print(f"  {'HIT ' if hits else 'ok  '} {title}: " + (', '.join(f'{n} {g:.1f}' for g, n in hits) if hits else f'closest {n} {g:.1f}'))
+    return bool(hits)
+P_ = lambda *n: [(k, parts[k]) for k in n]
+base = P_(*onA) + [('brackets on C', left)]
+bad += move('1 slide F+G+D3 in from the right', parts['F'] + parts['G on F'] + parts['D3 with plugs*'], 0, 250, base, ('F block on A',))
+move('2a slide E in, camera ribbon loose', parts['E'], 0, 250, base + P_('F', 'D3 with plugs*', 'camera ribbon, loose*'), ('E bracket on A',))
+bad += move('2b slide E+D6 in, ribbon taped below', parts['E'] + parts['D6 light'], 0, 250, base + P_('F', 'D3 with plugs*', 'camera ribbon, taped down*'), ('E bracket on A',))
+bad += move('3 slide H+tray+UNO in', parts['H'] + parts['H load'], 0, 250, base + P_('E', 'D6 light'))
+inside_now = base + P_('F', 'D3 with plugs*', 'D6 light', 'H load', 'G on F')
+move('4a push D on with forward screws already in it', old_r + rear_r + pins, 0, 60, inside_now + [('A panel', A)])
+move('4b push D on, front brackets on A, lower one at 199', rear_r, 0, 60, inside_now + [('front right brackets', old_r)])
+print(f"      lower front right bracket to LED strap: at 199 {min(gap(p, q) for p in bracket(1,0,199) for q in parts['LED strap']):.1f}, at 203 {min(gap(p, q) for p in bracket(1,0,203) for q in parts['LED strap']):.1f}")
+bad += move('4c push D on, front brackets on A at 51 and 203', rear_r, 0, 60, inside_now + [('front right brackets', front_r), ('wire drop', parts['wire drop'])])
+bad += move('5 push B on from behind', [(0, 284, 0, 282, 193, 196)] + parts['F block on B'] + parts['E bracket on B'], 2, 60,
+            P_('F', 'E', 'D6 light', 'H load', 'wire drop', 'G on F') + [('brackets', left + rear_r)], ('F', 'E'))
+bad += move('6 lower J onto the box', [(0, 284, -3, 0, 0, 196), (147, 179, -3, 0, -19, 0)], 1, -200, P_('servo', 'F', 'G on F'))
+bad += move('7 push K onto the servo shaft', [(131, 141, -13, 19, -17, -14), (141, 157, -13, -4.5, -17, -14)], 2, -60, P_('servo', 'camera', 'screws at A corners'))
 lim = 0
 for leg in range(10, 41):
     if 3 + leg < 23.5: lim = leg

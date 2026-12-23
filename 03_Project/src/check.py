@@ -25,6 +25,33 @@ def crowd(L,level,enc):
     assert c.get("/join/state").json["crowd"]=={k:[1,0] for k in L.crowd}
     assert tuple(L.task())==before and c.get("/join/qr").data.startswith(b"\x89PNG")
 
+def invites(L,level,users,pk_spki):
+    """A one-time link moves a role to another phone, only between deliveries, and only once."""
+    head={"X-Bell":"1"}
+    def go(c,**d):return c.post("/api",json=d,headers=head)
+    host,token=users["H01"]
+    old=users["U01"][0]
+    assert go(users["D01"][0],action="invite",who="U01",csrf=users["D01"][1]).status_code==403
+    assert go(host,action="invite",who="B01",csrf=token).status_code==403
+    assert go(host,action="invite",who="U01",csrf=token).status_code==200
+    assert host.get("/media/invite?who=U01").data.startswith(b"\x89PNG")
+    assert users["D01"][0].get("/media/invite?who=U01").status_code==403
+    code=L.invites["U01"][0]
+    new=L.app.test_client()
+    assert go(new,action="login",invite="x"*22).status_code==403
+    assert old.get("/state").status_code==200
+    r=go(new,action="login",invite=code)
+    assert r.status_code==200 and not L.registered()
+    assert old.get("/state").status_code==401 and new.get("/state").json["uid"]=="U01"
+    assert go(L.app.test_client(),action="login",invite=code).status_code==403
+    if level>=2:assert go(new,action="register",spki=pk_spki,csrf=r.json["csrf"]).status_code==200
+    assert go(host,action="invite",who="U01",csrf=token).status_code==200
+    L.invites["U01"]=(L.invites["U01"][0],0)
+    assert go(L.app.test_client(),action="login",invite=L.invites["U01"][0]).status_code==403
+    L.invites.clear()
+    users["U01"]=(new,r.json["csrf"])
+    return new
+
 def exercise(level):
     import lab as L
     L.setup(level)
@@ -58,6 +85,7 @@ def exercise(level):
         spki=enc(pk.public_key().public_bytes(serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo))
         if not L.registered():post("U01","register",spki=spki)
         post("U01","register",False,spki=spki)
+    resident=invites(L,level,users,spki if level>=2 else None)
     def start(item):
         tick()
         post("D01","select",item=item)
@@ -69,6 +97,7 @@ def exercise(level):
         post("B01","ring",False,sid=sid)
         v=resident.get("/state").json
         assert v["status"]=="待簽名"
+        post("H01","invite",False,who="U01")
         return v
     def sign(v):
         sid,item=v["sid"],v["item"]

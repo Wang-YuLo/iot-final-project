@@ -17,7 +17,7 @@ command -v cloudflared >/dev/null || {
   sudo apt-get install -y /tmp/cloudflared.deb
 }
 PIDS=()
-finish(){ trap - EXIT INT TERM; kill "${PIDS[@]}" 2>/dev/null || true; wait 2>/dev/null || true; echo "stopped"; }
+finish(){ trap - EXIT INT TERM; kill ${KIOSK:-} "${PIDS[@]}" 2>/dev/null || true; wait 2>/dev/null || true; echo "stopped"; }
 trap finish EXIT INT TERM
 run(){ local name="$1"; shift; "$@" >"$LOGS/$name.log" 2>&1 & PIDS+=("$!"); }
 
@@ -35,13 +35,19 @@ for _ in $(seq 40); do
   [ -n "$URL" ] && break; sleep 1
 done
 for i in 0 1 2; do kill -0 "${PIDS[$i]}" 2>/dev/null || { echo "Something stopped. Last lines:"; tail -n 5 "$LOGS"/{broker,gateway,server}.log; exit 1; }; done
-cat <<TXT
-
-  Door screen   http://127.0.0.1:8080/display     (on the Pi, B01)
-  Resident      ${URL:-no tunnel, see $LOGS/tunnel.log}/resident     (U01)
-  Courier       $URL/courier      (D01, D02)
-TXT
-[ "$STAGE" -lt 3 ] || echo "  Projector     $URL/join?board"
-echo; echo "  Passwords     cat ~/.bell/codes.json"; echo "  Ctrl+C stops everything"
+# Open the door screen without typing a password (the box has no keyboard). Safe to fail: log in by hand instead.
+SCREEN="http://127.0.0.1:8080/display#i=$($PY -c 'import json,os;print(json.load(open(os.path.expanduser("~/.bell/links.json")))["B01"])')"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(cd "$XDG_RUNTIME_DIR" 2>/dev/null && ls -d wayland-? 2>/dev/null | head -n 1)}"
+BROWSER="$(command -v chromium || command -v chromium-browser || true)"
+if [ -n "$BROWSER" ] && [ -n "$WAYLAND_DISPLAY" ]; then
+  "$BROWSER" --ozone-platform=wayland --kiosk --noerrdialogs --password-store=basic "$SCREEN" >"$LOGS/screen.log" 2>&1 &
+  KIOSK=$!
+else echo "Open on the box screen: $SCREEN"; fi
+echo
+if [ -n "$URL" ]; then $PY lab.py --stage "$STAGE" --links "$URL"; else echo "No tunnel. See $LOGS/tunnel.log"; fi
+[ "$STAGE" -lt 3 ] || echo "Projector (laptop):         $URL/join?board"
+echo "Password login if needed:   $URL/resident  $URL/courier     cat ~/.bell/codes.json"
+echo "Ctrl+C stops everything. A restart changes every address."
 wait -n "${PIDS[@]}" || true
 echo "A part stopped. Last lines:"; tail -n 5 "$LOGS"/*.log

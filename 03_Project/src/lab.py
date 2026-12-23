@@ -13,7 +13,7 @@ from gateway import HOME, ROOT, broker, parse
 HERE=Path(__file__).resolve().parent
 app=Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=250000,SESSION_COOKIE_SAMESITE="Strict",
-                  SESSION_COOKIE_HTTPONLY=True,PERMANENT_SESSION_LIFETIME=3600)
+                  SESSION_COOKIE_HTTPONLY=True,PERMANENT_SESSION_LIFETIME=6*3600)
 app.secret_key=secrets.token_bytes(32)
 lock=threading.RLock()
 camera=None
@@ -32,7 +32,11 @@ send=None
 crowd={k:[0,0] for k in ("guess","replay","courier","forge")}
 crowd_seen={}
 used_ticket=""
-roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display"}
+roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display","H01":"host"}
+# One-time sign-in links, so that a classmate can take a role on their own phone without a password.
+# Using a link signs out the phone that held the role before (its session generation is outdated).
+invites={}
+turn={}
 items={"A101":("包裹","書店","D01","B01",True),
        "R17":("掛號","學校","D01","B01",False),
        "X88":("包裹","陌生商店","D01","B01",False),
@@ -50,6 +54,8 @@ def update(status):
     event(status)
 def setup(level):
     global stage,db,codes,ticket,last,last_at,visitor_at
+    invites.clear()
+    turn.clear()
     visitor_at=None
     stage=level
     ticket=""
@@ -57,10 +63,11 @@ def setup(level):
     last_at=0
     HOME.mkdir(exist_ok=True,parents=True,mode=0o700)
     path=HOME/"codes.json"
-    if not path.exists():
-        path.write_text(json.dumps({k:secrets.token_urlsafe(14) for k in roles},indent=2))
-        path.chmod(0o600)
-    codes=json.loads(path.read_text())
+    codes=json.loads(path.read_text()) if path.exists() else {}
+    if set(roles)-set(codes):
+        codes={k:codes.get(k) or secrets.token_urlsafe(14) for k in roles}
+        path.touch(mode=0o600)
+        path.write_text(json.dumps(codes,indent=2))
     db=sqlite3.connect(HOME/"bell.sqlite",check_same_thread=False,isolation_level=None)
     db.row_factory=sqlite3.Row
     db.executescript("""
@@ -120,6 +127,22 @@ def receive(p):
 def record(t,digest):
     return "|".join(["RS1",t["item"],"B01","U01",t["courier"],t["sid"],str(t["issued"]),
                      str(t["deadline"]),t["nonce"],digest]).encode("ascii")
+def invite(uid,seconds):
+    invites[uid]=(secrets.token_urlsafe(16),time.monotonic()+seconds)
+    return invites[uid][0]
+def in_use():
+    t=task()
+    return bool(t) and t["status"] in ("選件","待簽名","待核銷","已核銷")
+def claim(code):
+    """Role for a valid unused link, or None. The new phone replaces the old one, including its key."""
+    for uid,(token,end) in list(invites.items()):
+        if secrets.compare_digest(token.encode(),code.encode()) and time.monotonic()<end:
+            del invites[uid]
+            turn[uid]=turn.get(uid,0)+1
+            if uid=="U01":db.execute("DELETE FROM keys WHERE owner='U01'")
+            event("換手機",uid)
+            return uid
+    return None
 def registered():
     return db.execute("SELECT spki FROM keys WHERE owner='U01'").fetchone()
 def verify(t,digest,sig):
@@ -152,7 +175,7 @@ def stamped(t,text):
             except TypeError:return ImageFont.load_default()
     clock=lambda ts:datetime.fromtimestamp(ts,timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S") if ts else "-"
     signed,done=when(t,"待核銷"),when(t,"已交付")
-    color={"PENDING":(154,91,0),"DELIVERED":(47,118,46)}.get(text,(196,18,47))
+    color={"PENDING":(180,83,9),"DELIVERED":(11,148,68)}.get(text,(225,29,72))
     out=Image.new("RGBA",(500,250),"white")
     mark=Image.new("RGBA",(700,460),(255,255,255,0))
     pen=ImageDraw.Draw(mark)
@@ -252,8 +275,13 @@ def page(page):
 
 def identity():
     uid=session.get("uid")
-    if uid not in roles:abort(401)
+    if uid not in roles or session.get("turn")!=turn.get(uid,0):abort(401)
     return uid
+def signin(uid):
+    session.clear()
+    session.permanent=True
+    session.update(uid=uid,turn=turn.get(uid,0),csrf=secrets.token_hex(20))
+    return jsonify(csrf=session["csrf"])
 def deny(text):
     event("拒絕",text)
     return jsonify(error=text),403
@@ -266,6 +294,12 @@ def api():
     if not isinstance(d,dict):abort(400)
     a=d.get("action")
     with lock:
+        if a=="login" and "invite" in d:
+            expire()
+            if in_use():return deny("投遞進行中，等這一件完成再換手機")
+            uid=claim(str(d["invite"]))
+            if not uid:return deny("連結已用過或過期，請重新產生")
+            return signin(uid)
         if a=="login":
             uid=d.get("uid","")
             if not isinstance(uid,str) or uid not in codes:abort(403)
@@ -275,15 +309,17 @@ def api():
             if not secrets.compare_digest(str(d.get("password","")).encode(),codes[uid].encode()):
                 attempts[uid]=recent+[now]
                 abort(403)
-            session.clear()
-            session.permanent=True
-            session["uid"]=uid
-            session["csrf"]=secrets.token_hex(20)
-            return jsonify(csrf=session["csrf"])
+            return signin(uid)
         uid=identity()
         if d.get("csrf")!=session["csrf"]:abort(403)
         if a=="logout":
             session.clear()
+            return jsonify(ok=True)
+        if a=="invite" and uid=="H01":
+            if d.get("who") not in ("U01","D01"):return deny("角色不符")
+            expire()
+            if in_use():return deny("投遞進行中，等這一件完成再換手機")
+            invite(d["who"],180)
             return jsonify(ok=True)
         if a=="register" and uid=="U01" and stage>=2:
             if registered():return deny("已登記，禁止覆寫")
@@ -380,6 +416,7 @@ def state():
         data=dict(uid=uid,stage=stage,csrf=session["csrf"],online=online(),
                   phase=last.get("phase","離線") if online() else "離線",
                   paired=bool(registered()),status="待機")
+        if uid=="H01":data["open"]=[k for k,(_,end) in invites.items() if time.monotonic()<end]
         if uid in ("B01","U01"):data["visitor"]=visitor_at is not None and time.monotonic()-visitor_at<15
         if not t or uid not in ("U01","B01",t["courier"]):return jsonify(data)
         if uid=="U01" and t["status"]=="選件":return jsonify(data)
@@ -399,6 +436,14 @@ def media(kind):
     uid=identity()
     with lock:
         expire()
+        if kind=="invite" and uid=="H01":
+            who=request.args.get("who","")
+            if who not in ("U01","D01") or who not in invites:abort(404)
+            host=request.host
+            url=("http" if host.startswith("127.0.0.1") else "https")+"://"+host+"/"+roles[who]+"#i="+invites[who][0]
+            out=io.BytesIO()
+            qrcode.make(url,border=3,box_size=10).save(out,format="PNG")
+            return Response(out.getvalue(),mimetype="image/png")
         t=task()
         if not t or request.args.get("sid")!=t["sid"]:abort(403)
         if kind=="camera" and uid=="U01" and t["status"]=="待簽名":
@@ -473,7 +518,16 @@ def main():
     parser.add_argument("--flip",action="store_true",help="rotate the camera image by 180 degrees")
     parser.add_argument("--export",action="store_true")
     parser.add_argument("--reset-key",action="store_true")
+    parser.add_argument("--links",metavar="URL",help="print the sign-in links of the running server")
     a=parser.parse_args()
+    if a.links:
+        keys=json.loads((HOME/"links.json").read_text())
+        url=a.links+"/host#i="+keys["H01"]
+        qr=qrcode.QRCode(border=2)
+        qr.add_data(url)
+        qr.print_ascii(invert=True)
+        print("Scan with YOUR phone (host):",url)
+        return
     if a.export:
         conn=sqlite3.connect(HOME/"bell.sqlite")
         path=HOME/time.strftime("log-%Y%m%d-%H%M%S.csv")
@@ -491,6 +545,9 @@ def main():
     if a.camera:start_camera(a.flip)
     if a.usb:start_usb(a.usb)
     else:start_mqtt()
+    path=HOME/"links.json"
+    path.touch(mode=0o600)
+    path.write_text(json.dumps({k:invite(k,6*3600) for k in ("H01","B01")}))
     print("http://127.0.0.1:8080/display  |  codes:",HOME/"codes.json",flush=True)
     serve(app,host="127.0.0.1",port=8080,threads=12,clear_untrusted_proxy_headers=True)
 if __name__=="__main__":main()

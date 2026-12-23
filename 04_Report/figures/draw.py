@@ -1,7 +1,7 @@
 """Draw the slide and report diagrams as SVG and PNG:  python draw.py   (needs playwright and Edge)"""
 from pathlib import Path
 from html import escape
-G,G2,PALE,INK,SUB,RED,LINE="#2f762e","#038c00","#eaf3e9","#2b2b2b","#5c5c5c","#c4122f","#9fb09e"
+G,G2,PALE,INK,SUB,RED,LINE,BLUE="#0b9444","#0b9444","#e7f4ed","#1e293b","#475569","#e11d48","#94a3b8","#0284c7"
 OUT=Path(__file__).resolve().parent
 class Fig:
     def __init__(s,title,h=900):s.h=h;s.b=[];s.text(50,62,title,36,G,700)
@@ -14,12 +14,12 @@ class Fig:
         gap=size*1.4;top=y+(h-(26+gap*len(lines)))/2+22
         s.text(x+w/2,top,title,25,"#fff" if solid else G,700,"middle")
         for i,t in enumerate(lines):s.text(x+w/2,top+gap*(i+1)+2,t,size,"#fff" if solid else INK,400,"middle")
-    def arrow(s,x1,y1,x2,y2,label="",both=False,color=INK,dx=0,dy=-10,a="middle",size=20):
+    def arrow(s,x1,y1,x2,y2,label="",both=False,color=BLUE,dx=0,dy=-10,a="middle",size=20):
         s.b.append(f'<path d="M{x1} {y1}L{x2} {y2}" stroke="{color}" stroke-width="3" marker-end="url(#a)" {"marker-start=\"url(#a)\"" if both else ""}/>')
-        if label:s.text((x1+x2)/2+dx,(y1+y2)/2+dy,label,size,color,400,a)
+        if label:s.text((x1+x2)/2+dx,(y1+y2)/2+dy,label,size,INK if color==BLUE else color,400,a)
     def svg(s):
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 {s.h}" width="1600" height="{s.h}" font-family="Arial, Helvetica, sans-serif">'
-            f'<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{INK}"/></marker></defs>'
+            f'<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{BLUE}"/></marker></defs>'
             f'<rect width="1600" height="{s.h}" fill="#fff"/>'+"".join(s.b)+"</svg>")
 figs={}
 

@@ -1,31 +1,31 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>你能騙開這個箱子嗎？</title>
 <style>
-:root{--g:#2f762e;--g2:#038c00;--pale:#eaf3e9;--line:#c9d3c8;--ink:#2b2b2b;--sub:#5c5c5c;--red:#c4122f}
+:root{--g:#0b9444;--deep:#064e3b;--blue:#0284c7;--line:#d3ddd9;--ink:#1e293b;--sub:#475569;--red:#e11d48;--dark:linear-gradient(160deg,#064e3b,#0f172a)}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font:17px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif;color:var(--ink);background:#f2f2f2}
-h1{margin:0;color:var(--g)}p{margin:0}
+body{margin:0;font:17px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif;color:var(--ink);background:#f4f7f6}
+h1{margin:0;color:#fff}p{margin:0}
 #play{max-width:560px;margin:auto}
-#play header{background:#fff;border-top:8px solid var(--g2);padding:14px 16px}
-#play h1{font-size:25px;line-height:1.3}#play header p{color:var(--sub);margin-top:4px}
-section{background:#fff;border:1px solid var(--line);margin:12px 16px;padding:14px}
-h2{font-size:19px;margin:0;color:var(--g)}section p{color:var(--sub);font-size:15px;margin:2px 0 10px}
-button{font:inherit;font-weight:700;width:100%;min-height:48px;border:1px solid var(--g);border-radius:3px;background:var(--g);color:#fff}
+#play header{background:var(--dark);padding:18px 16px}
+#play h1{font-size:25px;line-height:1.3}#play header p{color:#cbd5e1;margin-top:4px}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px #0f172a14;margin:12px 16px;padding:14px}
+h2{font-size:19px;margin:0;color:var(--deep)}section p{color:var(--sub);font-size:15px;margin:2px 0 10px}
+button{font:inherit;font-weight:700;width:100%;min-height:48px;border:0;border-radius:8px;background:var(--g);color:#fff;font-size:19px}
 button:disabled{opacity:.4}
 output{display:block;font-weight:700;color:var(--red);margin-top:8px}output:empty{display:none}
-canvas{display:block;width:100%;border:1px solid var(--line);touch-action:none;margin-bottom:10px;background:linear-gradient(transparent 76%,#9fb09e 76%,#9fb09e 77%,transparent 77%)}
+canvas{display:block;width:100%;border:1px solid var(--line);touch-action:none;margin-bottom:10px;background:linear-gradient(transparent 76%,#94a3b8 76%,#94a3b8 77%,transparent 77%)}
 footer{padding:0 16px 24px;font-size:12px;color:#6b6b6b}
-#board{height:100vh;background:#fff;display:grid;grid-template-columns:34vw 1fr}
-#side{background:var(--g);color:#fff;padding:4vh 2.4vw;display:flex;flex-direction:column;justify-content:center;gap:2.4vh}
-#side h1{color:#fff;font-size:3.3vw;line-height:1.25}#side img{width:100%;image-rendering:pixelated;background:#fff}#side p{font-size:1.5vw}
+#board{height:100vh;background:#f4f7f6;display:grid;grid-template-columns:34vw 1fr}
+#side{background:var(--dark);color:#fff;padding:4vh 2.4vw;display:flex;flex-direction:column;justify-content:center;gap:2.4vh}
+#side h1{color:#fff;font-size:3.3vw;line-height:1.25}#side img{width:100%;border-radius:12px;image-rendering:pixelated;background:#fff}#side p{font-size:1.5vw}
 #score{padding:5vh 4vw;display:flex;flex-direction:column;justify-content:center}
-#score table{width:100%;border-collapse:collapse;font-size:2vw}
+#score table{width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;border-spacing:0;overflow:hidden;font-size:2vw}
 #score td,#score th{padding:1.7vh 1vw;border-bottom:1px solid var(--line);text-align:left}
 #score th{color:var(--sub);font-weight:400;font-size:1.4vw}
 #score td+td,#score th+th{text-align:right;font-variant-numeric:tabular-nums}
 #score small{display:block;font-size:1.3vw;color:var(--sub)}
-#total{display:flex;gap:5vw;margin-bottom:4vh}#total div{font-size:1.7vw;color:var(--sub)}
-#total b{display:block;font-size:7.4vw;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}#total .key b{color:var(--g2)}
+#total{display:flex;gap:1.6vw;margin-bottom:4vh}#total div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:2vh 1.6vw;font-size:1.7vw;color:var(--sub)}
+#total b{display:block;font-size:6.6vw;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}#total .key b{color:var(--red)}
 </style>
 <div id="play" hidden><header><h1>你能騙開這個箱子嗎？</h1><p>你是詐騙集團，四種手法都試試看</p></header>
 <section><h2>亂猜收件票</h2><p>自己編一張 QR 票號送出去</p><button data-kind="guess">送出假票</button><output></output></section>
@@ -42,7 +42,7 @@ const $=q=>document.querySelector(q), hex=n=>Array.from(crypto.getRandomValues(n
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
 if(new URLSearchParams(location.search).has('board')){
  $('#board').hidden=false;
- const label={guess:['亂猜收件票','票號不存在'],replay:['重用舊票','一張票只能用一次'],courier:['假冒配送員','派件表沒有這個人'],forge:['仿冒簽名','不是住戶手機的金鑰']};
+ const label={guess:['亂猜收件票','票號不存在'],replay:['重用舊票','一張票只能用一次'],courier:['假冒配送員','派件表沒有交給這個人'],forge:['仿冒簽名','不是住戶手機的金鑰']};
  const draw=async()=>{try{const v=await (await fetch('/join/state',{cache:'no-store'})).json();
   let n=0,ok=0;$('#rows').innerHTML=Object.entries(label).map(([k,[a,b]])=>{const [t,o]=v.crowd[k];n+=t;ok+=o;return `<tr><td>${a}<small>${b}</small></td><td>${t}</td><td>${o}</td></tr>`}).join('');
   $('#n').textContent=n;$('#ok').textContent=ok;$('#who').textContent=v.people}catch{}};

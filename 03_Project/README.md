@@ -13,6 +13,15 @@
 | 30–32 | 逐輪數據、驗收彙總、八分鐘口頭報告 | 第 30 頁記原始結果，第 31 頁彙總 |
 | 33 | 依症狀排錯 | [check.py](src/check.py) 在暫存資料庫測試三個階段 |
 
+## 啟動
+
+```bash
+bash ~/src/start.sh        # Stage 3，經 MQTT。加 --flip 可翻轉相機：start.sh 3 --flip
+.venv/bin/python timing.py # 每一步花幾秒
+```
+
+[start.sh](src/start.sh) 一次開 Mosquitto、閘道、網站與 HTTPS 通道，並印出各頁網址。每次重開網址都會換，住戶手機要重新登入並登記。同學參與頁是 [join.html](src/join.html)，投影加 `?board`。手冊內的網頁截圖是改版前的樣式，流程相同。報告資料見 [04_Report](../04_Report/README.md)。
+
 ## 實物與程式
 
 - D3、D4 用兩顆拉桿開關，COM 接地、NO 接各自訊號。麵包板靠 a 列的藍線排接 UNO GND，紅線排接 UNO 5V，插孔總表見手冊第 9 頁。D12 用鑰匙。D9 控制 P007 SG90，電源取自 Pi 排針第 2 腳（5V）與第 14 腳（GND），UNO GND 接 Pi 第 20 腳。整箱只用一顆 5 V 3 A 充電器接 Pi，UNO 由 Pi 的 USB 供電，第 21 頁以 `vcgencmd get_throttled` 驗收。

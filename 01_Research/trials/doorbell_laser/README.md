@@ -1,6 +1,8 @@
 # 智慧門鈴雙蓋收件箱｜3 mm 密迪板 600 × 400 mm，共三張
 
-[整包下載](nova3.zip) · [出圖程式](nova3.py) · [實驗手冊](../../../03_Project/manual/manual2.pdf)。解壓後直接看 MAP 資料夾。本版用 01、02、03 三張，請勿混用舊版 04。舊 make_box.py 和 make_hybrid.py 不適用。
+[整包下載](nova3.zip) · [出圖程式](nova3.py) · [舊版實驗手冊](../../../99_Abandoned/Manual_v2/manual2.pdf)。解壓後直接看 MAP 資料夾。本版用 01、02、03 三張，請勿混用舊版 04。舊 make_box.py 和 make_hybrid.py 不適用。
+
+> 本頁是加工時的紀錄，文中的 manual2 頁碼指舊版手冊。組裝與啟動一律看[硬體與系統手冊](../../../03_Project/manual/硬體與系統手冊.md)。
 
 ## 雷切現場
 

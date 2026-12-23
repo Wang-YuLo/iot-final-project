@@ -10,4 +10,4 @@
 | Proposal_F_Doorbell_OpenFirst | 門鈴第一版（先開箱再確認）與原型 |
 | Research_Drone_Auth | 無人機題目的完整研究 |
 | Box_v1 | 收件箱舊尺寸與製圖程式，勿依此加工 |
-| Manual_v1 | 第一版實驗手冊，已由 03_Project/manual/manual2 取代 |
+| Manual_v1、Manual_v2 | 舊版實驗手冊與步驟圖，已由 03_Project/manual/硬體與系統手冊 取代 |

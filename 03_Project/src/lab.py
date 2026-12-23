@@ -28,6 +28,10 @@ ticket=""
 codes={}
 attempts={}
 send=None
+# Classroom activity: attempts and passes per trick. Kept in memory only.
+crowd={k:[0,0] for k in ("guess","replay","courier","forge")}
+crowd_seen={}
+used_ticket=""
 roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display"}
 items={"A101":("包裹","書店","D01","B01",True),
        "R17":("掛號","學校","D01","B01",False),
@@ -81,6 +85,9 @@ def setup(level):
 def assigned(driver,item):
     return db.execute("SELECT 1 FROM dispatch WHERE item=? AND courier=? AND bell='B01'",
                       (item,driver)).fetchone() is not None
+def ticket_ok(t,code):
+    """The one test every scanned or guessed ticket has to pass."""
+    return bool(t) and t["status"]=="待核銷" and secrets.compare_digest(t["ticket_hash"],sha(code.encode()))
 def online():return time.monotonic()-last_at<2 and bool(last)
 def available():return online() and last["phase"]=="READY"
 def expire():
@@ -145,20 +152,31 @@ def stamped(t,text):
             except TypeError:return ImageFont.load_default()
     clock=lambda ts:datetime.fromtimestamp(ts,timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S") if ts else "-"
     signed,done=when(t,"待核銷"),when(t,"已交付")
-    color={"PENDING":(176,96,0),"DELIVERED":(0,110,80)}.get(text,(170,40,30))
+    color={"PENDING":(154,91,0),"DELIVERED":(47,118,46)}.get(text,(196,18,47))
     out=Image.new("RGBA",(500,250),"white")
     mark=Image.new("RGBA",(700,460),(255,255,255,0))
     pen=ImageDraw.Draw(mark)
     for y in range(0,460,62):
         pen.text((y%124,y),f"{t['item']}  B01  {clock(signed)[:10]}   "*3,font=font(20),fill=color+(60,))
-    mark=mark.rotate(18).crop((100,145,600,315))
-    out.alpha_composite(mark)
+    out.alpha_composite(mark.rotate(18).crop((100,145,600,315)))
     out.alpha_composite(Image.open(io.BytesIO(t["ink"])).convert("RGBA"))
     pen=ImageDraw.Draw(out)
-    pen.rectangle((0,170,500,250),fill=color+(255,))
-    pen.text((12,176),f"{t['item']}  B01  {text}",font=font(24),fill="white")
-    pen.text((12,206),"Signed     "+clock(signed),font=font(16),fill="white")
-    pen.text((12,227),"Delivered  "+(clock(done) if text=="DELIVERED" else "waiting for box sensors" if text=="PENDING" else "not confirmed"),font=font(16),fill="white")
+    pen.rectangle((0,170,500,250),fill="white")
+    pen.line((0,171,500,171),fill=color+(255,),width=3)
+    pen.text((14,180),f"{t['item']}  B01  {text}",font=font(22),fill=color+(255,))
+    pen.text((14,209),"Signed     "+clock(signed),font=font(15),fill=(60,60,60))
+    pen.text((14,229),"Delivered  "+(clock(done) if text=="DELIVERED" else "waiting for box sensors" if text=="PENDING" else "not confirmed"),font=font(15),fill=(60,60,60))
+    if text=="DELIVERED":
+        seal=Image.new("RGBA",(150,150),(255,255,255,0))
+        ring=ImageDraw.Draw(seal)
+        ring.ellipse((4,4,146,146),fill=(255,255,255,225),outline=color+(230,),width=5)
+        ring.ellipse((13,13,137,137),outline=color+(230,),width=2)
+        ring.line((14,56,136,56),fill=color+(230,),width=3)
+        ring.line((14,94,136,94),fill=color+(230,),width=3)
+        day=datetime.fromtimestamp(done or time.time(),timezone(timedelta(hours=8)))
+        for y,line,size in ((40,t["item"],21),(75,f"{day.year-1911}.{day:%m.%d}",21),(110,f"{day:%H:%M}",21)):
+            ring.text((75,y),line,font=font(size),fill=color+(230,),anchor="mm")
+        out.alpha_composite(seal.rotate(10,resample=Image.BICUBIC),(342,94))
     buf=io.BytesIO()
     out.convert("RGB").save(buf,"PNG")
     return buf.getvalue()
@@ -169,6 +187,59 @@ def secure(r):
        "Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
        "Referrer-Policy":"no-referrer"})
     return r
+
+@app.get("/join")
+def join():
+    if stage!=3:abort(404)
+    return Response((HERE/"join.html").read_bytes(),mimetype="text/html")
+@app.get("/join/state")
+def join_state():
+    if stage!=3:abort(404)
+    return jsonify(crowd=crowd,people=len(crowd_seen))
+@app.get("/join/qr")
+def join_qr():
+    if stage!=3:abort(404)
+    host=request.host
+    url=("http" if host.startswith("127.0.0.1") else "https")+"://"+host+"/join"
+    out=io.BytesIO()
+    qrcode.make(url,border=2,box_size=12).save(out,format="PNG")
+    return Response(out.getvalue(),mimetype="image/png")
+@app.post("/join/try")
+def join_try():
+    """Run a classmate's attempt through the real checks. A pass is counted but never opens the box."""
+    if stage!=3:abort(404)
+    if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
+    d=request.get_json()
+    if not isinstance(d,dict):abort(400)
+    pid,kind=str(d.get("pid","")),d.get("kind")
+    if not re.fullmatch("[0-9a-f]{16}",pid) or not isinstance(kind,str) or kind not in crowd:abort(400)
+    with lock:
+        now=time.monotonic()
+        if now-crowd_seen.get(pid,-9)<1 or (pid not in crowd_seen and len(crowd_seen)>=300):abort(429)
+        t=task()
+        if kind=="guess":
+            code=str(d.get("code",""))
+            ok=bool(re.fullmatch(r"RS1\.[0-9a-f]{32}",code)) and ticket_ok(t,code)
+            why="沒有這張票"
+        elif kind=="replay":
+            if not used_ticket:return jsonify(text="還沒有用過的票，等第一件投遞完成")
+            ok=ticket_ok(t,used_ticket)
+            why="這張票已經用過"
+        elif kind=="courier":
+            ok=assigned("D02","A101")
+            why="派件表沒有把這件交給 D02"
+        else:
+            if not t or not t["issued"] or not registered():return jsonify(text="還沒有簽收單，等第一件開始投遞")
+            digest=str(d.get("digest",""))
+            try:sig=base64.b64decode(str(d.get("sig","")),validate=True)
+            except ValueError:abort(400)
+            if not re.fullmatch("[0-9a-f]{64}",digest):abort(400)
+            ok=verify(t,digest,sig)
+            why="不是住戶手機的金鑰簽的"
+        crowd_seen[pid]=now
+        crowd[kind][0]+=1
+        crowd[kind][1]+=bool(ok)
+    return jsonify(text="通過檢查！請告訴台上的人" if ok else "擋下："+why)
 
 @app.get("/<page>")
 def page(page):
@@ -189,7 +260,7 @@ def deny(text):
 
 @app.post("/api")
 def api():
-    global ticket,sent_at,visitor_at
+    global ticket,sent_at,visitor_at,used_ticket
     if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
     d=request.get_json()
     if not isinstance(d,dict):abort(400)
@@ -279,7 +350,7 @@ def api():
         if a=="redeem" and uid==t["courier"]:
             code=str(d.get("code",""))
             if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return deny("拒絕非票號內容")
-            if t["status"]!="待核銷" or not secrets.compare_digest(t["ticket_hash"],sha(code.encode())):
+            if not ticket_ok(t,code):
                 return deny("票已使用、逾時或不符")
             if stage==3 and not assigned(uid,item):return deny("派件已變更")
             if stage>=2 and (sha(t["ink"])!=t["digest"] or not verify(t,t["digest"],t["sig"])):
@@ -290,6 +361,7 @@ def api():
                               (op,t["sid"],int(time.time())))
             if result.rowcount!=1:return deny("已過期或重複")
             ticket=""
+            used_ticket=code
             sent_at=time.time()
             event("核銷",op)
             try:send(op,t["boot"])
@@ -420,5 +492,5 @@ def main():
     if a.usb:start_usb(a.usb)
     else:start_mqtt()
     print("http://127.0.0.1:8080/display  |  codes:",HOME/"codes.json",flush=True)
-    serve(app,host="127.0.0.1",port=8080,threads=6,clear_untrusted_proxy_headers=True)
+    serve(app,host="127.0.0.1",port=8080,threads=12,clear_untrusted_proxy_headers=True)
 if __name__=="__main__":main()

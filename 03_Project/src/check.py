@@ -6,6 +6,25 @@ from cryptography.hazmat.primitives.asymmetric import ec,utils
 from PIL import Image,ImageDraw
 from concurrent.futures import ThreadPoolExecutor
 
+def crowd(L,level,enc):
+    """The classroom page runs the real checks, rejects all four tricks and changes no task."""
+    c=L.app.test_client()
+    if level<3:
+        assert c.get("/join").status_code==404
+        return
+    L.crowd_seen.clear()
+    before=tuple(L.task())
+    other=ec.generate_private_key(ec.SECP256R1())
+    r,s=utils.decode_dss_signature(other.sign(b"x",ec.ECDSA(hashes.SHA256())))
+    forged=enc(r.to_bytes(32,"big")+s.to_bytes(32,"big"))
+    head={"X-Bell":"1"}
+    for i,(kind,data) in enumerate(dict(guess=dict(code="RS1."+"0"*32),replay={},courier={},forge=dict(digest="0"*64,sig=forged)).items()):
+        r=c.post("/join/try",json=dict(pid=f"{i:016x}",kind=kind,**data),headers=head)
+        assert r.status_code==200 and r.json["text"].startswith("擋下"),(kind,r.data)
+    assert c.post("/join/try",json=dict(pid=f"{0:016x}",kind="guess"),headers=head).status_code==429
+    assert c.get("/join/state").json["crowd"]=={k:[1,0] for k in L.crowd}
+    assert tuple(L.task())==before and c.get("/join/qr").data.startswith(b"\x89PNG")
+
 def exercise(level):
     import lab as L
     L.setup(level)
@@ -110,6 +129,7 @@ def exercise(level):
     assert screen.get(pic).status_code==403 and screen.get("/state").json["stamp"] is None
     if os.environ.get("SHOW"):Path(os.environ["SHOW"]).write_bytes(resident.get(pic).data)
     post("D01","redeem",False,**req)
+    crowd(L,level,enc)
     v=start("R17")
     exp=sign(v)
     L.db.execute("UPDATE tasks SET deadline=0 WHERE sid=?",(exp["sid"],))

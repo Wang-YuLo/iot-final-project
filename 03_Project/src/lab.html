@@ -2,55 +2,111 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>遠端簽收 · B01</title>
 <style>
-*{box-sizing:border-box}body{font:17px sans-serif;color:#11354a;background:#eef3f4;max-width:740px;margin:auto;padding:14px}
-article,header{border-radius:14px;background:white;padding:16px;margin-bottom:12px}
-header{color:white;background:#163650}h1{font-size:23px;margin:0 0 8px}
-button,input,select{font:inherit;padding:11px;border-radius:8px;border:1px solid #98b4ba;margin:4px;max-width:100%}
-button{background:#00675e;color:white;cursor:pointer}button.other{background:#465867}
-button:disabled{opacity:.4}canvas,video,#view{display:block;width:100%;max-width:500px}
-#view{aspect-ratio:4/3;object-fit:contain;background:#eee}canvas{border:2px dashed #91a8b2;touch-action:none}
-img{max-width:100%}#inkPic{width:48%;vertical-align:top}.ink{border:1px solid #98b4ba;border-radius:8px}#qr{width:min(48vh,65vw);image-rendering:pixelated}
-#msg{color:#aa3913;font-weight:bold}#guide{color:#9df9de;font-size:20px}
-[hidden]{display:none!important}p{margin:9px 0}#ring{font-weight:700;font-size:32px;border-radius:22px;min-height:128px;width:min(92%,420px);display:inline-flex;align-items:center;justify-content:center;gap:20px;touch-action:manipulation}
-#ring svg{width:54px;height:54px}#ring:active{background:#154054}
-#display{text-align:center;padding:12px}#visitor{background:#fff0cd;color:#764009;padding:12px}
-body.kiosk{padding:10px;max-width:800px}body.kiosk header{margin:0 0 8px;padding:14px 20px}body.kiosk #title{font-size:18px}
-body.kiosk #guide{font-size:26px;font-weight:bold}body.kiosk #msg:empty{display:none}body.kiosk #qr{width:min(55vh,65vw)}
-body.kiosk #logout{font-size:13px;padding:6px}#instruction{font-size:18px;color:#365366}
-#sound{float:right;margin:0;padding:7px 12px;background:#234965;border-color:#8eb3cb}
-body.kiosk header[data-cue="ok"]{background:#005447}
-body.kiosk header[data-cue="warn"]{background:#852e20}
-body.kiosk header[data-cue="warn"] #guide{color:#fff4da}
+:root{--g:#2f762e;--g2:#038c00;--pale:#eaf3e9;--line:#c9d3c8;--ink:#2b2b2b;--sub:#5c5c5c;--red:#c4122f;--amber:#9a5b00}
+*{box-sizing:border-box}
+body{font:17px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif;color:var(--ink);background:#f2f2f2;max-width:560px;margin:auto}
+[hidden]{display:none!important}p{margin:0}img{max-width:100%}
+header{background:#fff;border-top:8px solid var(--g2);padding:12px 16px 0}
+h1{font-size:20px;margin:0;color:var(--g);display:flex;justify-content:space-between;align-items:baseline}
+h1 small{font-size:14px;color:var(--sub);font-weight:400}
+#guide{margin:10px -16px 0;padding:14px 16px;background:var(--g);color:#fff;font-size:22px;font-weight:700}
+[data-cue=warn] #guide{background:var(--red)}[data-cue=ok] #guide{background:var(--g2)}
+#summary{color:var(--sub);font-size:14px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
+#summary:empty,#msg:empty,#receipt:empty,#camnote:empty{display:none}
+#msg{margin:12px 16px 0;padding:10px 12px;background:#fff;border-left:5px solid var(--red);color:var(--red);font-weight:700}
+#visitor{margin:12px 16px 0;padding:10px 12px;background:#fff;border-left:5px solid var(--amber);color:var(--amber);font-weight:700}
+main,#login{padding:12px 16px}
+article{background:#fff;border:1px solid var(--line)}
+.pad{padding:14px}
+button,input,select{font:inherit;color:inherit;padding:12px 14px;border:1px solid #9fb09e;border-radius:3px;background:#fff;width:100%;min-height:48px}
+button{cursor:pointer;color:var(--g);font-weight:700}button.go{background:var(--g);border-color:var(--g);color:#fff}
+button.no{color:var(--red);border-color:var(--red)}button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7fb87e;outline-offset:1px}
+.row{display:flex;gap:10px;margin-top:10px}.row>*{flex:1}
+.stack>*+*{margin-top:10px}
+#logout{width:auto;min-height:0;margin-top:12px;padding:6px 12px;font-size:14px;font-weight:400;color:var(--sub);border-color:var(--line)}
+footer{padding:4px 16px 20px;font-size:12px;color:#6b6b6b}
+/* registered-mail slip */
+.slip{width:100%;border-collapse:collapse}
+.slip th,.slip td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left}
+.slip th{width:1%;white-space:nowrap;background:var(--pale);color:var(--g);font-weight:700;border-right:1px solid var(--line)}
+.slip td+th{border-left:1px solid var(--line)}.slip td{font-weight:700}.slip .num{font-size:24px;line-height:1.1;letter-spacing:.04em}
+.bad{color:var(--red)}
+.cap{padding:8px 12px;background:var(--pale);color:var(--g);font-weight:700;border-bottom:1px solid var(--line)}
+#view,video{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#ddd}
+#camnote{padding:8px 12px;color:var(--amber)}
+canvas{display:block;width:100%;touch-action:none;background:linear-gradient(transparent 76%,#9fb09e 76%,#9fb09e 77%,transparent 77%)}
+.ink{display:block;width:100%}
+.none{padding:34px 14px;text-align:center;color:var(--sub)}
+#receipt{padding:12px;color:var(--g);font-weight:700;border-bottom:1px solid var(--line)}
+/* door screen, 800 x 480 */
+body.kiosk{max-width:none;height:100vh;overflow:hidden;background:#fff}
+.kiosk header,.kiosk footer,.kiosk #summary,.kiosk #visitor{display:none}
+.kiosk:has(#main[hidden]) header{display:block}
+.kiosk main{padding:0;height:100vh}
+.kiosk article#display{border:0;height:100vh;display:grid;grid-template-columns:212px 1fr}
+#rail{background:var(--g);color:#fff;padding:18px 0 12px;display:flex;flex-direction:column}
+#rail b{font-size:22px;padding:0 18px}#rail span{font-size:14px;padding:0 18px 12px;color:#dcebdb}
+#steps{list-style:none;margin:0;padding:0;flex:1;font-size:19px}
+#steps li{padding:7px 18px;color:#cfe3ce;display:flex;gap:12px}
+#steps li i{font-style:normal;width:1em;text-align:right}
+#steps li.now{background:#fff;color:var(--g);font-weight:700}
+#steps li.done{color:#fff}
+#tools{display:flex;gap:8px;padding:0 14px}
+#tools button{min-height:0;padding:5px 4px;font-size:13px;font-weight:400;background:transparent;border-color:#8fbb8e;color:#fff}
+#stagearea{position:relative;padding:22px 26px;display:flex;flex-direction:column;min-width:0}
+#kguide{font-size:36px;line-height:1.25;font-weight:700;color:var(--g);padding-right:92px;word-break:keep-all;overflow-wrap:anywhere}
+[data-cue=warn] #kguide{color:var(--red)}
+#left{position:absolute;right:24px;top:20px;text-align:right;font-size:14px;color:var(--sub);line-height:1.2}
+#left b{display:block;font-size:32px;color:var(--ink);font-variant-numeric:tabular-nums}
+#instruction{font-size:19px;color:var(--sub);margin-top:4px}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:28px}
+#ring{width:216px;height:216px;min-height:0;border-radius:50%;background:var(--g2);border:10px solid #fff;box-shadow:0 0 0 3px var(--g2);color:#fff;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:manipulation}
+#ring:active{background:var(--g)}#ring svg{width:74px;height:74px}
+#qr{height:min(300px,64vh);image-rendering:pixelated}
+#inkPic{width:250px;border:1px solid var(--line)}
+#art svg{height:min(318px,66vh);display:block}
+.kiosk #msg{position:fixed;left:212px;right:0;bottom:0;margin:0;padding:12px 26px;border-top:1px solid var(--red)}
+.kiosk #login{max-width:420px}
 </style>
-<header><button hidden id="sound">瀏覽器試音</button><h1 id="title"></h1><div id="summary">B01</div><p id="guide"></p></header>
+<header id="head"><h1><span id="title"></span><small>門鈴 B01</small></h1><p id="guide"></p></header><div id="summary"></div>
 <div id="visitor" hidden>門口有訪客按鈴</div><p id="msg" role="alert"></p>
-<form id="login"><article><select id="uid"></select>
-<input id="pass" type="password" placeholder="角色密碼" autocomplete="current-password" required><button>登入</button></article></form>
+<form id="login"><article class="pad stack"><select id="uid" aria-label="帳號"></select>
+<input id="pass" type="password" placeholder="密碼" autocomplete="current-password" required><button class="go">登入</button></article></form>
 <main hidden id="main">
-<article hidden id="display"><button hidden id="ring"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 35h32l-4-6V18a12 12 0 0 0-24 0v11zM20 40q4 6 8 0M5 17q0-7 5-11M43 17q0-7-5-11"/></svg><span>點我按鈴</span></button><p id="instruction"></p><img hidden id="qr" alt="本次收件票"><img hidden class="ink" id="inkPic" alt="蓋上件號與日期的測試筆跡"></article>
-<article hidden id="resident">
-<button id="pair" hidden>登記這支手機</button>
-<p id="meta"></p><img hidden class="ink" id="inkMine" alt="蓋上件號與日期的簽名"><div hidden id="pending">
-<img id="view" alt="等待相機畫面"><p id="camnote"></p>
-<p>核對上方件號後，在下框簽假名</p>
-<canvas width="500" height="170" id="canvas"></canvas>
-<button class="other" id="clear">清除</button><button id="sign">確認簽收</button>
-<button class="other" id="reject">拒收</button></div>
+<article hidden id="display">
+<div id="rail"><b>智慧門鈴</b><span id="link"></span><ol id="steps"></ol>
+<div id="tools"><button hidden id="sound">瀏覽器試音</button><button id="klogout">登出</button></div></div>
+<div id="stagearea"><p id="kguide"></p><p id="instruction"></p><div id="left" hidden>剩餘秒數<b></b></div>
+<div id="stage"><button hidden id="ring"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 35h32l-4-6V18a12 12 0 0 0-24 0v11zM20 40q4 6 8 0"/></svg><span>按鈴</span></button>
+<img hidden id="qr" alt="本次收件票"><div id="art"></div><img hidden id="inkPic" alt="蓋上件號與日期的測試筆跡"></div></div>
 </article>
-<article hidden id="courier">
-<select id="item"><option>A101</option><option>R17</option><option>X88</option><option>B02</option></select>
-<button id="choose">送出選件</button>
-<p id="receipt"></p><video id="video" muted playsinline hidden></video>
-<button id="scan">開啟相機掃碼</button><button class="other" id="stop">停用鏡頭</button>
-<button class="other" id="replay" disabled>重掃上一張票</button>
-</article><button id="logout" class="other">登出</button></main>
+<article hidden id="resident">
+<div class="pad" id="pairbox" hidden><button class="go" id="pair">登記這支手機</button></div>
+<table class="slip" id="slip" hidden><tr><th>件號</th><td class="num" id="f-item"></td><th>種類</th><td id="f-kind"></td></tr><tr><th>寄件人</th><td id="f-sender"></td><th>訂單</th><td id="f-order"></td></tr></table>
+<p class="none" id="idle">有人投遞時，這裡會出現簽收單</p>
+<img hidden class="ink" id="inkMine" alt="蓋上件號與日期的簽名"><div hidden id="pending">
+<p class="cap">門口影像</p><img id="view" alt="等待相機畫面"><p id="camnote"></p>
+<p class="cap" style="border-top:1px solid var(--line)">收件人簽名（展示請簽假名）</p>
+<canvas width="500" height="170" id="canvas"></canvas>
+<div class="pad"><button class="go" id="sign">確認簽收</button>
+<div class="row"><button id="clear">重簽</button><button class="no" id="reject">拒收</button></div></div></div>
+</article>
+<article hidden id="courier"><p id="receipt"></p>
+<div class="pad stack"><div id="pick" class="stack"><select id="item" aria-label="郵件"><option value="A101">A101　包裹　書店</option><option value="R17">R17　掛號　學校</option><option value="X88">X88　包裹　陌生商店</option><option value="B02">B02　包裹　文具店</option></select>
+<button class="go" id="choose">投遞這一件</button></div>
+<video id="video" muted playsinline hidden></video>
+<button id="scan">掃描收件票</button><button id="stop" hidden>關閉鏡頭</button>
+<button id="replay" disabled>重掃上一張票</button></div>
+</article><button id="logout">登出</button></main>
+<footer>課程展示原型，與中華郵政公司無關。請勿輸入真實姓名或簽名。</footer>
 <script src="/jsQR.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), role=location.pathname.slice(1);
 const users={resident:['U01'],courier:['D01','D02'],display:['B01']};
-$('title').textContent={resident:'住戶簽收',courier:'配送員',display:'門口簽收屏'}[role];
-users[role].forEach(v=>$('uid').add(new Option(v,v)));
+$('title').textContent={resident:'住戶簽收單',courier:'配送作業',display:'門口螢幕'}[role];
+users[role].forEach(v=>$('uid').add(new Option({U01:'U01 住戶',D01:'D01 配送員',D02:'D02 配送員',B01:'B01 門口螢幕'}[v],v)));
 if(role==='display')document.body.classList.add('kiosk');
 // Audio is local to the kiosk. Never block a delivery on speaker availability.
 let audio, muted=false, previousCue='';
@@ -82,16 +138,49 @@ $('sound').onclick=()=>{
  if(muted){$('sound').textContent='開啟音效';return}
  enableAudio();chime('ring');
 };
-const guide={BOOT:'取件後清空並關好兩蓋，鑰匙轉回 OFF；初次復歸請先 ON 兩秒再 OFF',READY:'待機',UNLOCK:'量測空箱後解閂',OPEN:'已解閂，請打開外門',
- LOAD:'打開內蓋放入物品，再關好內蓋',CHECK:'比對光差，請勿碰觸',EMPTY:'沒有偵測到物品，請重新放入',
- PASS:'已確認有物，請關上外門',LOCKING:'正在上鎖',DONE:'上鎖指令已執行，請確認',
- HOLD:'流程暫停，請管理員檢查門閂',CAL:'目前是校正模式'};
-let s={},seen='',lastCode='',stream=null,drawing=false,paint=false,busy=false;
+const guide={BOOT:'清空箱子、關好兩蓋，鑰匙轉 ON 兩秒再轉回 OFF',READY:'待機',UNLOCK:'正在確認空箱，準備開鎖',OPEN:'已開鎖，請打開外門',
+ LOAD:'打開內蓋放入物品，再關好內蓋',CHECK:'正在確認物品，請勿碰觸',EMPTY:'沒有偵測到物品，請重新放入',
+ PASS:'已確認有物，請關上外門',LOCKING:'正在上鎖',DONE:'投遞完成，請輕拉外門確認',
+ HOLD:'流程暫停，請檢查箱子',CAL:'目前是校正模式'};
+const told={
+ resident:{待機:'目前沒有待簽收的郵件',待簽名:'請核對後簽名',待核銷:'已簽收，等配送員掃碼',已交付:'郵件已投入收件箱',待處理:'箱子需要檢查',已拒收:'您已拒收這一件',已失效:'已逾時，等配送員重新投遞',未指派:'目前沒有待簽收的郵件'},
+ courier:{待機:'請選擇要投遞的郵件',選件:'請到門口螢幕按鈴',待簽名:'等待住戶簽名',待核銷:'請掃描門口的收件票',已交付:'投遞完成',待處理:'箱子需要檢查，請聯絡管理員',已拒收:'住戶拒收，請帶回郵件',已失效:'已逾時，請重新選件',未指派:'未指派給您，無法投遞'}};
+const steps=['選件','按鈴','住戶簽名','掃碼','放入物品','關門上鎖'];
+$('steps').innerHTML=steps.map((t,i)=>`<li><i>${i+1}</i>${t}</li>`).join('');
+function stepOf(v){
+ const at={選件:1,待簽名:2,待核銷:3}[v.status];
+ if(at)return at;
+ if(v.phase==='DONE')return 6;
+ return {UNLOCK:3,OPEN:4,LOAD:4,CHECK:4,EMPTY:4,PASS:5,LOCKING:5}[v.phase]??0;
+}
+// Side view of the box: outer door angle, inner lid angle, parcel, arrow, beam.
+function boxArt({outer=0,inner=0,item=0,arrow='',beam=0,mark=''}){
+ const G='#2f762e',W='stroke-width="7" stroke-linecap="round"';
+ const arrows={open:'M84 58 A130 130 0 0 1 158 -22',close:'M158 -22 A130 130 0 0 0 84 58',drop:'M185 -42 V26'};
+ return `<svg viewBox="0 -90 380 356" fill="none" role="img" aria-label="操作示意"><defs><marker id="h" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4122f"/></marker></defs>
+ <path d="M105 84V258H265V84" stroke="${G}" ${W}/><path d="M105 212H265" stroke="${G}" stroke-width="4"/>
+ ${beam?`<path d="M185 206V132" stroke="#c4122f" stroke-width="5" stroke-dasharray="9 8"/>`:''}<circle cx="185" cy="234" r="9" fill="#c4122f"/>
+ ${item?`<g transform="translate(${item===2?'0 -126':'0 0'})"><rect x="137" y="162" width="96" height="46" fill="#d9b27c" stroke="#8a6431" stroke-width="4"/><path d="M185 162V208" stroke="#8a6431" stroke-width="4"/></g>`:''}
+ <g transform="rotate(${inner} 258 122)"><path d="M113 122H257" stroke="#444" ${W}/></g>
+ <g transform="rotate(${outer} 265 80)"><path d="M90 80H265" stroke="${G}" stroke-width="10" stroke-linecap="round"/></g>
+ ${arrow?`<path d="${arrows[arrow]}" stroke="#c4122f" stroke-width="7" marker-end="url(#h)"/>`:''}
+ ${mark==='lock'?`<g stroke="${G}" stroke-width="6"><rect x="42" y="92" width="38" height="32" fill="#fff"/><path d="M50 92V80a11 11 0 0 1 22 0V92"/></g>`:''}
+ ${mark==='warn'?'<path d="M334 150l34 60h-68z" fill="#fff" stroke="#c4122f" stroke-width="7" stroke-linejoin="round"/><path d="M334 172v18M334 199v1" stroke="#c4122f" stroke-width="7" stroke-linecap="round"/>':''}</svg>`;
+}
+function postmark(){
+ const d=new Date(), p=n=>String(n).padStart(2,'0');
+ return `<svg viewBox="0 0 270 270" fill="none" stroke="#2f762e" role="img" aria-label="投遞完成"><g transform="rotate(-9 135 135)"><circle cx="135" cy="135" r="122" stroke-width="7"/><circle cx="135" cy="135" r="108" stroke-width="2"/><path d="M34 100H236M34 172H236" stroke-width="4"/>
+ <g fill="#2f762e" stroke="none" text-anchor="middle" font-weight="700"><text x="135" y="78" font-size="34">投遞完成</text><text x="135" y="149" font-size="37">${d.getFullYear()-1911}.${p(d.getMonth()+1)}.${p(d.getDate())}</text><text x="135" y="206" font-size="25">${p(d.getHours())}:${p(d.getMinutes())}　B01</text></g></g></svg>`;
+}
+const art={UNLOCK:()=>boxArt({beam:1,mark:'lock'}),OPEN:()=>boxArt({arrow:'open'}),LOAD:()=>boxArt({outer:104,inner:88,item:2,arrow:'drop'}),
+ CHECK:()=>boxArt({outer:104,item:1,beam:0}),EMPTY:()=>boxArt({outer:104,beam:1,mark:'warn'}),PASS:()=>boxArt({outer:48,item:1,arrow:'close'}),
+ LOCKING:()=>boxArt({item:1,mark:'lock'}),DONE:postmark,HOLD:()=>boxArt({mark:'warn'}),BOOT:()=>boxArt({}),CAL:()=>boxArt({beam:1})};
+let s={},seen='',drawn='',lastCode='',stream=null,drawing=false,paint=false,busy=false;
 const ctx=$('canvas').getContext('2d');
 function say(t){$('msg').textContent=t}
 function clearInk(){ctx.clearRect(0,0,500,170);paint=false}
 function point(e){const r=$('canvas').getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]}
-$('canvas').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);drawing=true;ctx.beginPath();ctx.lineWidth=5;ctx.moveTo(...point(e))};
+$('canvas').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);drawing=true;ctx.beginPath();ctx.lineWidth=5;ctx.lineCap=ctx.lineJoin='round';ctx.moveTo(...point(e))};
 $('canvas').onpointermove=e=>{if(drawing){ctx.lineTo(...point(e));ctx.stroke();paint=true}};
 $('canvas').onpointerup=$('canvas').onpointercancel=()=>drawing=false;
 $('clear').onclick=clearInk;
@@ -104,14 +193,14 @@ async function post(action,data={}){
 }
 const run=fn=>async e=>{e?.preventDefault();try{say('');await fn();await refresh()}catch(err){say(err.message)}};
 $('login').onsubmit=run(async()=>{await post('login',{uid:$('uid').value,password:$('pass').value});$('pass').value=''});
-$('logout').onclick=run(async()=>{await post('logout');location.reload()});
+$('logout').onclick=$('klogout').onclick=run(async()=>{await post('logout');location.reload()});
 $('ring').onclick=run(async()=>{
  enableAudio();
  $('ring').disabled=true;
  try{await post('ring',{sid:s.status==='選件'?s.sid:null});chime('ring')}
  finally{$('ring').disabled=false}
 });
-$('choose').onclick=run(async()=>{await post('select',{item:$('item').value});say('選件成功，請點門口螢幕按鈴')});
+$('choose').onclick=run(()=>post('select',{item:$('item').value}));
 $('reject').onclick=run(()=>post('reject'));
 function keyDb(){
  return new Promise((ok,bad)=>{const r=indexedDB.open('doorbell-keys',1);
@@ -123,11 +212,11 @@ async function key(value){
  return new Promise((ok,bad)=>{const t=db.transaction('keys','readwrite'),store=t.objectStore('keys');
  const r=value?store.put(value,'U01'):store.get('U01');t.oncomplete=()=>{ok(r.result);db.close()};t.onabort=()=>bad(t.error)});
 }
-const b64=arr=>btoa(String.fromCharCode(...new Uint8Array(arr)));
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
 $('pair').onclick=run(async()=>{
  let k=await key();
  if(!k){k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);await key(k)}
- await post('register',{spki:b64(await crypto.subtle.exportKey('spki',k.publicKey))});say('登記成功');
+ await post('register',{spki:b64(await crypto.subtle.exportKey('spki',k.publicKey))});
 });
 $('sign').onclick=run(async()=>{
  if(!paint)throw Error('請先簽名');
@@ -139,21 +228,21 @@ $('sign').onclick=run(async()=>{
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('');
   sig=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,new TextEncoder().encode(t.prefix+hash)));
  }
- await post('sign',{sid:t.sid,item:t.item,ink,sig});clearInk();say('已簽收，等待配送員掃碼');
+ await post('sign',{sid:t.sid,item:t.item,ink,sig});clearInk();
 });
-function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').hidden=true}
+function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').hidden=$('stop').hidden=true;$('scan').hidden=false}
 $('stop').onclick=stop;
 async function redeem(code){
- if(!/^RS1\.[0-9a-f]{32}$/.test(code))throw Error('非收件票，已拒絕。未開啟連結');
+ if(!/^RS1\.[0-9a-f]{32}$/.test(code))throw Error('這不是收件票，已拒絕，也沒有開啟連結');
  lastCode=code;$('replay').disabled=false;
- await post('redeem',{code,item:$('item').value});say('核銷成功，請看門口指示');
+ await post('redeem',{code,item:s.item||$('item').value});
 }
 $('replay').onclick=run(()=>redeem(lastCode));
 $('scan').onclick=run(async()=>{
  stop();if(!window.jsQR)throw Error('缺少 jsQR，請先執行部署安裝');
  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
  const v=$('video'),c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
- v.srcObject=stream;v.hidden=false;await v.play();
+ v.srcObject=stream;v.hidden=$('stop').hidden=false;$('scan').hidden=true;await v.play();
  const active=stream;
  function scan(){
   if(active!==stream)return;
@@ -172,26 +261,32 @@ async function refresh(){
  if(busy)return;busy=true;
  try{
  const r=await fetch('/state',{cache:'no-store'});
- if(r.status===401){$('main').hidden=true;$('login').hidden=false;return}
+ if(r.status===401){$('main').hidden=true;$('login').hidden=false;$('guide').textContent='請登入';return}
  if(!r.ok)throw Error();
  const v=await r.json();
  if(!users[role].includes(v.uid)){say('這個瀏覽器已登入其他角色。請改用另一台裝置或獨立瀏覽器。');return}
  s=v;$('main').hidden=false;$('login').hidden=true;$(role).hidden=false;
- $('summary').textContent=['Stage '+v.stage,v.uid,v.item,v.status,['選件','待簽名','待核銷'].includes(v.status)?v.remaining+' 秒':''].filter(Boolean).join(' · ');
- $('guide').textContent=v.online?guide[v.phase]||v.phase:'裝置離線';
+ const active=['選件','待簽名','待核銷'].includes(v.status), phase=v.online?v.phase:'offline';
+ $('summary').textContent=[v.uid,v.item,v.status,active?'剩餘 '+v.remaining+' 秒':'','Stage '+v.stage].filter(Boolean).join('　');
+ const waiting=!v.online?'箱子離線':v.phase==='CAL'?guide.CAL:'';
+ $('guide').textContent=waiting||(v.status==='已核銷'?guide[v.phase]:told[role]?.[v.status])||v.status;
+ document.body.dataset.cue=['EMPTY','HOLD','offline'].includes(phase)||v.status==='待處理'?'warn':v.status==='已交付'?'ok':'';
  const id=v.sid+v.status+(v.stamp||'');
  if(role==='display'){
-  $('sound').hidden=false;
-  const phase=v.online?v.phase:'offline';
-  document.querySelector('header').dataset.cue=['EMPTY','HOLD','offline'].includes(phase)?'warn':['PASS','DONE'].includes(phase)?'ok':'';
+  $('logout').hidden=true;$('sound').hidden=false;
   if(previousCue && previousCue!==phase)chime(phase);
   previousCue=phase;
   const signing=v.status==='待簽名', redeeming=v.status==='待核銷', selected=v.status==='選件';
   const ready=v.online && v.phase==='READY';
   $('ring').hidden=!ready||signing||redeeming||v.status==='已核銷'||(!selected&&v.visitor);
-  $('summary').textContent='B01　·　'+(v.online?'已連線':'離線')+((selected||signing||redeeming)?'　·　剩餘 '+v.remaining+' 秒':'');
-  if(ready)$('guide').textContent=selected?'已選件，請按鈴':signing?'已通知住戶，請稍候':redeeming?'住戶已簽收，請掃碼':v.status==='已核銷'?'核銷完成，請稍候':v.visitor?'已通知住戶':v.status==='已拒收'?'住戶已拒收':'歡迎來訪';
-  $('instruction').textContent=!ready?'':selected?'按鈴後會請住戶核對這件配送。':signing?'請將單號朝向鏡頭。':redeeming?'使用配送頁的相機讀取下方票號。':!$('ring').hidden?'一般訪客可直接按鈴。配送請先在手機選件。':'';
+  $('link').textContent='B01　'+(v.online?'已連線':'離線');
+  $('left').hidden=!active;$('left').lastChild.textContent=v.remaining;
+  $('kguide').textContent=!v.online?'箱子離線':!ready?guide[v.phase]||v.phase:selected?'已選件，請按鈴':signing?'已通知住戶，請稍候':redeeming?'住戶已簽收，請掃碼':v.status==='已核銷'?'核銷完成，請稍候':v.visitor?'已通知住戶':v.status==='已拒收'?'住戶已拒收':'歡迎來訪';
+  $('instruction').textContent=!ready?'':selected?'住戶會在手機上核對這件郵件':signing?'請把單號朝向鏡頭':redeeming?'請用配送手機掃描下方收件票':!$('ring').hidden?'訪客請直接按鈴，配送請先在手機選件':'';
+  const now=v.online?stepOf(v):-1;
+  [...$('steps').children].forEach((li,i)=>li.className=i<now?'done':i===now&&v.phase!=='HOLD'?'now':'');
+  const picture=v.online&&!ready&&art[v.phase]?v.phase:'';
+  if(drawn!==picture){$('art').innerHTML=picture?art[picture]():'';drawn=picture}
   if(seen!==id)say('');
   if(seen!==id){
    for(const [el,type] of [['qr','qr'],['inkPic','ink']]){
@@ -201,8 +296,11 @@ async function refresh(){
   }
  }else if(role==='resident'){
   $('visitor').hidden=!v.visitor||v.status==='待簽名';
-  $('pair').hidden=v.stage<2||v.paired;
-  $('meta').textContent=[v.kind,v.sender,v.order].filter(Boolean).join(' · ');
+  $('pairbox').hidden=v.stage<2||v.paired;
+  $('slip').hidden=!v.item;$('idle').hidden=!!v.item;
+  $('f-item').textContent=v.item||'';$('f-kind').textContent=v.kind||'';$('f-sender').textContent=v.sender||'';
+  $('f-order').textContent={未預期包裹:'找不到',符合訂單:'相符',不適用:'掛號免查'}[v.order]||'未查詢';
+  $('f-order').className=v.order==='未預期包裹'?'bad':'';
   $('pending').hidden=v.status!=='待簽名';
   if(seen!==id){
    clearInk();say('');
@@ -213,7 +311,8 @@ async function refresh(){
   if($('pending').hidden)$('view').removeAttribute('src');
  }else{
   $('receipt').textContent=v.receipt||'';
-  if(v.status==='待核銷' && $('msg').textContent.startsWith('選件成功'))say('請掃門口 QR');
+  $('pick').hidden=active||v.status==='已核銷';
+  $('scan').className=v.status==='待核銷'?'go':'';
  }
  seen=id;
  }catch{say('連線中斷，請勿操作');$('ring').hidden=true;$('qr').hidden=true;$('inkPic').hidden=true;seen=''}

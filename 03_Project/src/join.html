@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>你能騙開這個箱子嗎？</title>
+<style>
+:root{--g:#2f762e;--g2:#038c00;--pale:#eaf3e9;--line:#c9d3c8;--ink:#2b2b2b;--sub:#5c5c5c;--red:#c4122f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:17px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif;color:var(--ink);background:#f2f2f2}
+h1{margin:0;color:var(--g)}p{margin:0}
+#play{max-width:560px;margin:auto}
+#play header{background:#fff;border-top:8px solid var(--g2);padding:14px 16px}
+#play h1{font-size:25px;line-height:1.3}#play header p{color:var(--sub);margin-top:4px}
+section{background:#fff;border:1px solid var(--line);margin:12px 16px;padding:14px}
+h2{font-size:19px;margin:0;color:var(--g)}section p{color:var(--sub);font-size:15px;margin:2px 0 10px}
+button{font:inherit;font-weight:700;width:100%;min-height:48px;border:1px solid var(--g);border-radius:3px;background:var(--g);color:#fff}
+button:disabled{opacity:.4}
+output{display:block;font-weight:700;color:var(--red);margin-top:8px}output:empty{display:none}
+canvas{display:block;width:100%;border:1px solid var(--line);touch-action:none;margin-bottom:10px;background:linear-gradient(transparent 76%,#9fb09e 76%,#9fb09e 77%,transparent 77%)}
+footer{padding:0 16px 24px;font-size:12px;color:#6b6b6b}
+#board{height:100vh;background:#fff;display:grid;grid-template-columns:34vw 1fr}
+#side{background:var(--g);color:#fff;padding:4vh 2.4vw;display:flex;flex-direction:column;justify-content:center;gap:2.4vh}
+#side h1{color:#fff;font-size:3.3vw;line-height:1.25}#side img{width:100%;image-rendering:pixelated;background:#fff}#side p{font-size:1.5vw}
+#score{padding:5vh 4vw;display:flex;flex-direction:column;justify-content:center}
+#score table{width:100%;border-collapse:collapse;font-size:2vw}
+#score td,#score th{padding:1.7vh 1vw;border-bottom:1px solid var(--line);text-align:left}
+#score th{color:var(--sub);font-weight:400;font-size:1.4vw}
+#score td+td,#score th+th{text-align:right;font-variant-numeric:tabular-nums}
+#score small{display:block;font-size:1.3vw;color:var(--sub)}
+#total{display:flex;gap:5vw;margin-bottom:4vh}#total div{font-size:1.7vw;color:var(--sub)}
+#total b{display:block;font-size:7.4vw;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}#total .key b{color:var(--g2)}
+</style>
+<div id="play" hidden><header><h1>你能騙開這個箱子嗎？</h1><p>你是詐騙集團，四種手法都試試看</p></header>
+<section><h2>亂猜收件票</h2><p>自己編一張 QR 票號送出去</p><button data-kind="guess">送出假票</button><output></output></section>
+<section><h2>重用舊票</h2><p>拿剛才掃過的那張票再用一次</p><button data-kind="replay">再掃一次</button><output></output></section>
+<section><h2>假冒配送員</h2><p>用 D02 的身分投遞不是他負責的 A101</p><button data-kind="courier">要求投遞</button><output></output></section>
+<section><h2>仿冒簽名</h2><p>替住戶簽名，用你自己手機的金鑰送出</p><canvas width="500" height="170"></canvas><button data-kind="forge">送出假簽名</button><output></output></section>
+<footer>只會送到課堂展示的伺服器。簽名不會儲存，也不會公開，請勿簽真名。</footer></div>
+<div id="board" hidden><div id="side"><h1>你能騙開<br>這個箱子嗎？</h1><img src="/join/qr" alt="參加的 QR Code"><p>掃碼加入，不用安裝</p></div>
+<div id="score"><div id="total"><div>攻擊次數<b id="n">0</b></div><div class="key">通過檢查<b id="ok">0</b></div><div>參加人數<b id="who">0</b></div></div>
+<table><thead><tr><th>手法</th><th>嘗試</th><th>通過</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<script>
+'use strict';
+const $=q=>document.querySelector(q), hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+if(new URLSearchParams(location.search).has('board')){
+ $('#board').hidden=false;
+ const label={guess:['亂猜收件票','票號不存在'],replay:['重用舊票','一張票只能用一次'],courier:['假冒配送員','派件表沒有這個人'],forge:['仿冒簽名','不是住戶手機的金鑰']};
+ const draw=async()=>{try{const v=await (await fetch('/join/state',{cache:'no-store'})).json();
+  let n=0,ok=0;$('#rows').innerHTML=Object.entries(label).map(([k,[a,b]])=>{const [t,o]=v.crowd[k];n+=t;ok+=o;return `<tr><td>${a}<small>${b}</small></td><td>${t}</td><td>${o}</td></tr>`}).join('');
+  $('#n').textContent=n;$('#ok').textContent=ok;$('#who').textContent=v.people}catch{}};
+ draw();setInterval(draw,1000);
+}else{
+ $('#play').hidden=false;
+ let pid=sessionStorage.pid||(sessionStorage.pid=hex(8)), paint=false, down=false;
+ const c=$('canvas'),g=c.getContext('2d'),at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=true;g.lineWidth=5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...at(e))};
+ c.onpointermove=e=>{if(down){g.lineTo(...at(e));g.stroke();paint=true}};c.onpointerup=c.onpointercancel=()=>down=false;
+ document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+  const out=b.nextElementSibling,kind=b.dataset.kind,data={pid,kind};
+  b.disabled=true;out.textContent='';
+  try{
+   if(kind==='guess')data.code='RS1.'+hex(16);
+   if(kind==='forge'){
+    if(!paint)throw Error('先在框裡簽個名');
+    const blob=await new Promise(r=>c.toBlob(r)),raw=await blob.arrayBuffer();
+    const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+    data.digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
+    data.sig=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,raw));
+    g.clearRect(0,0,500,170);paint=false;
+   }
+   const r=await fetch('/join/try',{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify(data)});
+   const j=await r.json().catch(()=>({}));out.textContent=j.text||'太多人同時嘗試，請稍後再按';
+  }catch(e){out.textContent=e.message}
+  setTimeout(()=>b.disabled=false,1100);
+ });
+}
+</script></html>

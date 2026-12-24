@@ -397,6 +397,9 @@ def api():
         if a=="login":
             uid=d.get("uid","")
             if not isinstance(uid,str) or uid not in codes:abort(403)
+            # Read again, so a password set while the server runs works at once.
+            try:codes.update(json.loads((HOME/"codes.json").read_text()))
+            except (OSError,ValueError):pass
             now=time.monotonic()
             recent=[v for v in attempts.get(uid,[]) if now-v<60]
             if len(recent)>=8:abort(429)

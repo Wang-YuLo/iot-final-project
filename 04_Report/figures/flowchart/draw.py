@@ -1,9 +1,9 @@
 """The whole delivery as one road, with every branch under its step.  python draw.py"""
 from pathlib import Path
-G,ROAD,RED="#00693e","#2f8a62","#c8202f";OUT=Path(__file__).resolve().parent;b=[]
-def t(x,y,s,z,w=700,c="#fff"):b.append(f'<text x="{x}" y="{y}" font-size="{z}" font-weight="{w}" fill="{c}" text-anchor="middle">{s}</text>')
+G,ROAD,RED,INK,BG="#00693e","#cfe0d6","#c8202f","#141414","#f3f8f5";OUT=Path(__file__).resolve().parent;b=[]
+def t(x,y,s,z,w=700,c=INK):b.append(f'<text x="{x}" y="{y}" font-size="{z}" font-weight="{w}" fill="{c}" text-anchor="middle">{s}</text>')
 def ic(x,y,code,z,c):b.append(f'<text x="{x}" y="{y+z*.5}" font-size="{z}" fill="{c}" text-anchor="middle" font-family="Segoe Fluent Icons">&#x{code};</text>')
-def path(d,arrow=False,dash=""):b.append(f'<path d="{d}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="{dash}" {"marker-end=\"url(#a)\"" if arrow else ""}/>')
+def path(d,arrow=False,dash=""):b.append(f'<path d="{d}" fill="none" stroke="{G if arrow else '#9fb5a9'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="{dash}" {"marker-end=\"url(#a)\"" if arrow else ""}/>')
 import math
 VW,VH=3520,1980;CELL=[(880,495,0),(2640,495,0),(2640,1485,0),(880,1485,0)];Z=.88   # centre and tilt of each group
 N=[(300,330,"E77B","選件","送貨員選要送的件"),(800,330,"EA8F","按鈴","住戶手機收到通知"),(1300,330,"E722","核對","看件號和門口影像"),
@@ -17,23 +17,23 @@ B=[(0,"E711","不是派給他的件","不能投遞",""),(1,"E916","太久沒完�
 GR=[[],[],[],[]]
 for i,(x,y,c,a,s) in enumerate(N):
     b=GR[i//3]
-    b.append(f'<circle cx="{x}" cy="{y}" r="108" fill="#fff"/>');ic(x,y,c,104,G);t(x,y-192,f"{i+1} {a}",56,900);t(x,y-138,s,34,400)
+    b.append(f'<circle cx="{x}" cy="{y}" r="108" fill="{G}"/>');ic(x,y,c,104,"#fff");t(x,y-192,f"{i+1} {a}",56,900);t(x,y-138,s,34,400)
 for i,c,a,s,u in B:
     b=GR[i//3]
     x,y=N[i][:2];ok=i>9
     if i!=10:path(f"M{x} {y+126}V{y+248}",dash="2 16")
-    b.append(f'<circle cx="{x}" cy="{y+330}" r="70" fill="{ROAD if ok else RED}" stroke="#fff" stroke-width="6"/>');ic(x,y+330,c,62,"#fff");t(x,y+456,a,44);t(x,y+504,s,34,400);t(x,y+546,u,34,400)
-b=GR[0];path("M715 660C560 660 420 600 372 452",True);t(575,600,"重新選件",34)
-b=GR[2];path("M1985 1560C2160 1560 2280 1500 2328 1352",True);t(2130,1500,"再放一次",34)
+    b.append(f'<circle cx="{x}" cy="{y+330}" r="70" fill="#fff" stroke="{G if ok else RED}" stroke-width="7"/>');ic(x,y+330,c,62,G if ok else RED);t(x,y+456,a,44,700,G if ok else RED);t(x,y+504,s,34,400);t(x,y+546,u,34,400)
+b=GR[0];path("M715 660C560 660 420 600 372 452",True);t(575,600,"重新選件",34,700,G)
+b=GR[2];path("M1985 1560C2160 1560 2280 1500 2328 1352",True);t(2130,1500,"再放一次",34,700,G)
 b=GR[3];path("M1215 1560H894",True)
 ORG=[(0,0),(1600,0),(1600,900),(0,900)];b=[]
 def world(i,x,y):
     cx,cy,a=CELL[i];r=math.radians(a);x,y=(x-800)*Z,(y-450)*Z;return cx+x*math.cos(r)-y*math.sin(r),cy+x*math.sin(r)+y*math.cos(r)
 p=lambda i,x:"%.0f %.0f"%world(i,x,330)
 road=f"M{p(0,300)}L{p(0,1300)}C{p(0,1550)} {p(1,50)} {p(1,300)}L{p(1,1300)}C{p(1,1720)} {p(2,1720)} {p(2,1300)}L{p(2,300)}C{p(2,50)} {p(3,1550)} {p(3,1300)}L{p(3,300)}"
-b.append(f'<path d="{road}" fill="none" stroke="{ROAD}" stroke-width="54" stroke-linecap="round"/><path d="{road}" fill="none" stroke="#7fb89d" stroke-width="5" stroke-dasharray="26 26"/>')
+b.append(f'<path d="{road}" fill="none" stroke="{ROAD}" stroke-width="54" stroke-linecap="round"/><path d="{road}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="26 26"/>')
 for (cx,cy,a),(ox,oy),g in zip(CELL,ORG,GR):b.append(f'<g transform="translate({cx} {cy}) rotate({a}) scale({Z}) translate({-ox-800} {-oy-450})">'+"".join(g)+"</g>")
-svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3520 1980" width="3520" height="1980" font-family="\'Noto Sans JP\',\'Noto Sans TC\',sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>'+f'<rect width="3520" height="1980" fill="{G}"/>'+"".join(b)+"</svg>"
+svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3520 1980" width="3520" height="1980" font-family="\'Noto Sans JP\',\'Noto Sans TC\',sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00693e"/></marker></defs>'+f'<rect width="3520" height="1980" fill="{BG}"/>'+"".join(b)+"</svg>"
 from playwright.sync_api import sync_playwright
 (OUT/"流程圖.svg").write_text(svg,encoding="utf-8",newline="\n")
 with sync_playwright() as p:

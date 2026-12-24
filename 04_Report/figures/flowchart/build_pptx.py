@@ -36,8 +36,8 @@ def finish(s,color,move=True):
 TOP=[("Need","沒人在家，簽名被冒用"),("Approach","簽名變成開箱的 QR Code"),("Benefit","不用再跑郵局"),("Competition","和別人差在哪"),("Design","怎麼做的、怎麼跑"),("Plan","做到哪、下一步"),("Valuation","對誰有用"),("Resource","用了什麼")]
 def link(s,x,y,w,h):
     q=shape(s,x,y,w,h,WH,"放大",1);c=q._element.spPr.find(".//{*}srgbClr");etree.SubElement(c,"{http://schemas.openxmlformats.org/drawingml/2006/main}alpha").set("val","0");return q
-def pill(s,dark=False,label="回地圖",to=None):
-    q=shape(s,11.75,.2,1.3,.46,WH if dark else G,"回到大圖",5);put(q.text_frame,label,15,G if dark else WH,True,A.CENTER);q.text_frame.vertical_anchor=V.MIDDLE;PILL.append((s,q,to))
+def pill(s,dark=False,label="回地圖",to=None,x=11.75,y=.2):
+    q=shape(s,x,y,1.3,.46,WH if dark else G,"回到大圖",5);put(q.text_frame,label,15,G if dark else WH,True,A.CENTER);q.text_frame.vertical_anchor=V.MIDDLE;PILL.append((s,q,to))
 D=1.75;POS=[(1.75,1.9),(5.0,1.9),(8.3,1.9),(11.55,1.9),(11.55,5.0),(8.3,5.0),(5.0,5.0),(1.75,5.0)]
 def world(s,k=1,cx=W/2,cy=H/2,labels=True):
     road=[];X=lambda x:(x-cx)*k+W/2;Y=lambda y:(y-cy)*k+H/2
@@ -66,11 +66,13 @@ def note(s,x):s.notes_slide.notes_text_frame.text=x
 s=pr.slides.add_slide(blank);finish(s,WH,False)
 c=shape(s,.92,.75,1.5,.6,RED,"新聞",1);put(c.text_frame,"新聞",24,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
 T(s,2.65,.83,9,.5,"ETtoday　2026.11.02",22,SUB)
-T(s,.92,1.65,11.6,1.2,"「我的包裹咧？」",66,INK,True)
-T(s,.92,2.95,11.6,.7,"物流司機送貨「省一步」　買家查簽收紀錄氣炸提告",30,INK,True)
-for x,a,z,k in((.92,"包裹","沒有送到",INK),(4.95,"簽收紀錄","本人簽收",INK),(8.98,"簽名","司機自己簽的",RED)):
-    T(s,x,4.25,3.9,.5,a,24,SUB,True);T(s,x,4.75,3.9,.9,z,42,k,True)
-T(s,.92,6.35,11.5,.5,"今年 4 月 10 日，新北汐止。司機坦承犯行，檢察官給予緩起訴 1 年",20,SUB)
+T(s,.92,1.5,11.6,1.1,"「我的包裹咧？」",60,INK,True)
+T(s,.92,2.6,11.6,.6,"物流司機送貨「省一步」　買家查簽收紀錄氣炸提告",27,INK,True)
+pic(s,"新聞_ETtoday_20261102.jpg",.92,3.35,w=5.9,alt="新聞配圖：包裹沒收到卻顯示本人簽收")
+T(s,.92,6.75,5.9,.35,"圖：ETtoday（AI 協作圖／記者黃宥寧製作）",13,SUB)
+for i,(a,z,k) in enumerate((("包裹","沒有送到",INK),("簽收紀錄","本人簽收",INK),("簽名","司機自己簽的",RED))):
+    T(s,7.3,3.3+i*1.1,5.2,.4,a,18,SUB,True);T(s,7.3,3.62+i*1.1,5.4,.75,z,36,k,True)
+T(s,7.3,6.62,5.6,.6,"今年 4 月 10 日，新北汐止\n司機坦承犯行，檢察官給予緩起訴 1 年",14,SUB)
 note(s,"今年四月，一位買家一直等不到包裹。去查紀錄，系統寫「本人簽收」。但簽名是司機自己簽的，包裹也不見了。")
 # ---- 2 need
 s=S[1]
@@ -89,7 +91,18 @@ s=extra("Demo：你能代簽嗎？");shots(s,[("全班_1_選身分","1 加入","
 note(s,"切到戰情室投影。全班加入後，在戰情室各點一個住戶和送貨員的號碼，再按門口的門鈴。東西放好、上鎖後，每支手機會同時揭曉真假。")
 s=extra("揭曉：為什麼只有一組打得開");shots(s,[("揭曉_假住戶","假住戶","簽得再像，金鑰不對",RED),("揭曉_真住戶","真住戶","金鑰是登記過的那一把",G),("揭曉_假送貨員","假送貨員","這件不是派給他",RED),("揭曉_真送貨員","真送貨員","這件派給他",G)])
 note(s,"大家簽的名字可以一模一樣，但伺服器認的是手機裡的金鑰。掃到同一個 QR Code 也沒用，因為那件不是派給他。")
-mapslide()
+# ---- 5 flowchart
+LIGHT="F3F8F5"
+def cam(s,x=1760,y=990,k=1):
+    q=W/3520*k;return pic(s,"flowchart/流程圖.png",W/2-x*q,H/2-y*q,W*k,H*k,"!!flow","完整流程圖")
+CELL=[(880,495),(2640,495),(2640,1485),(880,1485)]
+full=pr.slides.add_slide(blank);cam(full);finish(full,LIGHT);ls=[]
+for x,y in CELL:
+    s=pr.slides.add_slide(blank);cam(s,x,y,2.5);pill(s,False,"看全圖",full);finish(s,LIGHT);ls.append((x,y,s))
+for x,y,s in ls:link(full,(x-880)*W/3520,(y-495)*W/3520,W/2,H/2).click_action.target_slide=s
+pill(full,x=6.02,y=3.55)
+s=pr.slides.add_slide(blank);cam(s);pill(s,x=6.02,y=3.55);finish(s,LIGHT)
+HOME=mapslide()
 s=topic(1)
 for x,w,n,a,z,f,h in ((.92,3.2,1,"住戶用手機簽名","看門口影像，確認後才簽","screens/住戶_2_簽名.png",3.75),(4.75,3.9,2,"門口出現 QR Code","只能用一次，180 秒內有效","screens/門口_3_QR.png",0),(9.25,3.2,3,"箱子開一次","放好東西，自動上鎖","screens/門口_5_關門.png",0)):
     c=shape(s,x,1.65,.62,.62,G);put(c.text_frame,str(n),22,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
@@ -107,17 +120,8 @@ for i,r in enumerate(rows):
         c=tb.cell(i,j);c.fill.solid();us=i==5;c.fill.fore_color.rgb=C.from_string(G if us else PALE if i==0 else WH);c.vertical_anchor=V.MIDDLE;p=c.text_frame.paragraphs[0];q=p.add_run();q.text=v;font(q,20,WH if us else G if i==0 or j==0 else INK,us or i==0 or j==0)
 T(s,.92,6.65,11.5,.5,"「未提到」指產品公開說明沒寫到。我們沒有實際測試這些產品。",14,SUB)
 s=topic(4);q=pic(s,"slides_zh/01_系統架構.png",1.7,1.6,w=9.9,alt="四層系統架構");q.crop_top=.08;q.height=I(9.9*9/16*.92)
-def cam(s,x=1760,y=990,k=1):
-    q=W/3520*k;return pic(s,"flowchart/流程圖.png",W/2-x*q,H/2-y*q,W*k,H*k,"!!flow","完整流程圖")
 for f in("02_箱子的裝置","03_網路與閘道","07_多箱與MQTT","04_開箱前三道檢查","05_一次投遞流程"):
     s=pr.slides.add_slide(blank);pic(s,f"slides_zh/{f}.png",0,0,W,H,alt=f);pill(s);finish(s,WH,False)
-CELL=[(880,495),(2640,495),(2640,1485),(880,1485)]
-full=pr.slides.add_slide(blank);cam(full);finish(full,G);ls=[]
-for x,y in CELL:
-    s=pr.slides.add_slide(blank);cam(s,x,y,2.5);pill(s,True,"看全圖",full);finish(s,G);ls.append((x,y,s))
-for x,y,s in ls:link(full,(x-880)*W/3520,(y-495)*W/3520,W/2,H/2).click_action.target_slide=s
-pill(full,True)
-s=pr.slides.add_slide(blank);cam(s);pill(s,True);finish(s,G)
 s=extra("不是送貨員也能用：訪客按鈴");pill(s)
 for i,(a,z) in enumerate((("訪客按鈴","不用先選件"),("住戶看即時影像","60 秒內決定"),("用手機開門","也要登記過的手機簽章"),("放東西、上鎖","和包裹走同一套檢查"))):
     c=shape(s,.92,1.75+i*1.28,.7,.7,G);put(c.text_frame,str(i+1),24,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
@@ -131,7 +135,7 @@ for i,(a,z,done) in enumerate((("遠端簽收","住戶遠端簽名\n送貨員看
     x=.92+i*2.95;c=shape(s,x+.65,1.95,1.4,1.4,G if done else ROAD);put(c.text_frame,str(i+1) if done else "+",40,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
     T(s,x,3.65,2.75,.6,a,28,G,True,A.CENTER);T(s,x,4.35,2.75,1.8,z,20,INK,False,A.CENTER);T(s,x,6.1,2.75,.4,"已完成" if done else "還沒做",18,G if done else SUB,True,A.CENTER)
 s=topic(6)
-for x,a,z in((.92,"住戶","不用趕回家等，\n也不用跑郵局"),(5.0,"送貨員","一次送完，\n不用再跑第二趟"),(9.1,"物流公司","每一件都有\n本人的簽收紀錄")):
+for x,a,z in((.92,"住戶","不用趕回家等，\n也不用跑郵局"),(7.0,"送貨員","一次送完，\n不用再跑第二趟")):
     T(s,x,1.9,3.8,1,a,48,G,True);T(s,x,3.0,3.8,1.6,z,28,INK,True)
 T(s,.92,5.5,11.5,.9,"簽名不只留下紀錄，也是打開箱子的條件",32,G,True)
 s=topic(7)
@@ -139,9 +143,14 @@ for x,a,z in((.92,"硬體","Arduino UNO R3\nRaspberry Pi 4\n7 吋觸控螢幕、
     T(s,x,1.75,3.8,.7,a,34,G,True);T(s,x,2.65,3.8,3.6,z,23)
 s=extra("參考資料");pill(s)
 T(s,.92,1.6,11.6,5.4,"1. 郵件處理規則第 48、50 條\nhttps://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021\n2. ETtoday，物流司機偽造收件人電子簽名，2026-11-02\nhttps://www.ettoday.net/news/20261102/3264586.htm\n3. Ring, Alexa+ Greetings\nhttps://ring.com/support/articles/kc57h/alexa-plus-greetings\n4. Amazon, Key In-Garage Delivery\nhttps://www.aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery\n5. 群睿 SS2508-BOX\nhttps://www.gainwise.com.tw/zh-TW/product/SS2508-BOX.html\n6. Yale, Smart Delivery Box FAQ\nhttps://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD",17)
-m=order[5]
+m=HOME
 for i,q in CIRC:q.click_action.target_slide=TOPIC[i]
 for s,q,to in PILL:q.click_action.target_slide=to or m
+SEC=[10,30,20,180,20,10,12,12,12,12,2,5,5,20,20,25,0,0,25,0,0,0,15,15,10,10,0]
+assert len(SEC)==len(order),len(order)
+for s,x in zip(order,SEC):
+    n=s.notes_slide.notes_text_frame;n.text=(f"【約 {x} 秒】" if x else "【備用，被問到再講】")+(n.text or "")
+print("total",sum(SEC))
 L=pr.slides._sldIdLst;by={pr.part.related_part(e.rId).slide.slide_id:e for e in list(L)}
 for s in order:e=by[s.slide_id];L.remove(e);L.append(e)
 pr.save(sys.argv[2])

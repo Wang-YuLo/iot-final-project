@@ -2,8 +2,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>配送員看到什麼</title>
 <style>
 @font-face{font-family:Bell;src:url(/font.woff2) format("woff2");font-weight:400 900;font-display:swap}
-/* Flat aluminium blue, black type, one green for "go". */
-:root{--field:#b4cbdb;--onfield:#0d161c;--paper:#fff;--ink:#0d161c;--sub:#52626d;--act:#0d161c;--onact:#fff;--bad:#e0262f;--now:#0d161c;--bell:#0d161c;--onbell:#fff;--plate:#fff;--draw:#0d161c;--hole:#b4cbdb;--stamp:#00854a;--focus:#00854a;--r:16px}
+/* Taiwan's pair of street post boxes: green for ordinary mail, red for express. */
+:root{--field:#00693e;--onfield:#fff;--paper:#fff;--ink:#141414;--sub:#5a5f5c;--act:#00693e;--onact:#fff;--bad:#d7192d;--now:#fff;--bell:#c8202f;--onbell:#fff;--plate:#fff;--draw:#141414;--hole:#dfe7e2;--stamp:#00693e;--focus:#ffcf33;--r:0}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}p{margin:0}
 body{margin:0;height:100vh;overflow:hidden;font:400 1.8vw/1.4 Bell,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--paper);display:grid;grid-template-columns:1fr 1fr}
 section{padding:6vh 3.4vw;display:flex;flex-direction:column;height:100vh;background:var(--paper);color:var(--sub)}
@@ -14,27 +14,19 @@ h1{margin:0;font-size:4vw;line-height:1.15;font-weight:900}section>p{font-size:2
 #receipt{white-space:nowrap;font-size:3.9vw;line-height:1.15;font-weight:900}
 table{width:100%;border-spacing:0;font-size:1.75vw}td{padding:1.5vh 0;border-top:2px solid currentColor}td:last-child{text-align:right;font-weight:900;white-space:nowrap}.no{color:var(--no,inherit)}
 #now{position:fixed;right:3.4vw;top:2vh;font-size:1.4vw;color:var(--sub)}.two #now{color:var(--onfield)}
-body[data-cue=ok],body[data-go]{--field:#00854a;--onfield:#fff;--now:#fff}
-.kiosk{background:var(--field)}#stage{height:calc(100vh - 32px);margin:16px 16px 16px 0;border-radius:36px;overflow:hidden}#display{background:var(--field)}
-#steps li{border-radius:9px}canvas,.ink,section{border-width:1px}
+section{cursor:pointer}
 </style>
 <section id="one"><h1>配送員看到簽名</h1><p>蓋上件號和日期的浮水印，不能拿去用在別件</p><div class="body"><img hidden id="ink" alt="蓋上件號與日期的簽名"><span id="wait">等待住戶簽名</span></div></section>
 <section id="two"><h1>配送員只看到結果</h1><p>伺服器用公鑰驗章，簽名圖不給配送員</p><div class="body" id="proof" hidden><p id="receipt"></p><table id="rows"></table></div></section><span id="now"></span>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-let seen='';
-async function join(){
- const code=location.hash.match(/^#i=([\w-]{16,})$/)?.[1];
- if(!code)return;
- history.replaceState(null,'',location.pathname);
- await fetch('/api',{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify({action:'login',invite:code})});
-}
+let seen='',csrf='';
 async function draw(){
  try{
   const r=await fetch('/state',{cache:'no-store'});
-  if(!r.ok){$('now').textContent='請用啟動時印出的投影連結開啟';return}
-  const v=await r.json();
+  if(!r.ok){$('now').textContent='請先登入戰情室';return}
+  const v=await r.json();csrf=v.csrf;
   $('now').textContent=v.item?'件號 '+v.item:'';
   const two=v.view===2;
   document.body.className=two?'two':'';$('one').className=two?'':'now';$('two').className=two?'now':'';
@@ -49,5 +41,7 @@ async function draw(){
   }
  }catch{$('now').textContent='連線中斷'}
 }
-join().catch(()=>{}).finally(()=>{draw();setInterval(draw,800)});
+for(const [id,to] of [['one',1],['two',2]])$(id).onclick=async()=>{
+ await fetch('/api',{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify({action:'view',to,csrf})});draw()};
+draw();setInterval(draw,800);
 </script></html>

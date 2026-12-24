@@ -62,6 +62,14 @@ def extra(t):
     s=pr.slides.add_slide(only);s.shapes.title.left,s.shapes.title.top,s.shapes.title.width,s.shapes.title.height=I(.82),I(.35),I(11.5),I(1.15);r=s.shapes.title.text_frame.paragraphs[0].add_run();r.text=t;font(r,44,G,True)
     finish(s,WH,False);return s
 def note(s,x):s.notes_slide.notes_text_frame.text=x
+# ---- 0 on screen while setting up: the class joins before the clock starts
+s=pr.slides.add_slide(blank);finish(s,WH,False);order.insert(0,order.pop())
+q=shape(s,.75,.75,6,6,PALE,"QR 位置",1);put(q.text_frame,"系統啟動後\n把 QR Code 貼在這裡",24,SUB,False,A.CENTER);q.text_frame.vertical_anchor=V.MIDDLE
+T(s,7.35,.75,5.5,1.7,"請拿出手機\n先加入",46,G,True)
+for i,(a,z) in enumerate((("掃描 QR Code",""),("選住戶或送貨員","送貨員再選一件郵件"),("不要關掉這一頁","等門鈴響"))):
+    c=shape(s,7.35,3.0+i*1.3,.7,.7,G);put(c.text_frame,str(i+1),24,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
+    T(s,8.3,3.05+i*1.3,4.8,.6,a,28,INK,True);T(s,8.3,3.6+i*1.3,4.8,.5,z,20,SUB)
+note(s,"上台準備時就投影這一頁，不算在 8 分鐘內。貼好 QR Code 後先用自己的手機掃一次。")
 # ---- 1 news
 s=pr.slides.add_slide(blank);finish(s,WH,False)
 c=shape(s,.92,.75,1.5,.6,RED,"新聞",1);put(c.text_frame,"新聞",24,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
@@ -88,7 +96,7 @@ def shots(s,ls):
     for i,(f,a,z,k) in enumerate(ls):
         x=.92+i*2.95;T(s,x,1.5,2.85,.45,a,22,k,True);T(s,x,1.95,2.85,.45,z,17,SUB);q=pic(s,f"screens/{f}.png",x,2.5,w=2.45,alt=a);v=1-4.65/(2.45*q.image.size[1]/q.image.size[0]);q.crop_bottom=v;q.height=I(4.65)
 s=extra("Demo：你能代簽嗎？");shots(s,[("全班_1_選身分","1 加入","掃描 QR Code，選身分",G),("住戶_2_簽名","2 門鈴響，簽名","每個住戶都可以簽",G),("送貨員_2_掃描","3 掃描 QR Code","每個送貨員都可以掃",G),("送貨員_3_已送出","4 等結果","箱子只會為一組人打開",G)])
-note(s,"切到戰情室投影。全班加入後，在戰情室各點一個住戶和送貨員的號碼，再按門口的門鈴。東西放好、上鎖後，每支手機會同時揭曉真假。")
+note(s,"簡報停在這一頁，按 Alt+Tab 切到戰情室。在戰情室各點一個住戶和送貨員的號碼，再按門口的門鈴。東西放好、上鎖後，每支手機會同時揭曉真假。揭曉後先開「簽名給誰看」，點左邊再點右邊，之後 Alt+Tab 回簡報，按下一頁。箱子的鑰匙等這些都做完再轉。")
 s=extra("揭曉：為什麼只有一組打得開");shots(s,[("揭曉_假住戶","假住戶","簽得再像，金鑰不對",RED),("揭曉_真住戶","真住戶","金鑰是登記過的那一把",G),("揭曉_假送貨員","假送貨員","這件不是派給他",RED),("揭曉_真送貨員","真送貨員","這件派給他",G)])
 note(s,"大家簽的名字可以一模一樣，但伺服器認的是手機裡的金鑰。掃到同一個 QR Code 也沒用，因為那件不是派給他。")
 # ---- 5 flowchart
@@ -146,11 +154,12 @@ T(s,.92,1.6,11.6,5.4,"1. 郵件處理規則第 48、50 條\nhttps://law.moj.gov.
 m=HOME
 for i,q in CIRC:q.click_action.target_slide=TOPIC[i]
 for s,q,to in PILL:q.click_action.target_slide=to or m
-SEC=[10,30,20,180,20,10,12,12,12,12,2,5,5,20,20,25,0,0,25,0,0,0,15,15,10,10,0]
+SEC=[0,10,30,20,180,20,10,12,12,12,12,2,5,5,20,20,25,0,0,25,0,0,0,0,15,10,10,0]
 assert len(SEC)==len(order),len(order)
 for s,x in zip(order,SEC):
-    n=s.notes_slide.notes_text_frame;n.text=(f"【約 {x} 秒】" if x else "【備用，被問到再講】")+(n.text or "")
+    n=s.notes_slide.notes_text_frame;n.text=(f"【約 {x} 秒】" if x else "【備用，被問到再講】" if 1<order.index(s)<len(order)-1 else "")+(n.text or "")
 print("total",sum(SEC))
+for i in (17,18,20,21,22,23):order[i]._element.set("show","0")   # hidden: network, box, checks, sequence, visitor, who sees the signature
 L=pr.slides._sldIdLst;by={pr.part.related_part(e.rId).slide.slide_id:e for e in list(L)}
 for s in order:e=by[s.slide_id];L.remove(e);L.append(e)
 pr.save(sys.argv[2])

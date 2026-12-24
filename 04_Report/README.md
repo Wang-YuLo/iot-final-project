@@ -9,6 +9,6 @@
 | [01_檢核表資料](01_檢核表資料.md) | 照公告檢核表逐項的內容、圖、參考資料與還要填的數字 |
 | [02_八分鐘講稿](02_八分鐘講稿.md) | 時間表、逐字稿、分工、投影片順序與配色、備案 |
 | [03_評審觀點與問答](03_評審觀點與問答.md) | 強弱項與十八個可能的提問，含哪些情況會失敗 |
-| [figures](figures/) | 01–06 架構與比較圖（英文，SVG 與 PNG，由 [draw.py](figures/draw.py) 產生）、07 畫面、08 三版網頁設計、09 攻擊畫面 |
+| [figures](figures/) | 01–06 架構與比較圖（英文，SVG 與 PNG，由 [draw.py](figures/draw.py) 產生）、07 畫面 |
 
 書面報告尚未撰寫。舊的藍牙題目報告在 [99_Abandoned](../99_Abandoned/Proposal_A_Onboarding/report/)。

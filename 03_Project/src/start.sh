@@ -68,6 +68,28 @@ run broker mosquitto -c "$BELL/$CONF.conf" -v
 sleep 1
 run gateway env PYTHONUNBUFFERED=1 $PY gateway.py "$PORT" --stage "$STAGE"
 run server env PYTHONUNBUFFERED=1 $PY lab.py --stage "$STAGE" --camera "$@"
+# Open the door screen without typing a password (the box has no keyboard). Safe to fail: log in by hand instead.
+for _ in $(seq 30); do curl -fs -m 3 -o /dev/null http://127.0.0.1:8080/display && break; sleep 1; done
+for i in 0 1 2; do kill -0 "${PIDS[$i]}" 2>/dev/null || { echo "Something stopped. Last lines:"; tail -n 5 "$LOGS"/{broker,gateway,server}.log; exit 1; }; done
+SCREEN="http://127.0.0.1:8080/display#i=$($PY -c 'import json,os;print(json.load(open(os.path.expanduser("~/.bell/links.json")))["B01"])')"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(cd "$XDG_RUNTIME_DIR" 2>/dev/null && ls -d wayland-? 2>/dev/null | head -n 1)}"
+VIEW=""
+if [ -n "$WAYLAND_DISPLAY" ]; then VIEW=wayland
+elif [ -S /tmp/.X11-unix/X0 ]; then VIEW=x11; export DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"; fi
+BROWSER="$(command -v chromium || command -v chromium-browser || true)"
+if [ -n "$BROWSER" ] && [ -n "$VIEW" ]; then
+  pkill -f "user-data-dir=$BELL/screen" 2>/dev/null && sleep 1 || true
+  rm -f "$BELL"/screen/Singleton*
+  "$BROWSER" --ozone-platform=$VIEW --user-data-dir="$BELL/screen" --no-first-run --kiosk --noerrdialogs --password-store=basic "$SCREEN" >"$LOGS/screen.log" 2>&1 &
+  KIOSK=$!; sleep 4
+  if kill -0 "$KIOSK" 2>/dev/null; then echo "Box screen: opened on the Pi"
+  else echo "Box screen: the browser closed. Last lines:"; tail -n 5 "$LOGS/screen.log"; echo "Open by hand on the Pi: $SCREEN"; fi
+elif [ -z "$BROWSER" ]; then echo "Box screen: no browser. Run: sudo apt-get install -y chromium"
+else
+  echo "Box screen: the Pi is not showing its desktop, so nothing can open on it. Run once:"
+  echo "  sudo raspi-config nonint do_boot_behaviour B4 && sudo reboot"
+fi
 URL="" TUNNEL_TOKEN=""
 # Asks a public DNS, so a "not found" answer is not remembered by the Pi.
 answers(){ curl -fs -m 5 --doh-url https://1.1.1.1/dns-query -o /dev/null "$URL/resident" || curl -fs -m 5 -o /dev/null "$URL/resident"; }
@@ -87,28 +109,8 @@ unset KEEP_PID KEEP_URL
 OPEN=""
 if [ -n "$URL" ]; then
   echo "Waiting for $URL to open (up to 1 minute). Do not scan before the QR appears."
-  for _ in $(seq 30); do if answers; then OPEN=1; break; fi; sleep 2; done
-fi
-for i in 0 1 2; do kill -0 "${PIDS[$i]}" 2>/dev/null || { echo "Something stopped. Last lines:"; tail -n 5 "$LOGS"/{broker,gateway,server}.log; exit 1; }; done
-# Open the door screen without typing a password (the box has no keyboard). Safe to fail: log in by hand instead.
-SCREEN="http://127.0.0.1:8080/display#i=$($PY -c 'import json,os;print(json.load(open(os.path.expanduser("~/.bell/links.json")))["B01"])')"
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(cd "$XDG_RUNTIME_DIR" 2>/dev/null && ls -d wayland-? 2>/dev/null | head -n 1)}"
-VIEW=""
-if [ -n "$WAYLAND_DISPLAY" ]; then VIEW=wayland
-elif [ -S /tmp/.X11-unix/X0 ]; then VIEW=x11; export DISPLAY=:0 XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"; fi
-BROWSER="$(command -v chromium || command -v chromium-browser || true)"
-if [ -n "$BROWSER" ] && [ -n "$VIEW" ]; then
-  pkill -f "user-data-dir=$BELL/screen" 2>/dev/null && sleep 1 || true
-  rm -f "$BELL"/screen/Singleton*
-  "$BROWSER" --ozone-platform=$VIEW --user-data-dir="$BELL/screen" --no-first-run --kiosk --noerrdialogs --password-store=basic "$SCREEN" >"$LOGS/screen.log" 2>&1 &
-  KIOSK=$!; sleep 4
-  if kill -0 "$KIOSK" 2>/dev/null; then echo "Box screen: opened on the Pi"
-  else echo "Box screen: the browser closed. Last lines:"; tail -n 5 "$LOGS/screen.log"; echo "Open by hand on the Pi: $SCREEN"; fi
-elif [ -z "$BROWSER" ]; then echo "Box screen: no browser. Run: sudo apt-get install -y chromium"
-else
-  echo "Box screen: the Pi is not showing its desktop, so nothing can open on it. Run once:"
-  echo "  sudo raspi-config nonint do_boot_behaviour B4 && sudo reboot"
+  UNTIL=$((SECONDS+60))
+  while [ $SECONDS -lt $UNTIL ]; do if answers; then OPEN=1; break; fi; sleep 2; done
 fi
 echo
 if [ -n "$URL" ] && [ -z "$OPEN" ]; then

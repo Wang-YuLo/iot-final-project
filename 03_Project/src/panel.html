@@ -21,7 +21,7 @@ table{width:100%;border-spacing:0;font-size:1.35vw}td{padding:1vh .8vw 1vh 0;bor
 <form id="login"><h1>戰情室</h1><input id="pass" type="password" inputmode="numeric" placeholder="密碼" autocomplete="current-password" aria-label="密碼" required><button>進入</button><p id="err" role="alert"></p></form>
 <main id="main" hidden><section id="left"><h1>箱子現在</h1><div id="box"></div><p id="step"></p><dl id="facts"></dl></section>
 <section id="mid"><h2 id="ask"></h2><img id="qr" alt="QR Code"><div><b id="ru"></b><div class="chips" id="cu"></div></div><div><b id="rd"></b><div class="chips" id="cd"></div></div></section>
-<section id="right"><header><h2>伺服器紀錄</h2><a href="/show" target="_blank">簽名給誰看</a></header><p id="count"></p><p id="msg"></p><table><tbody id="rows"></tbody></table></section></main>
+<section id="right"><header><h2>伺服器紀錄</h2><a href="/wall" target="_blank">投影 QR Code</a><a href="/show" target="_blank">簽名給誰看</a></header><p id="count"></p><p id="msg"></p><table><tbody id="rows"></tbody></table></section></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);let csrf='',qr='',chips='';

@@ -35,6 +35,7 @@ crowd_log=deque(maxlen=60)   # what the server did with each signature and scan,
 tries=0
 linked=True    # the resident can disconnect the bell
 used_ticket=""
+players=dict(sid="",n=())   # the two genuine phones of the latest classroom delivery
 closed=""      # a finished delivery that the screens no longer show; its record stays in the database
 # What the courier sees after signing: 1 the watermarked signature, 2 only the result. The panel switches it.
 view=1
@@ -120,6 +121,7 @@ def ticket_ok(t,code):
     return bool(t) and t["status"]=="待核銷" and secrets.compare_digest(t["ticket_hash"],sha(code.encode()))
 def online():return time.monotonic()-last_at<2 and bool(last)
 def available():return online() and last["phase"]=="READY"
+def ringable():return online() and last["phase"] in ("READY","DONE")   # after a delivery the bell still shows who is there
 def happened(state):
     visit.update(state=state,at=time.monotonic())
     event("訪客",{"ringing":"按鈴","opening":"住戶開門","refused":"住戶不開門","done":"已投入","check":"箱子要檢查"}[state])
@@ -128,7 +130,7 @@ def follow():
     global visit
     if not visit:return
     state,age=visit["state"],time.monotonic()-visit["at"]
-    if state=="ringing" and (age>LOOK or not available()):visit=None
+    if state=="ringing" and (age>LOOK or not ringable()):visit=None
     elif state=="refused" and age>10:visit=None
     elif state=="opening":
         if not online() or visit["boot"]!=last.get("boot") or (last.get("op")!=visit["op"] and age>5):happened("check")
@@ -153,18 +155,22 @@ def receive(p):
     with lock:
         if abs(time.time()-p["ts"])>2:return
         prev=last
+        # Turned by key: the box stays open for free use until it is empty, closed and the key is OFF.
+        p["freed"]=p["phase"]=="BOOT" and (p.get("pickup")==1 or bool(prev.get("freed")) and prev.get("boot")==p["boot"])
         if p["boot"]==prev.get("boot") and p["seq"]<=prev["seq"]:return
         last=p
         last_at=time.monotonic()
         if p["phase"]!=prev.get("phase"):event("UNO",p["phase"])
         t=task()
         # The key emptied and relocked the box, so every screen goes back to idle.
-        if t and p["phase"]=="READY" and prev.get("phase") not in (None,"READY") and t["status"] in ("已交付","待處理"):
+        if t and p["phase"]=="READY" and prev.get("phase") not in (None,"READY") and t["status"] in ("已交付","待處理") and t["sid"]!=closed:
             closed=t["sid"]
             # The next round needs two new phones: the class has just seen who was genuine.
             if t["status"]=="已交付":
-                if chosen("U01"):db.execute("DELETE FROM keys WHERE owner='U01'")
-                for q in people.values():q["real"]=""
+                for q in people.values():
+                    if not q.get("spent"):continue   # picked for the next round already
+                    if q["real"]=="U01":db.execute("DELETE FROM keys WHERE owner='U01'")
+                    q.update(real="",spent=False)
         expire()
         t=task()
         if not t:return
@@ -350,23 +356,32 @@ def join_state():
             mine=mine if t and mine.get("sid")==t["sid"] else {}
             data.update(n=p["n"],role=p["role"],name=p.get("name",""),key=bool(p.get("spki")),sent=bool(mine))
             if live and p["role"]=="resident":data.update(goods(t["item"]),prefix=record(t,"").decode())
+            if p["role"]=="resident" and visit and not live:
+                data["visit"]=dict(id=visit["id"],state=visit["state"],left=max(0,int(LOOK-time.monotonic()+visit["at"])),can=bool(chosen("U01")) and available())
             if p["role"]=="courier":
                 if p.get("item"):data.update(goods(p["item"]))
                 data["choices"]=[goods(i) for i in ([t["item"]] if live else [i for i in items if assigned("D01",i)])]
             if now=="已交付":   # only the last step tells who was genuine
-                real=p["real"]==("U01" if p["role"]=="resident" else t["courier"])
+                real=players["sid"]==t["sid"] and p["n"] in players["n"]
                 data["reveal"]=dict(real=real,why="" if real else mine.get("why") or "這次沒有參加",at=clock(when(t,"已交付") or time.time()))
     return jsonify(data)
 shot=dict(at=0,jpg=b"")
+looked=-99   # when a resident last looked without a ring; the door says so
 shooting=threading.Lock()
 @app.post("/join/camera")
 def join_camera():
-    """The door for every classmate who plays the resident, only while there is something to sign. Small and shared."""
-    pid=phone(request.get_json(silent=True))
+    """The door for every classmate who plays the resident: to sign, for a visitor, or by pressing the button. Small and shared."""
+    global looked
+    d=request.get_json(silent=True)
+    pid=phone(d)
     with lock:
         expire()
         p,t=people.get(pid),task()
-        if not p or p["role"]!="resident" or not t or t["status"] not in ("待簽名","待核銷"):abort(403)
+        guest=bool(visit) and visit["state"] in ("ringing","opening")
+        if d.get("look") is True and p and p["role"]=="resident":
+            guest=True
+            looked=time.monotonic()
+        if not p or p["role"]!="resident" or not (guest or t and t["status"] in ("待簽名","待核銷")):abort(403)
     if camera is None:abort(503)
     with shooting:
         if time.monotonic()-shot["at"]>.7:
@@ -430,6 +445,7 @@ def page(page):
         f=HOME/"jsQR.js"
         if not f.exists():abort(404)
         return Response(f.read_bytes(),mimetype="application/javascript")
+    if page=="wall":return Response((HERE/"wall.html").read_bytes(),mimetype="text/html")
     if page=="show":return Response((HERE/"show.html").read_bytes(),mimetype="text/html")
     if page not in roles.values():abort(404)
     return Response((HERE/("panel.html" if page=="panel" else "lab.html")).read_bytes(),mimetype="text/html")
@@ -441,6 +457,37 @@ def drawn(d):
     if im.format!="PNG" or im.size!=(500,170):raise ValueError
     if sum(im.convert("RGBA").getchannel("A").histogram()[128:])<30:raise ValueError
     return ink,base64.b64decode(d.get("sig",""),validate=True)
+
+def decide(a,d):
+    """The resident lets a visitor in or not. Returns why it was refused, or None."""
+    if not visit or visit["state"]!="ringing" or d.get("visit")!=visit["id"]:return "訪客已離開或逾時"
+    if a=="refuse":
+        happened("refused")
+        return None
+    if in_use() or not available():return "箱子裡還有包裹，現在只能看，不能開門"
+    # Same rule as a delivery: a password is not enough, the registered phone has to sign.
+    try:sig=base64.b64decode(d.get("sig",""),validate=True)
+    except (ValueError,TypeError):return "簽章格式錯誤"
+    if stage>=2 and not signed(("VISIT|B01|U01|"+visit["id"]).encode(),sig):return "金鑰不是住戶手機的，請用登記的手機開門"
+    visit["op"]=secrets.token_hex(6)
+    happened("opening")
+    note("住戶","替訪客開門",None,"")
+    try:send(visit["op"],visit["boot"])
+    except Exception:
+        happened("check")
+        return "未收到裝置回報，請人工檢查"
+    return None
+@app.post("/join/door")
+def join_door():
+    """Every resident phone can look, but only the one the panel picked can open."""
+    d=request.get_json(silent=True)
+    pid=phone(d)
+    with lock:
+        expire()
+        p=people.get(pid)
+        if not p or p["role"]!="resident" or d.get("action") not in ("admit","refuse"):abort(403)
+        why=decide(d["action"],d) if p["real"]=="U01" else "只有被指定的住戶可以決定"
+    return jsonify(ok=not why,text=why or "")
 
 def accept(t,d):
     """The only way to sign. Returns why it was refused, or None once the code is on the door."""
@@ -535,7 +582,8 @@ def api():
             if who=="U01":
                 db.execute("INSERT OR REPLACE INTO keys VALUES('U01',?)",(p["spki"],))
                 linked=True
-            p["real"]=who
+            p.update(real=who,spent=False)
+            if chosen("U01") and chosen("D01") and visit and visit["state"]=="ringing" and available():visit=None   # the round comes first
             event("指定",f"{who} 手機 {p['n']}")
             return jsonify(ok=True)
         if a=="rename" and uid in NAMES:
@@ -576,21 +624,22 @@ def api():
             event("選件",item)
             return jsonify(ok=True)
         if a=="ring":
-            if uid!="B01" or not available():return deny("門鈴尚未就緒")
+            if uid!="B01" or not ringable():return deny("門鈴尚未就緒")
             if not linked:return deny("住戶沒有連接門鈴")
-            if stage==3 and chosen("U01") and chosen("D01") and registered() and not d.get("sid") and not in_use():
+            if available() and stage==3 and chosen("U01") and chosen("D01") and registered() and not d.get("sid") and not in_use():
                 # Classroom: one press at the door asks every resident to sign.
                 visit=None
                 view=1
                 now=int(time.time())
                 pick=chosen("D01").get("item") or BOOK
+                sid=secrets.token_hex(12)
+                for r in ("U01","D01"):chosen(r)["spent"]=True
+                players.update(sid=sid,n=(chosen("U01")["n"],chosen("D01")["n"]))
                 db.execute("INSERT INTO tasks(sid,item,courier,status,deadline,issued,nonce,stage,boot) VALUES(?,?,?,?,?,?,?,?,?)",
-                    (secrets.token_hex(12),pick,"D01","待簽名",now+CLASS,now,secrets.token_hex(16),stage,last["boot"]))
+                    (sid,pick,"D01","待簽名",now+CLASS,now,secrets.token_hex(16),stage,last["boot"]))
                 event("選件",pick)
                 event("待簽名")
                 kind="delivery"
-            elif stage==3 and not in_use() and any(q["role"] for q in people.values()):
-                return deny("還沒開始，請先在戰情室各點一個號碼")
             elif t and t["status"]=="選件":
                 if d.get("sid")!=t["sid"]:return deny("選件已變更，請重新按鈴")
                 if stage==3 and not assigned(t["courier"],t["item"]):
@@ -610,23 +659,8 @@ def api():
             if announce:announce(kind)
             return jsonify(ok=True)
         if a in ("admit","refuse") and uid=="U01":
-            if not visit or visit["state"]!="ringing" or d.get("visit")!=visit["id"]:return deny("訪客已離開或逾時")
-            if a=="refuse":
-                happened("refused")
-                return jsonify(ok=True)
-            if in_use() or not available():return deny("箱子未就緒")
-            # Same rule as a delivery: a password is not enough, the registered phone has to sign.
-            try:sig=base64.b64decode(d.get("sig",""),validate=True)
-            except (ValueError,TypeError):return deny("簽章格式錯誤")
-            if stage>=2 and not signed(("VISIT|B01|U01|"+visit["id"]).encode(),sig):return deny("金鑰不是住戶手機的，請用登記的手機開門")
-            visit["op"]=secrets.token_hex(6)
-            happened("opening")
-            note(names[uid],"替訪客開門",None)
-            try:send(visit["op"],visit["boot"])
-            except Exception:
-                happened("check")
-                return deny("未收到裝置回報，請人工檢查")
-            return jsonify(ok=True)
+            why=decide(a,d)
+            return deny(why) if why else jsonify(ok=True)
         if not t or d.get("sid")!=t["sid"] or item!=t["item"]:return deny("任務或件號不符")
         if a=="reject" and uid=="U01" and t["status"] in ("待簽名","待核銷"):
             ticket=""
@@ -658,11 +692,13 @@ def state():
         data["linked"]=linked
         if uid=="H01":
             data.update(box=box(),tries=tries,log=[dict(x,why="最後一步揭曉",ok=False) if x["sid"] and not told(x["sid"]) else x for x in list(crowd_log)[:12]],
-                people=[dict(n=p["n"],role=p["role"],real=p["real"] if t and t["status"]=="已交付" and t["sid"]!=closed else "") for p in people.values() if p["role"]],
+                people=[dict(n=p["n"],role=p["role"],real=bool(t) and t["status"]=="已交付" and t["sid"]!=closed and t["sid"]==players["sid"] and p["n"] in players["n"]) for p in people.values() if p["role"]],
                 picked=dict(resident=bool(chosen("U01")),courier=bool(chosen("D01"))),
                 sent={r:sum(1 for p in people.values() if p["role"]==r and t and (p.get("tried") or {}).get("sid")==t["sid"]) for r in ("resident","courier")},
                 sensors={k:last.get(k) for k in ("inner","outer","delta")} if online() else None)
         if uid in names:data["name"]=names[uid]
+        if uid=="B01":data["key"]="on" if last.get("pickup")==1 else "off" if last.get("freed") else ""
+        if uid=="B01":data["watched"]=time.monotonic()-looked<3
         if uid in ("B01","U01","H01") and visit:
             data["visit"]=dict(state=visit["state"],left=max(0,int(LOOK-time.monotonic()+visit["at"])))
             if uid=="U01":data["visit"]["id"]=visit["id"]
@@ -684,13 +720,16 @@ def state():
 
 @app.get("/media/<kind>")
 def media(kind):
+    global looked
     uid=identity()
     with lock:
         expire()
         t=task()
-        # The door camera is for the resident only, and only while someone is waiting there.
+        # The door camera is for the resident only. Looking without a ring is shown at the door.
+        look=kind=="camera" and uid=="U01" and request.args.get("look")=="1"
+        if look:looked=time.monotonic()
         live=(kind=="camera" and uid=="U01" and bool(visit) and visit["state"] in ("ringing","opening")
-              and request.args.get("visit")==visit["id"])
+              and request.args.get("visit")==visit["id"]) or look
         if not live and (not t or request.args.get("sid")!=t["sid"]):abort(403)
         live=live or kind=="camera" and uid=="U01" and t["status"]=="待簽名"
         if kind=="ink":

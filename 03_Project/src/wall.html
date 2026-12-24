@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-Hant" translate="no"><meta charset="utf-8"><meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>投影 QR Code</title>
+<style>
+@font-face{font-family:Bell;src:url(/font.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{--field:#00693e;--onfield:#fff;--ink:#141414;--bad:#d7192d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}p,h1{margin:0}
+body{margin:0;height:100vh;overflow:hidden;font:400 2vw/1.4 Bell,"Noto Sans JP","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fff}
+#login{height:100vh;display:grid;place-content:center;gap:2vh;width:26vw;min-width:280px;margin:auto}
+#login input,#login button{font:inherit;padding:1.4vh 1vw;border:2px solid var(--ink);border-radius:0;width:100%}#login button{background:var(--field);color:#fff;border-color:var(--field);font-weight:900}#err{color:var(--bad);font-weight:700}
+main{height:100vh;display:grid;grid-template-columns:42vw 1fr}
+section{background:var(--field);color:var(--onfield);padding:7vh 3.4vw;display:flex;flex-direction:column;justify-content:space-between}
+#top{font-weight:700}h1{font-size:5.4vw;line-height:1.18;font-weight:900}#sub{font-size:2.3vw;margin-top:3vh}#count{font-size:2.3vw;font-weight:900}
+#plate{display:grid;place-items:center;height:100vh}#qr{width:min(88vh,54vw);image-rendering:pixelated}#big{font-size:17vw;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--field)}
+</style>
+<form id="login" hidden><input id="pass" type="password" inputmode="numeric" placeholder="戰情室密碼" aria-label="戰情室密碼" autocomplete="current-password" required><button>進入</button><p id="err" role="alert"></p></form>
+<main id="main" hidden><section><p id="top">智慧門鈴</p><div><h1 id="title"></h1><p id="sub"></p></div><p id="count"></p></section><div id="plate"><img id="qr" alt="QR Code"><b id="big" hidden></b></div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);let shown='',busy=false;
+$('login').onsubmit=async e=>{e.preventDefault();
+ try{const r=await fetch('/api',{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify({action:'login',uid:'H01',password:$('pass').value})});
+  $('err').textContent=r.ok?'':r.status===429?'試太多次，一分鐘後再試':'密碼不對';$('pass').value='';if(r.ok)draw()}catch{$('err').textContent='連線中斷'}};
+async function draw(){
+ if(busy)return;busy=true;
+ try{
+  const r=await fetch('/state',{cache:'no-store'}),v=r.ok?await r.json():{};
+  const inside=v.uid==='H01';
+  if(r.ok||r.status===401){$('login').hidden=inside;$('main').hidden=!inside}
+  if(!inside)return;
+  // Only totals here. Numbers and results stay on the panel and the phones.
+  const n=role=>v.people.filter(p=>p.role===role).length, all=`住戶 ${n('resident')} 人　送貨員 ${n('courier')} 人`;
+  const open=v.status==='待核銷'||v.status==='已核銷', sign=v.status==='待簽名', done=v.status==='已交付';
+  $('title').textContent=open?'送貨員請掃描開門':sign?'門鈴響了，住戶請簽名':done?'投遞完成':'掃描加入';
+  $('sub').textContent=open?'用手機頁面裡的「掃描投影上的 QR Code」':sign?'看一下門口是誰，在手機上簽名':done?'看你的手機，揭曉你是真的還是假的':'選擇要當住戶還是送貨員，然後等門鈴響';
+  $('count').textContent=open?`已掃描 ${v.sent.courier}／${n('courier')}`:sign?`已簽名 ${v.sent.resident}／${n('resident')}`:all;
+  const src=open?'/media/qr?sid='+v.sid:sign||done?'':'/join/qr';
+  if(shown!==src){shown=src;if(src)$('qr').src=src;else $('qr').removeAttribute('src')}
+  $('qr').hidden=!src;$('big').hidden=!sign;$('big').textContent=sign?v.remaining:'';
+ }catch{$('top').textContent='連線中斷，重新連線中';return}finally{busy=false}
+ $('top').textContent='智慧門鈴';
+}
+$('qr').onerror=()=>shown='';
+draw();setInterval(draw,800);
+</script></html>

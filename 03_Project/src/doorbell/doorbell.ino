@@ -145,12 +145,13 @@ void command(){
   used=0;
 }
 void runBox(bool sample){
-  // Pickup key: hold D12 for 1.5 s to release the latch. The box relocks by itself
+  // Pickup key: hold D12 for 1.5 s to release the latch, any time no delivery is running.
+  // While the key is ON both lids open and close freely. After it is OFF the box relocks by itself
   // once both lids are closed and the light path reads empty three times.
   if(digitalRead(12)==HIGH){resetStart=millis(); resetHeld=false;}
   else if(!resetHeld && millis()-resetStart>=1500){
     resetHeld=true;
-    if(phase==BOOT || phase==DONE || phase==HOLD){
+    if(phase==BOOT || phase==READY || phase==DONE || phase==HOLD){
       drive(RELEASE); strcpy(op,"-"); base=0; armed=true; enter(BOOT);
     }
   }

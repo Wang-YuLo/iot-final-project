@@ -32,6 +32,8 @@ send=None
 crowd={k:[0,0] for k in ("guess","replay","courier","forge")}
 crowd_seen={}
 used_ticket=""
+# What the courier sees after signing: 1 the watermarked signature, 2 only the result. The host switches it.
+view=1
 roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display","H01":"host","P01":"show"}
 # One-time sign-in links, so that a classmate can take a role on their own phone without a password.
 # Using a link signs out the phone that held the role before (its session generation is outdated).
@@ -53,7 +55,8 @@ def update(status):
     db.execute("UPDATE tasks SET status=? WHERE sid=?",(status,task()["sid"]))
     event(status)
 def setup(level):
-    global stage,db,codes,ticket,last,last_at,visitor_at
+    global stage,db,codes,ticket,last,last_at,visitor_at,view
+    view=1
     invites.clear()
     turn.clear()
     visitor_at=None
@@ -163,12 +166,17 @@ def when(t,name):
     row=db.execute("SELECT ts FROM events WHERE sid=? AND event=? ORDER BY rowid DESC LIMIT 1",
                    (t["sid"],name)).fetchone()
     return row[0] if row else None
+def sees_ink():return stage==1 or view==1
+def receipt(t):
+    if not t["op"]:return ""
+    return ("已簽收" if sees_ink() else "簽章已驗證")+" · 林〇〇"
 def stamp(uid,t):
     """Watermark text this viewer may see now, or None."""
     text={"待核銷":"PENDING","已核銷":"PENDING","已交付":"DELIVERED","待處理":"CHECK BOX"}.get(t["status"])
     if not text or not t["ink"]:return None
     if uid in ("U01","P01"):return text   # P01 is the classroom projector
-    # Stage 1 also shows the handwriting at the door. Later stages keep it with the resident.
+    if uid==t["courier"] and sees_ink():return text
+    # Stage 1 also shows the handwriting at the door. Later stages do not.
     if uid=="B01" and stage==1:
         if text=="PENDING" or (text=="DELIVERED" and time.time()-(when(t,"已交付") or 0)<30):return text
     return None
@@ -212,8 +220,9 @@ def stamped(t,text):
 
 @app.after_request
 def secure(r):
-    r.headers.update({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
-       "Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    r.headers.setdefault("Cache-Control","no-store")
+    r.headers.update({"X-Content-Type-Options":"nosniff",
+       "Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
        "Referrer-Policy":"no-referrer"})
     return r
 
@@ -249,11 +258,11 @@ def join_try():
         if kind=="guess":
             code=str(d.get("code",""))
             ok=bool(re.fullmatch(r"RS1\.[0-9a-f]{32}",code)) and ticket_ok(t,code)
-            why="沒有這張票"
+            why="沒有這個開箱碼"
         elif kind=="replay":
-            if not used_ticket:return jsonify(text="還沒有用過的票，等第一件投遞完成")
+            if not used_ticket:return jsonify(text="還沒有用過的開箱碼，等第一件投遞完成")
             ok=ticket_ok(t,used_ticket)
-            why="這張票已經用過"
+            why="這個開箱碼已經用過"
         elif kind=="courier":
             ok=assigned("D02","A101")
             why="派件表沒有把這件交給 D02"
@@ -272,6 +281,10 @@ def join_try():
 
 @app.get("/<page>")
 def page(page):
+    if page=="font.woff2":
+        r=Response((HERE/"font.woff2").read_bytes(),mimetype="font/woff2")
+        r.headers["Cache-Control"]="public, max-age=86400"
+        return r
     if page=="jsQR.js":
         f=HOME/"jsQR.js"
         if not f.exists():abort(404)
@@ -294,7 +307,7 @@ def deny(text):
 
 @app.post("/api")
 def api():
-    global ticket,sent_at,visitor_at,used_ticket
+    global ticket,sent_at,visitor_at,used_ticket,view
     if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
     d=request.get_json()
     if not isinstance(d,dict):abort(400)
@@ -327,6 +340,10 @@ def api():
             if in_use():return deny("投遞進行中，等這一件完成再換手機")
             invite(d["who"],180)
             return jsonify(ok=True)
+        if a=="view" and uid=="H01":
+            if stage<2 or d.get("to") not in (1,2):return deny("這個階段不能切換")
+            view=d["to"]
+            return jsonify(ok=True)
         if a=="register" and uid=="U01" and stage>=2:
             if registered():return deny("已登記，禁止覆寫")
             try:
@@ -346,6 +363,7 @@ def api():
             if stage>=2 and not registered():return deny("請先登記手機")
             db.execute("INSERT INTO tasks(sid,item,courier,status,deadline,nonce,stage,boot) VALUES(?,?,?,?,?,?,?,?)",
                 (secrets.token_hex(12),item,uid,"選件",int(time.time())+120,secrets.token_hex(16),stage,last["boot"]))
+            view=1   # every delivery starts from the watermarked signature
             event("選件",item)
             return jsonify(ok=True)
         if a=="ring":
@@ -391,9 +409,9 @@ def api():
             return jsonify(ok=True)
         if a=="redeem" and uid==t["courier"]:
             code=str(d.get("code",""))
-            if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return deny("拒絕非票號內容")
+            if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return deny("這不是開箱碼")
             if not ticket_ok(t,code):
-                return deny("票已使用、逾時或不符")
+                return deny("開箱碼已使用、逾時或不符")
             if stage==3 and not assigned(uid,item):return deny("派件已變更")
             if stage>=2 and (sha(t["ink"])!=t["digest"] or not verify(t,t["digest"],t["sig"])):
                 return deny("核銷驗章失敗")
@@ -422,6 +440,7 @@ def state():
         data=dict(uid=uid,stage=stage,csrf=session["csrf"],online=online(),
                   phase=last.get("phase","離線") if online() else "離線",
                   paired=bool(registered()),status="待機")
+        data["view"]=1 if sees_ink() else 2
         if uid=="H01":data["open"]=[k for k,(_,end) in invites.items() if time.monotonic()<end]
         if uid in ("B01","U01"):data["visitor"]=visitor_at is not None and time.monotonic()-visitor_at<15
         if not t or uid not in ("U01","B01","P01",t["courier"]):return jsonify(data)
@@ -434,8 +453,7 @@ def state():
             data.update(kind=meta[0],sender=meta[1],prefix=record(t,"").decode() if t["issued"] else "")
             if stage==3:data["order"]="不適用" if meta[0]=="掛號" else ("符合訂單" if known else "未預期包裹")
         if uid=="P01" and t["sig"]:data["checks"]=tampered(t)
-        if uid in ("P01",t["courier"]) and t["op"]:
-            data["receipt"]=("簽章已驗證" if stage>=2 else "已核銷")+" · 林○○"
+        if uid in ("P01",t["courier"]):data["receipt"]=receipt(t)
         return jsonify(data)
 
 @app.get("/media/<kind>")
@@ -453,19 +471,18 @@ def media(kind):
             return Response(out.getvalue(),mimetype="image/png")
         t=task()
         if not t or request.args.get("sid")!=t["sid"]:abort(403)
-        if kind=="camera" and uid=="U01" and t["status"]=="待簽名":
-            if camera is None:abort(503)
-            return Response(camera(),mimetype="image/jpeg")
+        live=kind=="camera" and uid=="U01" and t["status"]=="待簽名"
         if kind=="ink":
             text=stamp(uid,t)
             if not text:abort(403)
             return Response(stamped(t,text),mimetype="image/png")
-        if uid!="B01" or t["status"]!="待核銷":abort(403)
-        if kind=="qr" and ticket:
+        if kind=="qr" and uid=="B01" and t["status"]=="待核銷" and ticket:
             out=io.BytesIO()
             qrcode.make(ticket,border=4,box_size=9).save(out,format="PNG")
             return Response(out.getvalue(),mimetype="image/png")
-        abort(403)
+    if not live:abort(403)
+    if camera is None:abort(503)
+    return Response(camera(),mimetype="image/jpeg")   # outside the lock: the phone asks for frames non-stop
 
 def start_usb(port):
     global send,announce
@@ -509,6 +526,7 @@ def start_camera(flip=False):
     cam=Picamera2()
     cam.configure(cam.create_preview_configuration(main={"size":(640,480),"format":"RGB888"},
                                                    transform=Transform(hflip=flip,vflip=flip)))
+    cam.options["quality"]=60
     cam.start()
     def jpeg():
         out=io.BytesIO()

@@ -1,24 +1,25 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>同一次簽收，兩邊看到的不一樣</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>配送員看到什麼</title>
 <style>
-:root{--g:#0b9444;--deep:#064e3b;--blue:#0284c7;--pale:#e7f4ed;--line:#d3ddd9;--ink:#1e293b;--sub:#475569;--red:#e11d48;--dark:linear-gradient(160deg,#064e3b,#0f172a)}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;font:1.7vw/1.4 "Microsoft JhengHei","PingFang TC","Noto Sans CJK TC","Noto Sans TC",sans-serif;color:var(--ink);background:#f4f7f6}
-header{background:var(--dark);color:#fff;padding:2.6vh 3vw;display:flex;justify-content:space-between;align-items:baseline}
-h1{margin:0;font-size:2.9vw}header span{font-size:1.7vw}
-main{flex:1;min-height:0;padding:3vh 3vw;display:grid;grid-template:minmax(0,1fr) auto/1fr 1fr;gap:3vh 2vw}
-section{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-h2{margin:0;padding:1.4vh 1.6vw;font-size:2vw;color:var(--deep);background:var(--pale);border-bottom:1px solid var(--line)}
-.body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.5vh 1.5vw;font-size:2vw;color:var(--sub)}
-#ink{max-width:100%;max-height:100%}#receipt b{display:block;font-size:3.6vw;color:var(--deep)}
-#proof{grid-column:1/3}#proof table{width:100%;border-spacing:0}
-#proof td{padding:1.1vh 1.6vw;border-top:1px solid var(--line)}#proof tr:first-child td{border-top:0}
-#proof td:last-child{text-align:right;font-weight:700}.yes{color:var(--g)}.no{color:var(--red)}
+@font-face{font-family:Bell;src:url(/font.woff2) format("woff2");font-weight:400 900;font-display:swap}
+/* Flat aluminium blue, black type, one green for "go". */
+:root{--field:#b4cbdb;--onfield:#0d161c;--paper:#fff;--ink:#0d161c;--sub:#52626d;--act:#0d161c;--onact:#fff;--bad:#e0262f;--now:#0d161c;--bell:#0d161c;--onbell:#fff;--plate:#fff;--draw:#0d161c;--hole:#b4cbdb;--stamp:#00854a;--focus:#00854a;--r:16px}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}p{margin:0}
+body{margin:0;height:100vh;overflow:hidden;font:400 1.8vw/1.4 Bell,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--paper);display:grid;grid-template-columns:1fr 1fr}
+section{padding:6vh 3.4vw;display:flex;flex-direction:column;height:100vh;background:var(--paper);color:var(--sub)}
+section.now{background:var(--field);color:var(--onfield)}
+h1{margin:0;font-size:4vw;line-height:1.15;font-weight:900}section>p{font-size:2vw;margin-top:1vh}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:3vh}
+#ink{width:100%;background:#fff}section:not(.now) #ink{opacity:.45}#ink+span{font-size:2vw}
+#receipt{white-space:nowrap;font-size:3.9vw;line-height:1.15;font-weight:900}
+table{width:100%;border-spacing:0;font-size:1.75vw}td{padding:1.5vh 0;border-top:2px solid currentColor}td:last-child{text-align:right;font-weight:900;white-space:nowrap}.no{color:var(--no,inherit)}
+#now{position:fixed;right:3.4vw;top:2vh;font-size:1.4vw;color:var(--sub)}.two #now{color:var(--onfield)}
+body[data-cue=ok],body[data-go]{--field:#00854a;--onfield:#fff;--now:#fff}
+.kiosk{background:var(--field)}#stage{height:calc(100vh - 32px);margin:16px 16px 16px 0;border-radius:36px;overflow:hidden}#display{background:var(--field)}
+#steps li{border-radius:9px}canvas,.ink,section{border-width:1px}
 </style>
-<header><h1>同一次簽收，兩邊看到的不一樣</h1><span id="now"></span></header>
-<main><section><h2>住戶看到：簽名＋浮水印</h2><div class="body"><img hidden id="ink" alt="蓋上件號與日期的簽名"><span id="wait">等待住戶簽名</span></div></section>
-<section><h2>配送員看到：只有驗證結果</h2><div class="body" id="receipt"></div></section>
-<section id="proof"><h2>伺服器用住戶手機登記的公鑰，重驗這張簽名</h2><table id="rows"><tr><td>等待住戶簽名</td></tr></table></section></main>
+<section id="one"><h1>配送員看到簽名</h1><p>蓋上件號和日期的浮水印，不能拿去用在別件</p><div class="body"><img hidden id="ink" alt="蓋上件號與日期的簽名"><span id="wait">等待住戶簽名</span></div></section>
+<section id="two"><h1>配送員只看到結果</h1><p>伺服器用公鑰驗章，簽名圖不給配送員</p><div class="body" id="proof" hidden><p id="receipt"></p><table id="rows"></table></div></section><span id="now"></span>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -34,14 +35,15 @@ async function draw(){
   const r=await fetch('/state',{cache:'no-store'});
   if(!r.ok){$('now').textContent='請用啟動時印出的投影連結開啟';return}
   const v=await r.json();
-  $('now').textContent=[v.item,v.status].filter(Boolean).join('　');
-  $('receipt').innerHTML=v.receipt?'<b></b><span>看不到簽名圖</span>':'還沒有結果';
-  if(v.receipt)$('receipt').firstChild.textContent=v.receipt;
+  $('now').textContent=v.item||'';
+  const two=v.view===2;
+  document.body.className=two?'two':'';$('one').className=two?'':'now';$('two').className=two?'now':'';
+  $('proof').hidden=!two||!v.checks;$('receipt').textContent=v.receipt||'';
   const id=(v.sid||'')+(v.stamp||'');
   if(seen!==id){
    $('ink').hidden=!v.stamp;$('wait').hidden=!!v.stamp;
    if(v.stamp)$('ink').src='/media/ink?sid='+v.sid+'&v='+encodeURIComponent(v.stamp);
-   $('rows').innerHTML=v.checks?v.checks.map(([,ok])=>`<tr><td></td><td class="${ok?'yes':'no'}">${ok?'✓ 通過':'✕ 擋下'}</td></tr>`).join(''):'<tr><td>等待住戶簽名</td></tr>';
+   $('rows').innerHTML=(v.checks||[]).map(([,ok])=>`<tr><td></td><td class="${ok?'yes':'no'}">${ok?'通過':'擋下'}</td></tr>`).join('');
    v.checks?.forEach(([name],i)=>$('rows').rows[i].cells[0].textContent=name);
    seen=id;
   }

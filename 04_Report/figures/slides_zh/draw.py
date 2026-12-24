@@ -27,7 +27,7 @@ for i,(n,e) in enumerate((("介面","Cognition / UI"),("伺服器","Cyber"),("�
 def row(i,items):
     w=(1200-20*(len(items)-1))/len(items)
     for j,t in enumerate(items):f.box(335+j*(w+20),100+i*208+18,w,110,*t)
-row(0,(("住戶手機","核對、簽名"),("送貨員手機","選件、掃描"),("門口螢幕","按鈴、顯示 QR"),("戰情室","即時紀錄")))
+row(0,(("住戶手機","核對、簽名"),("送貨員手機","選件、掃 QR Code"),("門口螢幕","按鈴、顯示 QR"),("戰情室","即時紀錄")))
 row(1,(("派件檢查","人、件號、地址"),("驗章","ECDSA P-256"),("開箱 QR Code","只能用一次"),("SQLite","簽收紀錄")))
 row(2,(("Mosquitto","MQTT broker"),("gateway.py","USB 轉 MQTT")))
 row(3,(("感測器","開關、光線、鑰匙"),("Arduino UNO","控制箱子",True),("致動器","馬達、燈、蜂鳴器")))
@@ -36,7 +36,7 @@ for i,t in enumerate(("HTTPS，經 Cloudflare Tunnel","MQTT over TLS","USB seria
 
 f=figs["02_箱子的裝置"]=Fig("箱子：Connected Things")
 f.text(50,138,"感測器",36,SUB);f.text(1130,138,"致動器",36,SUB)
-f.box(620,160,360,480,"Arduino UNO","C++ 狀態機",True,44,34)
+f.box(620,160,360,480,"Arduino UNO","依步驟控制箱子",True,44,34)
 for i,(p,t) in enumerate((("D3","內蓋開關"),("D4","外門開關"),("A0","光感測器"),("D12","鑰匙開關"))):
     y=160+i*126;f.box(50,y,420,102,t,size=40);f.arrow(470,y+51,608,y+51);f.text(538,y+38,p,30,INK,700,"middle")
 for i,(p,t) in enumerate((("D9","門鎖馬達 SG90"),("D6","箱內紅燈"),("D7, D8","綠燈、紅燈"),("D5","蜂鳴器"))):
@@ -68,7 +68,7 @@ for k,n in zip("CDSRB",("送貨員手機","門口螢幕","伺服器","住戶手�
     x=L[k];f.b.append(f'<path d="M{x} 160V885" stroke="{LINE}" stroke-width="2.5" stroke-dasharray="7 8"/>');f.box(x-140,95,280,70,n,"",k=="S",40)
 def mask(x,y,t,size,fill,w=700):
     n=sum(size if ord(c)>255 else size*.62 for c in t);f.b.append(f'<rect x="{x-n/2-8}" y="{y-size}" width="{n+16}" height="{size*1.25}" fill="#fff"/>');f.text(x,y,t,size,fill,w,"middle")
-for i,(a,b,t,c) in enumerate((("C","S","選件","派給這位嗎？"),("D","S","按鈴",""),("S","R","件號＋即時影像",""),("R","S","簽名＋簽章","驗章通過嗎？"),("S","D","一次性 QR Code",""),("C","S","掃描","還沒用過嗎？"),("S","B","開鎖",""),("B","S","有物、關門、上鎖",""),("S","R","投遞完成",""))):
+for i,(a,b,t,c) in enumerate((("C","S","選件","派給這位嗎？"),("D","S","按鈴",""),("S","R","件號＋即時影像",""),("R","S","簽名＋簽章","驗章通過嗎？"),("S","D","一次性 QR Code",""),("C","S","掃描 QR Code","還沒用過嗎？"),("S","B","開鎖",""),("B","S","有物、關門、上鎖",""),("S","R","投遞完成",""))):
     y=230+i*79;x1,x2=L[a],L[b];d=1 if x2>x1 else -1;f.arrow(x1+4*d,y,x2-6*d,y)
     mask((x1+x2)/2 if abs(x2-x1)<400 else 328 if a=="C" else (x1+x2)/2,y-13,f"{i+1} {t}",33,INK)
     if c:mask(957 if a!="R" else 643,y+11,c,33,RED)

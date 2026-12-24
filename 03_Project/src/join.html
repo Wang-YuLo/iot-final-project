@@ -9,12 +9,15 @@ header,main{max-width:560px;margin:auto}header{background:var(--field);color:var
 h1{font-size:33px;line-height:1.2;font-weight:900}
 main{padding:20px;display:grid;gap:12px}
 button{font:inherit;font-weight:900;font-size:20px;min-height:62px;border:2px solid var(--act);background:var(--act);color:var(--onact)}button:disabled{opacity:.35}button.alt{background:#fff;color:var(--act)}
-#item{font-size:62px;line-height:1;font-weight:900}canvas,video{display:block;width:100%;border:2px solid var(--ink);background:#fff}canvas{touch-action:none}
+#item{font-size:62px;line-height:1;font-weight:900}select{font:inherit;font-weight:700;width:100%;min-height:62px;padding:0 14px;border:2px solid var(--ink);background:#fff;color:var(--ink)}#nocam{background:var(--hole);padding:26px 16px;text-align:center}
+canvas,video{display:block;width:100%;border:2px solid var(--ink);background:#fff}canvas{touch-action:none}
 output{font-size:23px;font-weight:900;color:var(--bad)}output:empty{display:none}
 </style>
 <header><p><span id="who">智慧門鈴</span><span id="box"></span></p><h1 id="guide">你要當誰？</h1></header>
 <main><div id="choose" style="display:grid;gap:12px"><button data-role="resident">我是住戶吳爾羅</button><button data-role="courier" class="alt">我是配送員宋達誠</button></div>
+<select id="pick" aria-label="郵件" hidden><option value="721603584192">4192　包裹　拾頁書店</option><option value="38520110617018">7018　掛號　臺大教務處</option><option value="905512736408">6408　包裹　超值嚴選賣場</option><option value="721603587735">7735　包裹　巷口五金行</option></select><button id="go" hidden>投遞這一件</button>
 <div id="slip" hidden><p id="item"></p><p id="info"></p></div>
+<p id="nocam" hidden>門口的相機畫面只傳給真的住戶</p>
 <canvas id="ink" width="500" height="170" hidden></canvas><button id="send" hidden>確認簽收</button>
 <video id="cam" muted playsinline hidden></video><button id="scan" hidden>掃描投影上的 QR Code</button><output id="out"></output></main>
 <script src="/jsQR.js"></script>
@@ -34,11 +37,15 @@ async function look(){
  if(!v.role)return;
  const me=v.role==='resident', busy=v.step==='sign'||v.step==='scan', sign=me&&busy, scan=!me&&(v.step==='scan'||v.step==='done'&&!!stream);
  $('choose').hidden=true;$('choose').style.display='none';$('who').textContent=(me?'住戶':'配送員')+'　手機 '+v.n;$('box').textContent='箱子'+v.box;
- $('guide').textContent=sign?'請核對後簽名':scan?'請掃描 QR Code':v.step==='sign'?'等住戶簽名':v.step==='done'?'箱子為真的配送員打開了':'等配送員按鈴';
- $('slip').hidden=!busy;if(busy){$('item').textContent=v.item.slice(-4);$('info').textContent=v.kind+'　'+v.sender}
+ if(!v.step&&last)delete sessionStorage.picked;
+ const mine=sessionStorage.picked||'', pick=!me&&!mine&&!scan&&v.step!=='done';
+ $('pick').hidden=$('go').hidden=!pick;$('nocam').hidden=!(sign&&v.step==='sign');
+ $('guide').textContent=pick?'請選擇要投遞的郵件':sign?'請核對後簽名':scan?'請掃描 QR Code':v.step==='sign'?'等住戶簽名':v.step==='done'?'箱子為真的配送員打開了':me?'目前沒有待簽收的郵件':'已選件，等門口按鈴';
+ $('slip').hidden=!busy||pick;if(busy){$('item').textContent=v.item.slice(-4);$('info').textContent=v.kind+'　'+v.sender}
  c.hidden=$('send').hidden=!sign;$('scan').hidden=!scan||!!stream;
  if(!v.step&&last){$('out').textContent='';stop()}last=v.step;
 }
+$('go').onclick=()=>{sessionStorage.picked=$('pick').value;look()};
 async function send(d){const r=await call('try',d),j=await r.json().catch(()=>({}));$('out').textContent=j.ok?'通過':j.text?'擋下：'+j.text:'請稍後再試'}
 $('send').onclick=async()=>{
  if(!paint){$('out').textContent='先簽名';return}

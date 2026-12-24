@@ -1,7 +1,7 @@
 """Draw the slide and report diagrams as SVG and PNG:  python draw.py   (needs playwright and Edge)"""
 from pathlib import Path
 from html import escape
-G,G2,PALE,INK,SUB,RED,LINE,BLUE="#0b9444","#0b9444","#e7f4ed","#1e293b","#475569","#e11d48","#94a3b8","#0284c7"
+G,G2,PALE,INK,SUB,RED,LINE,BLUE="#00693e","#00693e","#f1f4f2","#141414","#5a5f5c","#c8202f","#9aa39e","#141414"
 OUT=Path(__file__).resolve().parent
 class Fig:
     def __init__(s,title,h=900):s.h=h;s.b=[];s.text(50,62,title,36,G,700)
@@ -16,7 +16,7 @@ class Fig:
         for i,t in enumerate(lines):s.text(x+w/2,top+gap*(i+1)+2,t,size,"#fff" if solid else INK,400,"middle")
     def arrow(s,x1,y1,x2,y2,label="",both=False,color=BLUE,dx=0,dy=-10,a="middle",size=20):
         s.b.append(f'<path d="M{x1} {y1}L{x2} {y2}" stroke="{color}" stroke-width="3" marker-end="url(#a)" {"marker-start=\"url(#a)\"" if both else ""}/>')
-        if label:s.text((x1+x2)/2+dx,(y1+y2)/2+dy,label,size,INK if color==BLUE else color,400,a)
+        if label:s.text((x1+x2)/2+dx,(y1+y2)/2+dy,label,size,INK,400,a)
     def svg(s):
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 {s.h}" width="1600" height="{s.h}" font-family="Arial, Helvetica, sans-serif">'
             f'<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{BLUE}"/></marker></defs>'
@@ -26,7 +26,7 @@ figs={}
 f=figs["01_overall_architecture"]=Fig("System architecture: four layers")
 for i,(name,sub) in enumerate((("Cognition / UI","web pages"),("Cyber","Raspberry Pi 4"),("Conversion","Raspberry Pi 4"),("Connected Things","parcel box"))):
     y=100+i*200;f.rect(50,y,1500,140,PALE,PALE);f.text(70,y+64,name,25,G,700);f.text(70,y+94,sub,20,SUB)
-for x,t,l in ((310,"Resident phone",("check photo, sign",)),(625,"Courier phone",("choose item, scan QR",)),(940,"Door screen",("ring bell, show QR",)),(1255,"Audience phones",("try to cheat it",))):f.box(x,115,275,110,t,l)
+for x,t,l in ((310,"Resident phone",("check photo, sign",)),(625,"Courier phone",("choose item, scan QR",)),(940,"Door screen",("ring bell, show QR",)),(1255,"Control panel",("live log, class phones",))):f.box(x,115,275,110,t,l)
 for x,t,l in ((310,"Dispatch check",("right courier, right door",)),(625,"Signature check",("ECDSA P-256",)),(940,"One-time code",("used once, 180 s",)),(1255,"SQLite",("tasks, events, keys",))):f.box(x,315,275,110,t,l)
 f.box(310,515,590,110,"Mosquitto broker",("MQTT over TLS, port 8883",));f.box(940,515,590,110,"gateway.py",("USB serial lines to JSON messages",))
 f.box(310,715,430,110,"Sensors",("2 lid switches, light, key",));f.box(780,715,310,110,"Arduino UNO",("doorbell.ino",),True);f.box(1130,715,400,110,"Actuators",("servo latch, LEDs, buzzer",))

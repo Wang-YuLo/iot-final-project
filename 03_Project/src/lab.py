@@ -1,5 +1,6 @@
 """Single-bell teaching application. Run on the Pi. Never use real identities."""
 import argparse, base64, csv, hashlib, io, json, os, re, secrets, sqlite3, threading, time
+from collections import deque
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import qrcode
@@ -31,6 +32,7 @@ send=None
 # Classroom activity: attempts and passes per trick. Kept in memory only.
 crowd={k:[0,0] for k in ("guess","replay","courier","forge")}
 crowd_seen={}
+crowd_log=deque(maxlen=40)   # what the server did with each attempt, for the projector
 used_ticket=""
 # What the courier sees after signing: 1 the watermarked signature, 2 only the result. The host switches it.
 view=1
@@ -39,10 +41,14 @@ roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display","H01":"h
 # Using a link signs out the phone that held the role before (its session generation is outdated).
 invites={}
 turn={}
-items={"A101":("包裹","書店","D01","B01",True),
-       "R17":("掛號","學校","D01","B01",False),
-       "X88":("包裹","陌生商店","D01","B01",False),
-       "B02":("包裹","文具店","D02","B02",True)}
+# Made-up people, senders and numbers. The last four digits are what people read out loud.
+BOOK,LETTER,SCAM,OTHER="721603584192","38520110617018","905512736408","721603587735"
+items={BOOK:("包裹","拾頁書店","D01","B01",True),
+       LETTER:("掛號","臺大教務處","D01","B01",False),
+       SCAM:("包裹","超值嚴選賣場","D01","B01",False),
+       OTHER:("包裹","巷口五金行","D02","B02",True)}
+names={"U01":"吳爾羅","D01":"宋達誠","D02":"賈明章"}
+WAIT=180   # seconds from the bell to the scan, including the classroom attack
 def sha(buf):return hashlib.sha256(buf).hexdigest()
 def task():
     return db.execute("SELECT * FROM tasks ORDER BY rowid DESC LIMIT 1").fetchone()
@@ -158,9 +164,9 @@ def verify(t,digest,sig):
 
 def tampered(t):
     """Re-run the same check on altered copies, for the projector: only the original record may pass."""
-    other="R17" if t["item"]!="R17" else "A101"
+    other=LETTER if t["item"]!=LETTER else BOOK
     return [["原本這一筆",verify(t,t["digest"],t["sig"])],
-            [f"同一個簽名，件號換成 {other}",verify(dict(t,item=other),t["digest"],t["sig"])],
+            [f"同一個簽名，件號換成 {other[-4:]}",verify(dict(t,item=other),t["digest"],t["sig"])],
             ["同一件，簽名換成另一張",verify(t,sha(t["ink"]+b"x"),t["sig"])]]
 def when(t,name):
     row=db.execute("SELECT ts FROM events WHERE sid=? AND event=? ORDER BY rowid DESC LIMIT 1",
@@ -169,7 +175,7 @@ def when(t,name):
 def sees_ink():return stage==1 or view==1
 def receipt(t):
     if not t["op"]:return ""
-    return ("已簽收" if sees_ink() else "簽章已驗證")+" · 林〇〇"
+    return ("已簽收" if sees_ink() else "簽章已驗證")+" · 吳〇羅"
 def stamp(uid,t):
     """Watermark text this viewer may see now, or None."""
     text={"待核銷":"PENDING","已核銷":"PENDING","已交付":"DELIVERED","待處理":"CHECK BOX"}.get(t["status"])
@@ -200,7 +206,7 @@ def stamped(t,text):
     pen=ImageDraw.Draw(out)
     pen.rectangle((0,170,500,250),fill="white")
     pen.line((0,171,500,171),fill=color+(255,),width=3)
-    pen.text((14,180),f"{t['item']}  B01  {text}",font=font(22),fill=color+(255,))
+    pen.text((14,180),f"{t['item']}  B01  {text}",font=font(17),fill=color+(255,))
     pen.text((14,209),"Signed     "+clock(signed),font=font(15),fill=(60,60,60))
     pen.text((14,229),"Delivered  "+(clock(done) if text=="DELIVERED" else "waiting for box sensors" if text=="PENDING" else "not confirmed"),font=font(15),fill=(60,60,60))
     if text=="DELIVERED":
@@ -211,7 +217,7 @@ def stamped(t,text):
         ring.line((14,56,136,56),fill=color+(230,),width=3)
         ring.line((14,94,136,94),fill=color+(230,),width=3)
         day=datetime.fromtimestamp(done or time.time(),timezone(timedelta(hours=8)))
-        for y,line,size in ((40,t["item"],21),(75,f"{day.year-1911}.{day:%m.%d}",21),(110,f"{day:%H:%M}",21)):
+        for y,line,size in ((40,t["item"][-4:],24),(75,f"{day.year-1911}.{day:%m.%d}",21),(110,f"{day:%H:%M}",21)):
             ring.text((75,y),line,font=font(size),fill=color+(230,),anchor="mm")
         out.alpha_composite(seal.rotate(10,resample=Image.BICUBIC),(342,94))
     buf=io.BytesIO()
@@ -230,10 +236,24 @@ def secure(r):
 def join():
     if stage!=3:abort(404)
     return Response((HERE/"join.html").read_bytes(),mimetype="text/html")
+def under_attack():
+    """There is a real ticket waiting at the door right now."""
+    t=task()
+    return bool(t) and t["status"]=="待核銷" and available()
 @app.get("/join/state")
 def join_state():
     if stage!=3:abort(404)
-    return jsonify(crowd=crowd,people=len(crowd_seen))
+    with lock:
+        expire()
+        live=under_attack()
+        data=dict(live=live,crowd=crowd,people=len(crowd_seen),
+                  box="離線" if not online() else "鎖著" if last["phase"] in ("READY","DONE","UNLOCK") else "開了" if last["phase"] in ("OPEN","LOAD","CHECK","EMPTY","PASS")
+                  else "上鎖中" if last["phase"]=="LOCKING" else "要檢查" if last["phase"]=="HOLD" else "準備中")
+        if live:data["prefix"]=record(task(),"").decode()
+        if "board" in request.args:data["log"]=list(crowd_log)
+    return jsonify(data)
+def note(who,what,why):
+    crowd_log.appendleft(dict(at=datetime.now(timezone(timedelta(hours=8))).strftime("%H:%M:%S"),who=who,what=what,why=why or "通過，開鎖",ok=not why))
 @app.get("/join/qr")
 def join_qr():
     if stage!=3:abort(404)
@@ -244,7 +264,7 @@ def join_qr():
     return Response(out.getvalue(),mimetype="image/png")
 @app.post("/join/try")
 def join_try():
-    """Run a classmate's attempt through the real checks. A pass is counted but never opens the box."""
+    """A classmate's attempt goes through redeem(), the same function a real scan uses. If it passes, the box opens."""
     if stage!=3:abort(404)
     if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
     d=request.get_json()
@@ -254,30 +274,33 @@ def join_try():
     with lock:
         now=time.monotonic()
         if now-crowd_seen.get(pid,-9)<1 or (pid not in crowd_seen and len(crowd_seen)>=300):abort(429)
+        expire()
+        if not under_attack():return jsonify(text="現在沒有等待開箱的包裹，等住戶簽完名再試")
         t=task()
         if kind=="guess":
             code=str(d.get("code",""))
-            ok=bool(re.fullmatch(r"RS1\.[0-9a-f]{32}",code)) and ticket_ok(t,code)
-            why="沒有這個開箱碼"
+            if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return jsonify(text="要 32 個字，只能用 0–9 和 a–f")
+            what="亂猜開箱碼 "+code[4:12]+"…"
+            why=redeem(t,t["courier"],code)
         elif kind=="replay":
-            if not used_ticket:return jsonify(text="還沒有用過的開箱碼，等第一件投遞完成")
-            ok=ticket_ok(t,used_ticket)
-            why="這個開箱碼已經用過"
+            if not used_ticket:return jsonify(text="還沒有用過的開箱碼")
+            what="重用舊碼 "+used_ticket[4:12]+"…"
+            why=redeem(t,t["courier"],used_ticket)
         elif kind=="courier":
-            ok=assigned("D02","A101")
-            why="派件表沒有把這件交給 D02"
+            what="拿真的開箱碼，用"+names["D02"]+"的帳號"
+            why=redeem(t,"D02" if t["courier"]!="D02" else "D01",ticket)
         else:
-            if not t or not t["issued"] or not registered():return jsonify(text="還沒有簽收單，等第一件開始投遞")
             digest=str(d.get("digest",""))
             try:sig=base64.b64decode(str(d.get("sig","")),validate=True)
             except ValueError:abort(400)
             if not re.fullmatch("[0-9a-f]{64}",digest):abort(400)
-            ok=verify(t,digest,sig)
-            why="不是住戶手機的金鑰簽的"
+            what="仿冒簽名 "+digest[:8]+"…"
+            why="金鑰不是住戶手機的" if not verify(t,digest,sig) else redeem(t,t["courier"],ticket)
         crowd_seen[pid]=now
         crowd[kind][0]+=1
-        crowd[kind][1]+=bool(ok)
-    return jsonify(text="通過檢查！請告訴台上的人" if ok else "擋下："+why)
+        crowd[kind][1]+=not why
+        note("手機 "+pid[:4],what,why)
+    return jsonify(text="擋下："+why if why else "通過，箱子打開了")
 
 @app.get("/<page>")
 def page(page):
@@ -291,6 +314,28 @@ def page(page):
         return Response(f.read_bytes(),mimetype="application/javascript")
     if page not in roles.values():abort(404)
     return Response((HERE/("show.html" if page=="show" else "lab.html")).read_bytes(),mimetype="text/html")
+
+def redeem(t,uid,code):
+    """The only way to open the box. Returns why it was refused, or None once the unlock command is sent."""
+    global ticket,sent_at,used_ticket
+    if uid!=t["courier"]:return "這件不是派給"+names[uid]
+    if not ticket_ok(t,code):
+        return "開箱碼已使用或逾時" if t["status"]!="待核銷" else "這個碼已經用過" if code==used_ticket else "沒有這個開箱碼"
+    if stage==3 and not assigned(uid,t["item"]):return "派件已變更"
+    if stage>=2 and (sha(t["ink"])!=t["digest"] or not verify(t,t["digest"],t["sig"])):return "核銷驗章失敗"
+    op=secrets.token_hex(6)
+    # Conditional update is committed before dispatch. No retry on ambiguous delivery.
+    result=db.execute("UPDATE tasks SET status='已核銷',op=? WHERE sid=? AND status='待核銷' AND deadline>?",
+                      (op,t["sid"],int(time.time())))
+    if result.rowcount!=1:return "已過期或重複"
+    ticket=""
+    used_ticket=code
+    sent_at=time.time()
+    event("核銷",op)
+    try:send(op,t["boot"])
+    except Exception:
+        update("待處理")
+        return "未收到裝置回報，請人工檢查"
 
 def identity():
     uid=session.get("uid")
@@ -307,7 +352,7 @@ def deny(text):
 
 @app.post("/api")
 def api():
-    global ticket,sent_at,visitor_at,used_ticket,view
+    global ticket,visitor_at,view
     if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
     d=request.get_json()
     if not isinstance(d,dict):abort(400)
@@ -362,7 +407,7 @@ def api():
             if t and t["status"] in ("選件","待簽名","待核銷","已核銷"):return deny("已有任務")
             if stage>=2 and not registered():return deny("請先登記手機")
             db.execute("INSERT INTO tasks(sid,item,courier,status,deadline,nonce,stage,boot) VALUES(?,?,?,?,?,?,?,?)",
-                (secrets.token_hex(12),item,uid,"選件",int(time.time())+120,secrets.token_hex(16),stage,last["boot"]))
+                (secrets.token_hex(12),item,uid,"選件",int(time.time())+WAIT,secrets.token_hex(16),stage,last["boot"]))
             view=1   # every delivery starts from the watermarked signature
             event("選件",item)
             return jsonify(ok=True)
@@ -374,7 +419,7 @@ def api():
                     update("未指派")
                     return deny("未指派或地址不符")
                 now=int(time.time())
-                db.execute("UPDATE tasks SET deadline=?,issued=? WHERE sid=?",(now+120,now,t["sid"]))
+                db.execute("UPDATE tasks SET deadline=?,issued=? WHERE sid=?",(now+WAIT,now,t["sid"]))
                 update("待簽名")
                 kind="delivery"
             else:
@@ -407,28 +452,12 @@ def api():
                  (ink,digest,sig,sha(ticket.encode()),t["sid"]))
             event("待核銷")
             return jsonify(ok=True)
-        if a=="redeem" and uid==t["courier"]:
+        if a=="redeem" and roles[uid]=="courier":
             code=str(d.get("code",""))
             if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return deny("這不是開箱碼")
-            if not ticket_ok(t,code):
-                return deny("開箱碼已使用、逾時或不符")
-            if stage==3 and not assigned(uid,item):return deny("派件已變更")
-            if stage>=2 and (sha(t["ink"])!=t["digest"] or not verify(t,t["digest"],t["sig"])):
-                return deny("核銷驗章失敗")
-            op=secrets.token_hex(6)
-            # Conditional update is committed before dispatch. No retry on ambiguous delivery.
-            result=db.execute("UPDATE tasks SET status='已核銷',op=? WHERE sid=? AND status='待核銷' AND deadline>?",
-                              (op,t["sid"],int(time.time())))
-            if result.rowcount!=1:return deny("已過期或重複")
-            ticket=""
-            used_ticket=code
-            sent_at=time.time()
-            event("核銷",op)
-            try:send(op,t["boot"])
-            except Exception:
-                update("待處理")
-                return deny("未收到裝置回報，請人工檢查")
-            return jsonify(ok=True)
+            why=redeem(t,uid,code)
+            note(names[uid],"掃描門口的 QR Code",why)
+            return deny(why) if why else jsonify(ok=True)
         return deny("角色、期限或順序不符")
 
 @app.get("/state")

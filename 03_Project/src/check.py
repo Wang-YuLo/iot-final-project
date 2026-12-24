@@ -6,24 +6,30 @@ from cryptography.hazmat.primitives.asymmetric import ec,utils
 from PIL import Image,ImageDraw
 from concurrent.futures import ThreadPoolExecutor
 
-def crowd(L,level,enc):
-    """The classroom page runs the real checks, rejects all four tricks and changes no task."""
+def crowd(L,level,enc,ops,req):
+    """With a real code waiting at the door, all four tricks reach redeem() or verify() and none opens the box."""
     c=L.app.test_client()
+    head={"X-Bell":"1"}
     if level<3:
         assert c.get("/join").status_code==404
         return
-    L.crowd_seen.clear()
-    before=tuple(L.task())
+    def go(i,kind,**data):return c.post("/join/try",json=dict(pid=f"{i:016x}",kind=kind,**data),headers=head)
+    L.crowd_seen.clear();L.crowd_log.clear()
+    for v in L.crowd.values():v[:]=[0,0]
+    before,sent=tuple(L.task()),len(ops)
+    v=c.get("/join/state?board").json
+    assert v["live"] and v["box"]=="鎖著" and v["log"]==[] and req["code"] not in str(v)
     other=ec.generate_private_key(ec.SECP256R1())
-    r,s=utils.decode_dss_signature(other.sign(b"x",ec.ECDSA(hashes.SHA256())))
+    r,s=utils.decode_dss_signature(other.sign((v["prefix"]+"0"*64).encode(),ec.ECDSA(hashes.SHA256())))
     forged=enc(r.to_bytes(32,"big")+s.to_bytes(32,"big"))
-    head={"X-Bell":"1"}
+    L.used_ticket=L.used_ticket or "RS1."+"1"*32
     for i,(kind,data) in enumerate(dict(guess=dict(code="RS1."+"0"*32),replay={},courier={},forge=dict(digest="0"*64,sig=forged)).items()):
-        r=c.post("/join/try",json=dict(pid=f"{i:016x}",kind=kind,**data),headers=head)
+        r=go(i,kind,**data)
         assert r.status_code==200 and r.json["text"].startswith("擋下"),(kind,r.data)
-    assert c.post("/join/try",json=dict(pid=f"{0:016x}",kind="guess"),headers=head).status_code==429
-    assert c.get("/join/state").json["crowd"]=={k:[1,0] for k in L.crowd}
-    assert tuple(L.task())==before and c.get("/join/qr").data.startswith(b"\x89PNG")
+    assert go(0,"guess").status_code==429
+    v=c.get("/join/state?board").json
+    assert v["crowd"]=={k:[1,0] for k in L.crowd} and len(v["log"])==4 and req["code"][4:12] not in str(v["log"])
+    assert tuple(L.task())==before and len(ops)==sent and c.get("/join/qr").data.startswith(b"\x89PNG")
 
 def invites(L,level,users,pk_spki):
     """A one-time link moves a role to another phone, only between deliveries, and only once."""
@@ -124,23 +130,23 @@ def exercise(level):
         assert "checks" not in courier.get("/state").json
         return dict(sid=sid,item=item,code=L.ticket)
     if level==3:
-        post("D02","select",False,item="A101")
-        post("D02","select",False,item="B02")
+        post("D02","select",False,item=L.BOOK)
+        post("D02","select",False,item=L.OTHER)
         assert resident.get("/sign?item=A101").status_code==404
-        post("U01","sign",False,item="A101",sid="fake")
-        v=start("X88")
+        post("U01","sign",False,item=L.BOOK,sid="fake")
+        v=start(L.SCAM)
         assert v["order"]=="未預期包裹"
-        post("U01","reject",item="X88",sid=v["sid"])
-        v=start("R17");assert v["order"]=="不適用"
+        post("U01","reject",item=L.SCAM,sid=v["sid"])
+        v=start(L.LETTER);assert v["order"]=="不適用"
         sign(v)
-        post("D01","redeem",item="R17",sid=v["sid"],code=L.ticket)
+        post("D01","redeem",item=L.LETTER,sid=v["sid"],code=L.ticket)
         tick(phase="HOLD",op=ops[-1])
         assert L.task()["status"]=="待處理"
         ops.clear()
-    v=start("A101")
+    v=start(L.BOOK)
     if level==3:assert v["order"]=="符合訂單"
     req=sign(v)
-    post("D01","redeem",False,**dict(req,item="R17"))
+    post("D01","redeem",False,**dict(req,item=L.LETTER))
     post("D01","redeem",False,**dict(req,code="https://example.invalid"))
     post("D02","redeem",False,**req)
     if level>=2:
@@ -148,6 +154,7 @@ def exercise(level):
         post("D01","redeem",False,**req)
         L.db.execute("UPDATE tasks SET nonce=? WHERE sid=?",(v["prefix"].split("|")[-2],req["sid"]))
     assert not ops
+    crowd(L,level,enc,ops,req)
     def scan(_):
         c,csrf=login("D01")
         return c.post("/api",json=dict(action="redeem",csrf=csrf,**req),headers={"X-Bell":"1"}).status_code
@@ -169,8 +176,18 @@ def exercise(level):
     assert screen.get(pic).status_code==403 and screen.get("/state").json["stamp"] is None
     if os.environ.get("SHOW"):Path(os.environ["SHOW"]).write_bytes(resident.get(pic).data)
     post("D01","redeem",False,**req)
-    crowd(L,level,enc)
-    v=start("R17")
+    if level==3:
+        # Control: the real scan passes the same function, so the box did open. A right guess would open it too.
+        assert [x["ok"] for x in L.crowd_log].count(True)==1
+        late=L.app.test_client().post("/join/try",json=dict(pid="f"*16,kind="courier"),headers={"X-Bell":"1"}).json
+        assert "沒有等待" in late["text"]
+    v=start(L.LETTER)
+    if level==3:
+        real=sign(v)
+        won=L.app.test_client().post("/join/try",json=dict(pid="e"*16,kind="guess",code=real["code"]),headers={"X-Bell":"1"}).json
+        assert won["text"].startswith("通過") and len(ops)==2
+        tick(phase="HOLD",op=ops.pop())
+        v=start(L.LETTER)
     exp=sign(v)   # sign() also checks that a new delivery is back at step 1
     L.db.execute("UPDATE tasks SET deadline=0 WHERE sid=?",(exp["sid"],))
     post("D01","redeem",False,**exp)

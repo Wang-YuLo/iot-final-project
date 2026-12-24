@@ -61,17 +61,17 @@ body[data-cue=ok],body[data-go]{--field:#00854a;--onfield:#fff;--now:#fff}
 </article>
 <article hidden id="resident">
 <div class="pad" id="pairbox" hidden><button class="go" id="pair">登記這支手機</button></div>
-<div id="slip" hidden><p id="f-item"></p><dl><dt>種類</dt><dd id="f-kind"></dd><dt>寄件人</dt><dd id="f-sender"></dd><dt>訂單</dt><dd id="f-order"></dd></dl></div>
+<div id="slip" hidden><p id="f-item"></p><dl><dt>件號</dt><dd id="f-full"></dd><dt>種類</dt><dd id="f-kind"></dd><dt>寄件人</dt><dd id="f-sender"></dd><dt>訂單</dt><dd id="f-order"></dd></dl></div>
 <p class="none" id="idle">有人投遞時，這裡會出現簽收單</p>
 <img hidden class="ink" id="inkMine" alt="蓋上件號與日期的簽名"><div hidden id="pending">
 <img id="view" alt="等待相機畫面"><p id="camnote"></p>
-<p class="cap">在這裡簽名<small>展示請簽假名</small></p>
+<p class="cap">在這裡簽名<small>請簽「吳爾羅」</small></p>
 <canvas width="500" height="170" id="canvas"></canvas>
 <div class="pad"><button class="go" id="sign">確認簽收</button>
 <div class="row"><button id="clear">重簽</button><button class="no" id="reject">拒收</button></div></div></div>
 </article>
 <article hidden id="courier"><p id="receipt"></p><img hidden class="ink" id="inkSeen" alt="住戶的簽名，蓋上件號與日期"><p id="hiddenInk" hidden>簽名圖不提供給配送員</p>
-<div class="pad"><div id="pick"><select id="item" aria-label="郵件"><option value="A101">A101　包裹　書店</option><option value="R17">R17　掛號　學校</option><option value="X88">X88　包裹　陌生商店</option><option value="B02">B02　包裹　文具店</option></select>
+<div class="pad"><div id="pick"><select id="item" aria-label="郵件"><option value="721603584192">4192　包裹　拾頁書店</option><option value="38520110617018">7018　掛號　臺大教務處</option><option value="905512736408">6408　包裹　超值嚴選賣場</option><option value="721603587735">7735　包裹　巷口五金行</option></select>
 <button class="go" id="choose">投遞這一件</button></div>
 <video id="video" muted playsinline hidden></video>
 <button id="scan">掃描開箱 QR Code</button><button id="stop" hidden>關閉鏡頭</button>
@@ -88,7 +88,7 @@ body[data-cue=ok],body[data-go]{--field:#00854a;--onfield:#fff;--now:#fff}
 const $=id=>document.getElementById(id), role=location.pathname.slice(1);
 const users={resident:['U01'],courier:['D01','D02'],display:['B01'],host:['H01']};
 $('title').textContent={resident:'住戶簽收單',courier:'配送作業',display:'門口螢幕',host:'主持人'}[role];
-users[role].forEach(v=>$('uid').add(new Option({U01:'U01 住戶',D01:'D01 配送員',D02:'D02 配送員',B01:'B01 門口螢幕',H01:'H01 主持人'}[v],v)));
+users[role].forEach(v=>$('uid').add(new Option({U01:'吳爾羅（住戶）',D01:'宋達誠（配送員）',D02:'賈明章（配送員）',B01:'門口螢幕',H01:'主持人'}[v],v)));
 if(role==='display')document.body.classList.add('kiosk');
 // Audio is local to the kiosk. Never block a delivery on speaker availability.
 let audio, previousCue='';
@@ -261,7 +261,7 @@ async function refresh(){
  if(!r.ok)throw Error();
  const v=await r.json();
  if(!users[role].includes(v.uid)){say('這個瀏覽器已登入其他角色。請改用另一台裝置或獨立瀏覽器。');return}
- s=v;$('main').hidden=false;$('login').hidden=true;$(role).hidden=false;
+ s=v;$('main').hidden=false;$('login').hidden=true;$('logout').hidden=role!=='host';$(role).hidden=false;
  const active=['選件','待簽名','待核銷'].includes(v.status), phase=v.online?v.phase:'offline';
  $('meta').textContent=active?'剩 '+v.remaining+' 秒':'門鈴 B01';
  const waiting=!v.online?'箱子離線':v.phase==='CAL'?guide.CAL:'';
@@ -269,7 +269,7 @@ async function refresh(){
  document.body.dataset.cue=['EMPTY','HOLD','offline'].includes(phase)||v.status==='待處理'?'warn':v.status==='已交付'?'ok':'';
  const id=v.sid+v.status+(v.stamp||'')+v.view;
  if(role==='display'){
-  $('logout').hidden=true;
+  
   if(previousCue && previousCue!==phase)chime(phase);
   previousCue=phase;
   const signing=v.status==='待簽名', redeeming=v.status==='待核銷', selected=v.status==='選件';
@@ -295,7 +295,7 @@ async function refresh(){
   $('visitor').hidden=!v.visitor||v.status==='待簽名';
   $('pairbox').hidden=v.stage<2||v.paired;
   $('slip').hidden=!v.item;$('idle').hidden=!!v.item;
-  $('f-item').textContent=v.item||'';$('f-kind').textContent=v.kind||'';$('f-sender').textContent=v.sender||'';
+  $('f-item').textContent=(v.item||'').slice(-4);$('f-full').textContent=v.item||'';$('f-kind').textContent=v.kind||'';$('f-sender').textContent=v.sender||'';
   $('f-order').textContent={未預期包裹:'找不到',符合訂單:'相符',不適用:'掛號免查'}[v.order]||'未查詢';
   $('f-order').className=v.order==='未預期包裹'?'bad':'';
   $('pending').hidden=v.status!=='待簽名';

@@ -35,7 +35,7 @@ async function draw(){
   const r=await fetch('/state',{cache:'no-store'});
   if(!r.ok){$('now').textContent='請用啟動時印出的投影連結開啟';return}
   const v=await r.json();
-  $('now').textContent=v.item||'';
+  $('now').textContent=v.item?'件號 '+v.item:'';
   const two=v.view===2;
   document.body.className=two?'two':'';$('one').className=two?'':'now';$('two').className=two?'now':'';
   $('proof').hidden=!two||!v.checks;$('receipt').textContent=v.receipt||'';

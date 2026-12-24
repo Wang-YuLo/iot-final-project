@@ -117,7 +117,7 @@ for x,w,n,a,z,f,h in ((.92,3.2,1,"住戶用手機簽名","看門口影像，確�
     T(s,x,2.4,3.9,.5,a,26,INK,True);T(s,x,2.92,3.9,.4,z,17,SUB)
     if h:pic(s,f,x,3.5,h=h,alt=a)
     else:pic(s,f,x,3.5,w=4.1 if n==2 else 3.4,alt=a)
-s=topic(2);q=pic(s,"slides_zh/06_使用前後.png",1.85,1.45,w=9.6,alt="使用前後比較");q.crop_top=.09;q.height=I(5.4*.91)
+s=topic(2);q=pic(s,"slides_zh/06_使用前後.png",1.85,1.45,w=9.6,alt="使用前後比較");q.crop_top=.09;q.crop_bottom=.012;q.height=I(5.4*.898)
 q.top=I(1.65)
 s=topic(3)
 rows=[("","住戶不在家","送貨員怎麼開箱","每一件的本人簽名"),("Ring","可代為應答","沒有開箱","未提到"),("Amazon Key","可以收","一次性車庫存取","未提到"),("群睿 SS2508-BOX","網頁通知","掃 QR Code、輸入密碼","未提到"),("Yale 包裹箱","可以收","一次性密碼","未提到"),("我們","看影像、簽名","簽名產生的 QR Code","有，綁定件號和時間")]
@@ -127,7 +127,7 @@ for i,r in enumerate(rows):
     for j,v in enumerate(r):
         c=tb.cell(i,j);c.fill.solid();us=i==5;c.fill.fore_color.rgb=C.from_string(G if us else PALE if i==0 else WH);c.vertical_anchor=V.MIDDLE;p=c.text_frame.paragraphs[0];q=p.add_run();q.text=v;font(q,20,WH if us else G if i==0 or j==0 else INK,us or i==0 or j==0)
 T(s,.92,6.65,11.5,.5,"「未提到」指產品公開說明沒寫到。我們沒有實際測試這些產品。",14,SUB)
-s=topic(4);q=pic(s,"slides_zh/01_系統架構.png",1.7,1.6,w=9.9,alt="四層系統架構");q.crop_top=.08;q.height=I(9.9*9/16*.92)
+s=topic(4);T(s,3.55,.62,7.5,.7,"系統硬軟體架構",30,INK,True);q=pic(s,"slides_zh/08_系統硬軟體架構.png",1.17,1.5,w=11,alt="系統硬軟體架構");q.crop_top=.09;q.crop_bottom=.012;q.height=I(11*9/16*.898)
 for f in("02_箱子的裝置","03_網路與閘道","07_多箱與MQTT","04_開箱前三道檢查","05_一次投遞流程"):
     s=pr.slides.add_slide(blank);pic(s,f"slides_zh/{f}.png",0,0,W,H,alt=f);pill(s);finish(s,WH,False)
 s=extra("不是送貨員也能用：訪客按鈴");pill(s)
@@ -154,12 +154,14 @@ T(s,.92,1.6,11.6,5.4,"1. 郵件處理規則第 48、50 條\nhttps://law.moj.gov.
 m=HOME
 for i,q in CIRC:q.click_action.target_slide=TOPIC[i]
 for s,q,to in PILL:q.click_action.target_slide=to or m
-SEC=[0,10,30,20,180,20,10,12,12,12,12,2,5,5,20,20,25,0,0,25,0,0,0,0,15,10,10,0]
+# what the teacher asked for first, spare pages last and hidden
+order=[order[i] for i in (0,1,2,3,4,5,16,17,19,6,7,8,9,10,11,12,13,14,15,24,25,26,27,18,20,21,22,23)]
+SEC=[0,10,30,20,180,20,30,15,20,10,10,10,10,10,2,5,5,20,20,15,10,10,0]+[0]*5
 assert len(SEC)==len(order),len(order)
 for s,x in zip(order,SEC):
-    n=s.notes_slide.notes_text_frame;n.text=(f"【約 {x} 秒】" if x else "【備用，被問到再講】" if 1<order.index(s)<len(order)-1 else "")+(n.text or "")
+    n=s.notes_slide.notes_text_frame;n.text=(f"【約 {x} 秒】" if x else "【備用，被問到再講】" if order.index(s)>22 else "")+(n.text or "")
 print("total",sum(SEC))
-for i in (17,18,20,21,22,23):order[i]._element.set("show","0")   # hidden: network, box, checks, sequence, visitor, who sees the signature
+for s in order[23:]:s._element.set("show","0")
 L=pr.slides._sldIdLst;by={pr.part.related_part(e.rId).slide.slide_id:e for e in list(L)}
 for s in order:e=by[s.slide_id];L.remove(e);L.append(e)
 pr.save(sys.argv[2])

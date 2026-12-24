@@ -99,6 +99,16 @@ f.box(1210,120,340,100,"住戶、送貨員手機",size=36);path(1380,226,1380,29
 f.rect(50,700,1500,170,PALE,PALE)
 for y,a,b in ((768,"箱子主動連出去","伺服器不用連進每一戶的家用網路"),(834,"一戶一個頻道","只有 1 號箱收到開鎖，加一戶就加一個頻道")):f.text(80,y,a,38,G);f.text(430,y,b,36,INK,400)
 
+f=figs["08_系統硬軟體架構"]=Fig("系統硬軟體架構")
+for x,a in ((300,"硬體"),(935,"軟體")):f.rect(x,92,615,56,G,G);f.text(x+307,133,a,38,"#fff",700,"middle")
+for i,(n,e,h,s) in enumerate((("介面","Cognition / UI",("手機、觸控螢幕、筆電","住戶和送貨員、門口、戰情室"),("網頁：HTML、CSS、JavaScript","手機簽章、掃描 QR Code")),
+ ("伺服器","Cyber",("Raspberry Pi 4","Raspberry Pi OS，接門口相機"),("Python：Flask、SQLite","派件檢查、驗章、一次性 QR Code")),
+ ("轉換","Conversion",("Raspberry Pi 4","同一台，用 USB 接 UNO"),("gateway.py、Mosquitto","把 USB 訊息轉成 MQTT")),
+ ("裝置","Connected Things",("Arduino UNO R3","開關、光感測器、鑰匙、馬達、燈、蜂鳴器"),("C++：doorbell.ino","控制門鎖、判斷有沒有放東西")))):
+    y=160+i*188;f.rect(50,y,1500,136,PALE,PALE);f.text(68,y+62,n,42,G);f.text(68,y+104,e,26,SUB,400)
+    f.box(300,y+10,615,116,*h,size=38,ss=31);f.box(935,y+10,615,116,*s,size=38,ss=31)
+    if i<3:f.arrow(800,y+140,800,y+184,True);f.text(830,y+173,("HTTPS，經 Cloudflare Tunnel","MQTT over TLS","USB serial")[i],30)
+
 if __name__=="__main__":
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:

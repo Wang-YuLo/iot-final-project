@@ -89,15 +89,15 @@ f.b.append(f'<defs><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWi
 f.box(700,120,250,540,"Mosquitto","MQTT broker",True,40,32)
 for i,(n,t) in enumerate((("B01","這次做的"),("B02","規劃"),("B03","規劃"))):
     y=120+i*195;f.rect(50,y,300,150,"#fff",G,3,"" if i==0 else "12 9")
-    f.text(200,y+66,"收件箱 "+n,40,G,700,"middle");f.text(200,y+116,"UNO＋Pi，"+t,30,INK if i==0 else SUB,400,"middle")
+    f.text(200,y+66,f"{i+1} 號箱",40,G,700,"middle");f.text(200,y+116,"UNO＋Pi，"+t,30,INK if i==0 else SUB,400,"middle")
     path(356,y+(100 if i==0 else 75),688,y+(100 if i==0 else 75),INK,4,True)
     f.text(522,y+(142 if i==0 else 58),f"頻道 bell/{n}",30,INK,700,"middle")
 path(690,155,362,155,RED,7);f.text(526,138,"開鎖",36,RED,700,"middle")
 f.box(1210,300,340,180,"網站伺服器","大家共用一台",False,42,32);path(956,410,1198,410,INK,4,True)
-path(1202,350,962,350,RED,7);f.text(1084,332,"B01 開鎖",36,RED,700,"middle")
+path(1202,350,962,350,RED,7);f.text(1084,332,"1 號箱開鎖",36,RED,700,"middle")
 f.box(1210,120,340,100,"住戶、配送員手機",size=36);path(1380,226,1380,290,INK,4,True);f.text(1402,270,"HTTPS",30)
 f.rect(50,700,1500,170,PALE,PALE)
-for y,a,b in ((768,"箱子主動連出去","伺服器不用連進每一戶的家用網路"),(834,"一戶一個頻道","只有 B01 收到開鎖，加一戶就加一個頻道")):f.text(80,y,a,38,G);f.text(430,y,b,36,INK,400)
+for y,a,b in ((768,"箱子主動連出去","伺服器不用連進每一戶的家用網路"),(834,"一戶一個頻道","只有 1 號箱收到開鎖，加一戶就加一個頻道")):f.text(80,y,a,38,G);f.text(430,y,b,36,INK,400)
 
 if __name__=="__main__":
     from playwright.sync_api import sync_playwright

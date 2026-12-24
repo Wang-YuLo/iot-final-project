@@ -27,7 +27,7 @@ f=figs["01_overall_architecture"]=Fig("System architecture: four layers")
 for i,(name,sub) in enumerate((("Cognition / UI","web pages"),("Cyber","Raspberry Pi 4"),("Conversion","Raspberry Pi 4"),("Connected Things","parcel box"))):
     y=100+i*200;f.rect(50,y,1500,140,PALE,PALE);f.text(70,y+64,name,25,G,700);f.text(70,y+94,sub,20,SUB)
 for x,t,l in ((310,"Resident phone",("check photo, sign",)),(625,"Courier phone",("choose item, scan QR",)),(940,"Door screen",("ring bell, show QR",)),(1255,"Audience phones",("try to cheat it",))):f.box(x,115,275,110,t,l)
-for x,t,l in ((310,"Dispatch check",("right courier, right door",)),(625,"Signature check",("ECDSA P-256",)),(940,"One-time code",("used once, 120 s",)),(1255,"SQLite",("tasks, events, keys",))):f.box(x,315,275,110,t,l)
+for x,t,l in ((310,"Dispatch check",("right courier, right door",)),(625,"Signature check",("ECDSA P-256",)),(940,"One-time code",("used once, 180 s",)),(1255,"SQLite",("tasks, events, keys",))):f.box(x,315,275,110,t,l)
 f.box(310,515,590,110,"Mosquitto broker",("MQTT over TLS, port 8883",));f.box(940,515,590,110,"gateway.py",("USB serial lines to JSON messages",))
 f.box(310,715,430,110,"Sensors",("2 lid switches, light, key",));f.box(780,715,310,110,"Arduino UNO",("doorbell.ino",),True);f.box(1130,715,400,110,"Actuators",("servo latch, LEDs, buzzer",))
 f.arrow(605,303,605,237,"HTTPS through Cloudflare Tunnel",True,dx=16,dy=7,a="start")
@@ -62,7 +62,7 @@ f=figs["04_backend"]=Fig("Cyber: backend subsystem")
 f.box(50,140,300,100,"Phones, door screen",("HTTPS requests",));f.arrow(350,190,418,190)
 f.box(430,140,360,100,"Login and role",("session cookie + CSRF token",));f.arrow(790,190,858,190);f.box(870,140,680,100,"Python 3, Flask, Waitress on Linux",("on-premise: everything runs on the Raspberry Pi",),True)
 f.text(50,310,"Three gates before the latch can open",25,G,700)
-for i,(t,l) in enumerate((("1  May this courier ask?",("dispatch table: courier, item,","address; then the bell is pressed")),("2  Did the resident sign this?",("ECDSA over item, door, courier,","session, time, nonce, handwriting")),("3  Is this code still good?",("random 128-bit code, stored as","a hash, valid once for 120 s")))):
+for i,(t,l) in enumerate((("1  May this courier ask?",("dispatch table: courier, item,","address; then the bell is pressed")),("2  Did the resident sign this?",("ECDSA over item, door, courier,","session, time, nonce, handwriting")),("3  Is this code still good?",("random 128-bit code, stored as","a hash, valid once for 180 s")))):
     x=50+i*515;f.box(x,340,470,150,t,l)
     if i<2:f.arrow(x+470,415,x+503,415)
 f.arrow(1315,490,1315,560,"all passed",dx=14,dy=7,a="start");f.box(1080,572,470,80,"Unlock command over MQTT",(),True)

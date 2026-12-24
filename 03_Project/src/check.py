@@ -15,16 +15,22 @@ def crowd(L,level,enc,ops,ink,code=""):
         return
     before,sent=tuple(L.task()),len(ops)
     v=join(L,1,"resident").json
-    assert v["step"]==("scan" if code else "sign") and v["prefix"] and "go" not in v
+    assert v["step"]==("scan" if code else "sign") and v["prefix"]
     other=ec.generate_private_key(ec.SECP256R1())
     r,s=utils.decode_dss_signature(other.sign((v["prefix"]+L.sha(ink)).encode(),ec.ECDSA(hashes.SHA256())))
     L.people[f"{1:016x}"]["at"]=-9
-    assert join(L,1,"resident",ink=enc(ink),sig=enc(r.to_bytes(32,"big")+s.to_bytes(32,"big"))).json=={"ok":False,"text":"金鑰不是住戶手機的"}
+    assert join(L,1,"resident",ink=enc(ink),sig=enc(r.to_bytes(32,"big")+s.to_bytes(32,"big"))).json=={"ok":True,"text":L.SENT}
+    assert L.people[f"{1:016x}"]["tried"]["why"]=="金鑰不是住戶手機的"
+    v=join(L,1,"resident").json
+    assert v["sent"] and "reveal" not in v and "金鑰" not in json.dumps(v,ensure_ascii=False)
     assert join(L,1,"resident",ink=enc(ink),sig="").status_code==429
     join(L,2,"courier")
+    L.people[f"{2:016x}"].update(at=-9,item="")
+    if code:assert "請先選擇" in join(L,2,"courier",code=code).json["text"]
+    L.people[f"{2:016x}"]["item"]=L.BOOK
     L.people[f"{2:016x}"]["at"]=-9
     r=join(L,2,"courier",code=code or "x").json
-    assert ("不是派給" in r["text"] and not r["ok"]) if code else "還沒簽名" in r["text"]
+    assert (r["text"]==L.SENT and "不是派給" in L.people[f"{2:016x}"]["tried"]["why"]) if code else "還沒簽名" in r["text"]
     assert tuple(L.task())==before and len(ops)==sent
 
 def pick(L,level,users,spki):
@@ -35,9 +41,10 @@ def pick(L,level,users,spki):
     old=users["U01"][0]
     assert go(users["D01"][0],action="pick",n=1,csrf=users["D01"][1]).status_code==403
     assert go(host,action="pick",n=99,csrf=token).status_code==403
-    L.people["a"*16]=dict(n=7,role="resident",real="",go="",at=0)
-    assert go(host,action="pick",n=7,csrf=token).status_code==200
-    code=L.people["a"*16]["go"].split("#i=")[1]
+    L.people["a"*16]=dict(n=7,role="resident",real="",at=0)
+    assert go(host,action="pick",n=7,csrf=token).status_code==403   # it has no key yet
+    L.people.clear()
+    code=L.invite("U01",99)
     new=L.app.test_client()
     assert go(new,action="login",invite="x"*22).status_code==403
     r=go(new,action="login",invite=code)
@@ -55,6 +62,69 @@ def pick(L,level,users,spki):
     assert go(users["D01"][0],action="select",item=L.BOOK,csrf=users["D01"][1]).status_code==403
     assert go(new,action="link",on=True,csrf=r.json["csrf"]).status_code==200
     return new
+
+def classroom(L,users,tick,post,ops):
+    """The demonstration: everyone does the same, the panel chose two phones, only the end tells which."""
+    enc=lambda b:base64.b64encode(b).decode()
+    L.people.clear();ops.clear();L.crowd_log.clear()
+    L.camera=lambda:(lambda b:(Image.new("RGB",(640,480)).save(b,"JPEG"),b.getvalue())[1])(io.BytesIO())
+    keys={i:ec.generate_private_key(ec.SECP256R1()) for i in range(1,7)}
+    def call(i,path="state",want=200,**d):
+        r=L.app.test_client().post("/join/"+path,json=dict(pid=f"{i:016x}",role="resident" if i<4 else "courier",**d),headers={"X-Bell":"1"})
+        assert r.status_code==want,(i,path,r.data);return r.json if path!="camera" else r
+    for i,k in keys.items():
+        call(i,name="甲",spki=enc(k.public_key().public_bytes(serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo)))
+    call(1,spki="eA==",want=400)
+    wall=lambda:users["H01"][0].get("/state").json
+    assert "甲" not in json.dumps(wall()["people"],ensure_ascii=False) and not any(wall()["picked"].values())
+    post("H01","pick",n=2);post("H01","pick",n=5)
+    assert all(wall()["picked"].values()) and not any(p["real"] for p in wall()["people"])
+    def same(a,b):
+        x,y=call(a),call(b);[z.pop("n") for z in (x,y)];assert x==y,(x,y);return x
+    call(4,item=L.LETTER);call(5,item=L.LETTER);call(5,item=L.OTHER)
+    assert same(4,5)["item"]==L.LETTER and same(1,2)["step"]==""
+    call(1,"camera",want=403)
+    tick();post("B01","ring");post("B01","ring",False)
+    assert L.task()["item"]==L.LETTER and L.task()["status"]=="待簽名" and same(1,2)["step"]=="sign" and same(4,5)["step"]=="sign"
+    assert call(1,"camera").data[:2]==b"\xff\xd8";call(4,"camera",want=403)
+    assert L.app.test_client().post("/join/state",json=dict(pid=f"{1:016x}",role="back"),headers={"X-Bell":"1"}).status_code==403
+    im=Image.new("RGBA",(500,170));ImageDraw.Draw(im).line((10,10,230,100),fill="black",width=3)
+    b=io.BytesIO();im.save(b,"PNG");ink=b.getvalue()
+    def sign(i):
+        r,s=utils.decode_dss_signature(keys[i].sign((call(i)["prefix"]+L.sha(ink)).encode(),ec.ECDSA(hashes.SHA256())))
+        return call(i,"try",ink=enc(ink),sig=enc(r.to_bytes(32,"big")+s.to_bytes(32,"big")))
+    assert call(2,"try",ink="",sig="")["text"]=="沒有收到簽名，請重簽";L.people[f"{2:016x}"]["at"]=-9
+    a=sign(1);assert L.task()["status"]=="待簽名" and a==sign(2) and L.task()["status"]=="待核銷"
+    assert sign(3)==a and same(1,2)["sent"]           # signing after the genuine one still works
+    qr="/media/qr?sid="+L.task()["sid"]
+    assert users["H01"][0].get(qr).status_code==200
+    code=L.ticket
+    assert "請先選擇" in call(6,"try",code=code)["text"];L.people[f"{6:016x}"]["at"]=-9
+    assert [x["item"] for x in call(6)["choices"]]==[L.LETTER];call(6,item=L.LETTER)
+    assert "過期" in call(5,"try",code="RS1."+"0"*32)["text"];L.people[f"{5:016x}"]["at"]=-9
+    a=call(4,"try",code=code);assert not ops and a==call(5,"try",code=code) and len(ops)==1
+    assert users["H01"][0].get(qr).status_code==200 and call(6,"try",code=code)==a and len(ops)==1
+    tick(phase="OPEN",op=ops[0]);assert same(4,5)["step"]=="put" and same(1,2)["step"]=="put"
+    h=wall();assert h["sent"]==dict(resident=3,courier=3) and all(x["why"]=="最後一步揭曉" and not x["ok"] for x in h["log"]) and not any(p["real"] for p in h["people"])
+    tick(phase="DONE",op=ops[0])
+    assert [call(i)["reveal"]["real"] for i in keys]==[False,True,False,False,True,False]
+    assert "金鑰" in call(1)["reveal"]["why"] and "不是派給" in call(6)["reveal"]["why"]
+    h=wall();assert {p["n"] for p in h["people"] if p["real"]}=={2,5} and sum(x["ok"] for x in h["log"])==2
+    tick(phase="BOOT");tick();assert not any(p["real"] for p in wall()["people"]) and "reveal" not in call(1)
+    # Next round: nobody joins again, the panel picks two other phones.
+    assert not any(wall()["picked"].values()) and not L.registered()
+    post("B01","ring",False)
+    post("H01","pick",n=1);post("H01","pick",n=4);tick();post("B01","ring");ops.clear()
+    for p in L.people.values():p["at"]=-9
+    b1=sign(2);assert L.task()["status"]=="待簽名";assert sign(1)==b1 and L.task()["status"]=="待核銷"
+    for i in (4,5):L.people[f"{i:016x}"]["at"]=-9
+    code=L.ticket;call(5,"try",code=code);assert not ops;call(4,"try",code=code);assert len(ops)==1
+    tick(phase="DONE",op=ops[0]);assert [call(i)["reveal"]["real"] for i in keys]==[True,False,False,True,False,False]
+    tick(phase="BOOT");tick()
+    post("H01","pick",n=2);post("H01","pick",n=5)
+    # A round that fails tells nobody anything, and the next ring starts again.
+    post("B01","ring");L.db.execute("UPDATE tasks SET deadline=0 WHERE sid=?",(L.task()["sid"],))
+    assert same(1,2)["failed"] and "reveal" not in call(2);tick();post("B01","ring");assert same(1,2)["step"]=="sign"
 
 def exercise(level):
     import lab as L
@@ -81,7 +151,7 @@ def exercise(level):
     screen=users["B01"][0]
     tick()
     post("B01","ring")
-    assert resident.get("/state").json["visitor"] and not L.task() and not ops
+    assert resident.get("/state").json["visit"]["state"]=="ringing" and not L.task() and not ops
     post("B01","ring",False)
     pk=ec.generate_private_key(ec.SECP256R1())
     enc=lambda b:base64.b64encode(b).decode()
@@ -90,6 +160,46 @@ def exercise(level):
         if not L.registered():post("U01","register",spki=spki)
         post("U01","register",False,spki=spki)
     resident=pick(L,level,users,spki if level>=2 else None)
+    # A visitor without a delivery: only the resident sees the camera and only the registered phone opens.
+    now=lambda:resident.get("/state").json.get("visit",{})
+    def knock():
+        tick();post("B01","ring");return now()["id"]
+    def yes(i,key=pk):
+        r,s=utils.decode_dss_signature(key.sign(("VISIT|B01|U01|"+i).encode(),ec.ECDSA(hashes.SHA256())))
+        return dict(visit=i,sig=enc(r.to_bytes(32,"big")+s.to_bytes(32,"big")))
+    L.visit=None
+    i=knock()
+    L.camera=lambda:b"jpg"
+    pic="/media/camera?visit="
+    assert resident.get(pic+i).data==b"jpg" and resident.get(pic+"x").status_code==403
+    for u in ("D01","B01","H01"):assert users[u][0].get(pic+i).status_code==403
+    assert "id" not in screen.get("/state").json["visit"] and "visit" not in courier.get("/state").json
+    post("D01","admit",False,**yes(i));post("U01","admit",False,**yes("0"*24))
+    if level>=2:
+        post("U01","admit",False,visit=i,sig="")
+        post("U01","admit",False,**yes(i,ec.generate_private_key(ec.SECP256R1())))
+    assert not ops
+    post("U01","refuse",visit=i)
+    assert now()["state"]=="refused" and resident.get(pic+i).status_code==403
+    post("U01","admit",False,**yes(i));post("B01","ring",False)
+    L.visit["at"]-=11;i=knock();L.visit["at"]-=61;assert not now()
+    i=knock();post("U01","admit",**yes(i));post("U01","admit",False,**yes(i))
+    assert len(ops)==1 and now()["state"]=="opening" and resident.get(pic+i).status_code==200
+    post("D01","select",False,item=L.BOOK);post("B01","ring",False)
+    tick(phase="OPEN",op=ops[0]);assert now()["state"]=="opening"
+    tick(phase="DONE",op=ops[0]);assert now()["state"]=="done" and screen.get("/state").json["done"]
+    assert resident.get(pic+i).status_code==403
+    tick(phase="BOOT");assert now()["state"]=="done"
+    tick();assert not now()
+    i=knock();post("U01","admit",**yes(i));tick(phase="HOLD",op=ops[1]);assert now()["state"]=="check"
+    L.visit["at"]-=16;tick();assert not now()
+    i=knock();post("U01","admit",**yes(i));L.visit["at"]-=6;tick();assert now()["state"]=="check"
+    L.visit=None;ops.clear();assert not L.task()
+    # Names people choose themselves
+    post("D01","rename",name="  小\n明 "+"x"*30);assert courier.get("/state").json["name"]==("小 明 "+"x"*30)[:12]
+    post("D01","rename",name="");assert courier.get("/state").json["name"]=="宋達誠"
+    post("H01","rename",False,name="x");post("U01","rename",name="王小美")
+    assert resident.get("/state").json["name"]=="王小美" and L.masked("王小美")=="王〇美" and L.masked("小美")=="小〇"
     def start(item):
         tick()
         post("D01","select",item=item)
@@ -128,6 +238,9 @@ def exercise(level):
         if level>=2:assert [ok for _,ok in wall.get("/state").json["checks"]]==[True,False,False]
         assert "checks" not in courier.get("/state").json
         crowd(L,level,enc,ops,ink,L.ticket)
+        if level==3:   # the projector keeps the secret too
+            h=wall.get("/state").json
+            assert all(x["why"]=="最後一步揭曉" and not x["ok"] for x in h["log"] if x["sid"]==sid) and not any(p["real"] for p in h["people"])
         return dict(sid=sid,item=item,code=L.ticket)
     if level==3:
         post("D02","select",False,item=L.BOOK)
@@ -161,6 +274,10 @@ def exercise(level):
     assert len(ops)==1
     tick(phase="DONE",op=ops[0])
     assert L.task()["status"]=="已交付"
+    if level==3:
+        r=join(L,2,"courier").json["reveal"];assert "不是派給" in r["why"] and not r["real"]
+        assert not join(L,1,"resident").json["reveal"]["real"]
+        assert any("不是派給" in x["why"] for x in users["H01"][0].get("/state").json["log"])
     pic="/media/ink?sid="+req["sid"]
     assert resident.get("/state").json["stamp"]=="DELIVERED" and resident.get(pic).status_code==200
     # Step 1 shows the courier the watermarked signature. Step 2 leaves only the result.
@@ -175,11 +292,37 @@ def exercise(level):
     assert screen.get(pic).status_code==403 and screen.get("/state").json["stamp"] is None
     if os.environ.get("SHOW"):Path(os.environ["SHOW"]).write_bytes(resident.get(pic).data)
     post("D01","redeem",False,**req)
+    # The key empties and relocks the box: everyone is back at idle, and the record is kept.
+    everyone=[users[u][0] for u in ("U01","D01","B01","H01")]
+    day=resident.get("/state").json["done"]
+    assert day[:10]==time.strftime("%Y.%m.%d",time.gmtime(time.time()-31+8*3600))
+    tick(phase="DONE",op=ops[0]);tick(phase="BOOT")
+    assert resident.get("/state").json["status"]=="已交付"
+    tick()
+    for c in everyone:assert c.get("/state").json["status"]=="待機" and "sid" not in c.get("/state").json
+    assert L.task()["status"]=="已交付"
+    if level==3:
+        assert join(L,1,"resident").json["step"]==""
+        assert join(L,1,"back").json.get("role")=="" and join(L,1,"").json["role"]==""
+        assert join(L,1,"courier").json["role"]=="courier"
     v=start(L.LETTER)
     exp=sign(v)   # sign() also checks that a new delivery is back at step 1
     L.db.execute("UPDATE tasks SET deadline=0 WHERE sid=?",(exp["sid"],))
     post("D01","redeem",False,**exp)
     assert len(ops)==1
+    if level==3:
+        # A genuine phone may give its role up, but not during a delivery.
+        me=L.people[f"{1:016x}"]
+        me["real"]="D01"
+        v=start(L.BOOK)
+        assert join(L,1,"back").status_code==403 and me["real"]=="D01"
+        post("U01","reject",item=L.BOOK,sid=v["sid"])
+        assert join(L,1,"back").status_code==200 and not me["real"]
+        assert courier.get("/state").status_code==401
+        classroom(L,users,tick,post,ops)
+    L.db.close()
+    L.setup(level)
+    assert L.task() and L.closed==L.task()["sid"]
     L.db.close()
     print("PASS Stage",level)
 

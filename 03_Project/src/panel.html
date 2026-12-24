@@ -34,15 +34,15 @@ async function draw(){
  try{const r=await fetch('/state',{cache:'no-store'});if(r.status===401){$('main').hidden=true;$('login').hidden=false;return}v=await r.json()}catch{$('box').textContent='斷線';return}
  if(v.uid!=='H01'){$('main').hidden=true;$('login').hidden=false;return}
  csrf=v.csrf;$('main').hidden=false;$('login').hidden=true;
- $('box').textContent=v.box;$('step').textContent=steps[v.status]||v.status;
+ $('box').textContent=v.box;$('step').textContent={ringing:'訪客按鈴，住戶正在看門口',opening:'住戶替訪客開門',refused:'住戶沒有開門',done:'訪客投入完成',check:'箱子需要檢查'}[v.visit?.state]||steps[v.status]||v.status;
  const s=v.sensors, live=['選件','待簽名','待核銷'].includes(v.status);
  $('facts').replaceChildren(...[['件號',v.item?v.item.slice(-4):'－'],['剩餘',live?v.remaining+' 秒':'－'],['外門',s?(s.outer?'開':'關'):'－'],['內蓋',s?(s.inner?'開':'關'):'－'],['光線差',s?s.delta??'－':'－'],['住戶手機',!v.paired?'未登記':v.linked?'已連接':'已中斷']].flatMap(([a,b])=>[el('dt',a),el('dd',b)]));
- const scan=v.status==='待核銷', src=scan?'/media/qr?sid='+v.sid:'/join/qr';
- $('ask').textContent=scan?'配送員一起掃這個碼':'掃碼加入，選住戶或配送員';
+ const scan=v.status==='待核銷'||v.status==='已核銷', src=scan?'/media/qr?sid='+v.sid:'/join/qr';
+ $('ask').textContent=scan?'所有配送員一起掃這個碼':v.status==='待簽名'?'所有住戶請在手機上簽名':'掃碼加入，選住戶或配送員';
  if(qr!==src)$('qr').src=qr=src;
- const key=JSON.stringify(v.people);
+ const key=JSON.stringify([v.people,v.picked,v.sent]);
  if(chips!==key){chips=key;for(const [role,h,c,t] of [['resident','ru','cu','住戶'],['courier','rd','cd','配送員']]){
-  const p=v.people.filter(x=>x.role===role);$(h).textContent=t+' '+p.length+' 人';
+  const p=v.people.filter(x=>x.role===role);$(h).textContent=t+' '+p.length+' 人'+(v.picked[role]?'　已指定':'　請點一個號碼')+(v.sent[role]?'　'+(role==='resident'?'已簽名 ':'已掃碼 ')+v.sent[role]:'');
   $(c).replaceChildren(...p.map(x=>{const b=el('button',x.n,x.real?'real':'');b.title='指定為真的'+t;b.onclick=()=>post({action:'pick',n:x.n}).then(()=>$('msg').textContent='').catch(e=>$('msg').textContent=e.message);return b}))}}
  $('count').textContent='全班送出 '+v.tries+' 次。每一筆都走真的簽收和開鎖程式，通過就會生效';
  $('rows').replaceChildren(...v.log.map(x=>{const r=el('tr','',x.ok?'ok':'');r.append(...[x.at,x.who,x.what,x.why].map(t=>el('td',t)));return r}));

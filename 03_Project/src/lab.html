@@ -136,7 +136,7 @@ function boxArt({outer=0,inner=0,item=0,arrow='',beam=0,mark=''}){
 function postmark(){
  const d=new Date(), p=n=>String(n).padStart(2,'0');
  return `<svg class="mark" viewBox="0 0 270 270" fill="none" stroke="currentColor" role="img" aria-label="投遞完成"><g transform="rotate(-9 135 135)"><circle cx="135" cy="135" r="126" stroke-width="9"/><circle cx="135" cy="135" r="108" stroke-width="2.500"/><path d="M32 100H238M32 172H238" stroke-width="5"/>
- <g fill="currentColor" stroke="none" text-anchor="middle" font-weight="900"><text x="135" y="82" font-size="30">投遞完成</text><text x="135" y="150" font-size="36">${d.getFullYear()-1911}.${p(d.getMonth()+1)}.${p(d.getDate())}</text><text x="135" y="204" font-size="23">${p(d.getHours())}:${p(d.getMinutes())} 1 號箱</text></g></g></svg>`;
+ <g fill="currentColor" stroke="none" text-anchor="middle" font-weight="900"><text x="135" y="82" font-size="30">投遞完成</text><text x="135" y="150" font-size="36">${d.getFullYear()-1911}.${p(d.getMonth()+1)}.${p(d.getDate())}</text><text x="135" y="204" font-size="23">${p(d.getHours())}:${p(d.getMinutes())}・1 號箱</text></g></g></svg>`;
 }
 const art={UNLOCK:()=>boxArt({beam:1,mark:'lock'}),OPEN:()=>boxArt({arrow:'open'}),LOAD:()=>boxArt({outer:104,inner:86,item:2,arrow:'drop'}),
  CHECK:()=>boxArt({outer:104,item:1}),EMPTY:()=>boxArt({outer:104,beam:1,mark:'warn'}),PASS:()=>boxArt({outer:48,item:1,arrow:'close'}),

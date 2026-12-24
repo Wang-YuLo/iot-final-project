@@ -2,15 +2,15 @@
 // D9 only drives the outer-door latch. D12 is the resident's pickup key.
 #include <Servo.h>
 #include <string.h>
-const bool CALIBRATE=true;
+const bool CALIBRATE=false;
 const byte BUZZ_MODE=1; // 0 silent, 1 passive piezo, 2 active
 const byte BUZZ_PIN=5;
 // Five progress windows from left to right when viewed from outside.
 const byte PROGRESS[] = {A1, A2, A3, A4, A5};
 const byte DONE_LAMP = 7, FAULT = 8;
 byte lampTest = 0;
-const int LOCK=90, RELEASE=15;
-const int DIR=1, EMPTY_MIN=220, LOAD_MAX=140, DROP_MIN=80;
+const int LOCK=90, RELEASE=30;
+const int DIR=1, EMPTY_MIN=44, LOAD_MAX=22, DROP_MIN=22;
 const int CLOSED_RAW=LOW;
 const unsigned long LIMIT=90000UL;   // one delivery must finish within 90 s of the unlock command
 Servo latch;

@@ -10,65 +10,133 @@ header,main{max-width:560px;margin:auto}header{background:var(--field);color:var
 h1{font-size:33px;line-height:1.2;font-weight:900}
 main{padding:20px;display:grid;gap:12px}
 button{font:inherit;font-weight:900;font-size:20px;min-height:62px;border:2px solid var(--act);background:var(--act);color:var(--onact)}button:disabled{opacity:.35}button.alt{background:#fff;color:var(--act)}
-#item{font-size:62px;line-height:1;font-weight:900}select{font:inherit;font-weight:700;width:100%;min-height:62px;padding:0 14px;border:2px solid var(--ink);background:#fff;color:var(--ink)}#nocam{background:var(--hole);padding:26px 16px;text-align:center}
-canvas,video{display:block;width:100%;border:2px solid var(--ink);background:#fff}canvas{touch-action:none}
+input{font:inherit;font-size:20px;min-height:56px;width:100%;padding:0 14px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink)}
+#item{font-size:62px;line-height:1;font-weight:900}canvas,video{display:block;width:100%;border:2px solid var(--ink);background:#fff}canvas{touch-action:none}
+#path{font-weight:700;color:var(--sub)}#code{width:min(100%,320px);margin:auto}#mark{margin:auto;width:230px;height:230px;border:8px double currentColor;border-radius:50%;color:var(--bad);display:grid;place-content:center;text-align:center;font-weight:900;font-size:27px;line-height:1.5;transform:rotate(-9deg)}
+#mark.real{color:var(--stamp)}#view{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--hole)}#list{display:grid;gap:12px}
 output{font-size:23px;font-weight:900;color:var(--bad)}output:empty{display:none}
 </style>
 <header><p><span id="who">智慧門鈴</span><span id="box"></span></p><h1 id="guide">你要當誰？</h1></header>
-<main><div id="choose" style="display:grid;gap:12px"><button data-role="resident">我是住戶吳爾羅</button><button data-role="courier" class="alt">我是送貨員宋達誠</button></div>
-<select id="pick" aria-label="郵件" hidden><option value="721603584192">4192　包裹　拾頁書店</option><option value="38520110617018">7018　掛號　臺大教務處</option><option value="905512736408">6408　包裹　超值嚴選賣場</option><option value="721603587735">7735　包裹　巷口五金行</option></select><button id="go" hidden>投遞這一件</button>
-<div id="slip" hidden><p id="item"></p><p id="info"></p></div>
-<p id="nocam" hidden>門口的相機畫面只傳給真的住戶</p>
+<main><div id="choose" style="display:grid;gap:12px"><input id="name" maxlength="12" placeholder="你的名字（可不填）" aria-label="你的名字" autocomplete="off"><button data-role="resident">我是住戶</button><button data-role="courier" class="alt">我是送貨員</button></div>
+<div id="slip" hidden><p id="item"></p><p id="info"></p></div><div id="mark" hidden></div><p id="path" hidden></p>
+<div id="list" hidden></div><img id="view" alt="門口的即時畫面" hidden>
 <canvas id="ink" width="500" height="170" hidden></canvas><button id="send" hidden>確認簽收</button>
-<video id="cam" muted playsinline hidden></video><button id="scan" hidden>掃描投影上的 QR Code</button><output id="out"></output></main>
+<video id="cam" muted playsinline hidden></video><button id="scan" hidden>掃描投影上的 QR Code</button><output id="out"></output>
+<button id="next" hidden>準備下一輪</button><button id="change" class="alt" hidden>換一件</button><button id="back" class="alt" hidden>← 返回，重新選擇身分</button></main>
 <script src="/jsQR.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
-const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
-const pid=sessionStorage.pid||(sessionStorage.pid=hex(8));let role=sessionStorage.role||'',v={},paint=false,down=false,stream=null,last='';
-const call=(p,d)=>fetch('/join/'+p,{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify({pid,role,...d})});
-document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=sessionStorage.role=b.dataset.role;look()});
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))), show=(id,on)=>$(id).hidden=!on;
+const pid=sessionStorage.pid||(sessionStorage.pid=hex(8));let role=sessionStorage.role||'',v={},paint=false,down=false,stream=null,last='',result=null,changing=false,keys=null,audio=null;
+const call=(p,d)=>fetch('/join/'+p,{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify({pid,role,name:sessionStorage.name||'',...d})});
+const say=t=>$('out').textContent=t;
+$('name').value=sessionStorage.name||'';
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{
+ sessionStorage.name=$('name').value.trim();say('');role=sessionStorage.role=b.dataset.role;awake();
+ try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}
+ look();
+});
+// The page has to stay open to hear the bell.
+async function awake(){try{await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role)awake()});
+function chime(){
+ navigator.vibrate?.([300,120,300]);
+ try{[784,523].forEach((hz,i)=>{const t=audio.currentTime+i*.3,o=audio.createOscillator(),n=audio.createGain();o.frequency.value=hz;n.gain.setValueAtTime(.2,t);n.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(n).connect(audio.destination);o.start(t);o.stop(t+.5)})}catch{}
+}
 const c=$('ink'),g=c.getContext('2d'),at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]};
+const wipe=()=>{g.clearRect(0,0,500,170);paint=false};
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=true;g.lineWidth=5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...at(e))};
 c.onpointermove=e=>{if(down){g.lineTo(...at(e));g.stroke();paint=true}};c.onpointerup=c.onpointercancel=()=>down=false;
-async function look(){
- try{v=await (await call('state',{})).json()}catch{return}
- if(v.go){stop();location.href=v.go;return}
- if(!v.role)return;
- const me=v.role==='resident', busy=v.step==='sign'||v.step==='scan', sign=me&&busy, scan=!me&&(v.step==='scan'||v.step==='done'&&!!stream);
- $('choose').hidden=true;$('choose').style.display='none';$('who').textContent=(me?'住戶':'送貨員')+'　手機 '+v.n;$('box').textContent='箱子'+v.box;
- if(!v.step&&last)delete sessionStorage.picked;
- const mine=sessionStorage.picked||'', pick=!me&&!mine&&!scan&&v.step!=='done';
- $('pick').hidden=$('go').hidden=!pick;$('nocam').hidden=!(sign&&v.step==='sign');
- $('guide').textContent=pick?'請選擇要投遞的郵件':sign?'請核對後簽名':scan?'請掃描 QR Code':v.step==='sign'?'等住戶簽名':v.step==='done'?'箱子為真的送貨員打開了':me?'目前沒有待簽收的郵件':'已選件，等門口按鈴';
- $('slip').hidden=!busy||pick;if(busy){$('item').textContent=v.item.slice(-4);$('info').textContent=v.kind+'　'+v.sender}
- c.hidden=$('send').hidden=!sign;$('scan').hidden=!scan||!!stream;
- if(!v.step&&last){$('out').textContent='';stop()}last=v.step;
+// Every phone makes its own key. The private half never leaves it. The panel decides whose key counts.
+function store(value){return new Promise((ok,bad)=>{const o=indexedDB.open('doorbell-class',1);o.onupgradeneeded=()=>o.result.createObjectStore('keys');o.onerror=()=>bad(o.error);
+ o.onsuccess=()=>{const t=o.result.transaction('keys','readwrite'),s=t.objectStore('keys'),r=value?s.put(value,'me'):s.get('me');t.oncomplete=()=>{ok(r.result);o.result.close()};t.onabort=()=>bad(t.error)}})}
+async function key(){
+ if(keys)return keys;
+ if(!window.crypto?.subtle)throw Error('這個瀏覽器不能簽章，請改用 Safari 或 Chrome 開啟');
+ keys=await store().catch(()=>null);
+ if(!keys){keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);await store(keys).catch(()=>{})}
+ return keys;
 }
-$('go').onclick=()=>{sessionStorage.picked=$('pick').value;look()};
-async function send(d){const r=await call('try',d),j=await r.json().catch(()=>({}));$('out').textContent=j.ok?'通過':j.text?'擋下：'+j.text:'請稍後再試'}
+let queue=Promise.resolve();
+// One request at a time, so that a late answer cannot bring the old role back.
+const look=d=>queue=queue.then(()=>update(d),()=>update(d));
+async function update(d={}){
+ try{
+  v=await (await call('state',d)).json();
+  if(v.role&&!v.key&&!v.step){const k=await key();v=await (await call('state',{spki:b64(await crypto.subtle.exportKey('spki',k.publicKey))})).json()}
+ }catch(e){if(v.role&&!v.key)say(e.message);return}
+ draw();
+}
+let filming=0;
+async function film(){
+ const me=++filming;
+ while(me===filming){
+  try{
+   const r=await call('camera',{});if(!r.ok)throw Error();
+   const url=URL.createObjectURL(await r.blob()),old=$('view').src;if(me!==filming)return;
+   $('view').src=url;await $('view').decode();if(old.startsWith('blob:'))URL.revokeObjectURL(old);
+  }catch{}
+  await new Promise(ok=>setTimeout(ok,1000));
+ }
+}
+function draw(){
+ const live=!!v.step, me=v.role==='resident';
+ show('choose',!v.role);$('choose').style.display=v.role?'none':'grid';show('back',!!v.role&&!live);
+ $('who').textContent=v.role?(me?'住戶':'送貨員')+'　'+(v.name?v.name+'　':'')+'手機 '+v.n:'智慧門鈴';$('box').textContent=v.role?'箱子'+v.box:'';
+ if(live){result=null;changing=false}if(v.reveal)result={...v.reveal,role:v.role};
+ if(live&&(me&&v.step==='sign'||!me&&v.step==='scan')&&last!==v.step)chime();
+ const sign=me&&live&&v.step!=='put'&&!v.sent, pickItem=!!v.role&&!me&&!result&&(!v.item||changing), scan=!me&&v.item&&!v.sent&&(v.step==='scan'||v.step==='put');
+ $('guide').textContent=!v.role?'你要當誰？':
+  live?(me?(v.sent?(v.step==='put'?'送貨員正在放入郵件':'已簽名，等送貨員掃描 QR Code'):sign?'門鈴響了，請簽收':'送貨員正在放入郵件')
+    :pickItem?'選擇要投遞的郵件':v.step==='sign'?'門鈴響了，等住戶簽名':v.sent?'已掃描，請等結果':'請掃描投影上的 QR Code')
+  :result?(v.name?v.name+'，':'')+'你是'+(result.real?'真的':'假的')+(me?'住戶':'送貨員')
+  :pickItem?'選擇要投遞的郵件':v.failed?'這次沒有完成，請等下一次門鈴':me?'已加入，請等門鈴響':'已選好，請等門鈴響';
+ show('slip',!!v.item&&!result&&!pickItem&&(live||!me));if(v.item){$('item').textContent=v.item.slice(-4);$('info').textContent=v.kind+'　'+v.sender}
+ show('list',pickItem);if(pickItem){const k=JSON.stringify(v.choices);if($('list').dataset.k!==k){$('list').dataset.k=k;$('list').replaceChildren(...v.choices.map(x=>{const b=document.createElement('button');b.className='alt';b.textContent=x.item.slice(-4)+'　'+x.kind+'　'+x.sender;b.onclick=()=>{changing=false;look({item:x.item})};return b}))}}
+ show('change',!!v.role&&!me&&!live&&!!v.item&&!result&&!changing);show('next',!live&&!!result&&!v.reveal);
+ c.hidden=$('send').hidden=!sign;show('scan',scan&&!stream);if(!scan)stop();
+ if(sign===$('view').hidden){show('view',sign);if(sign)film();else{filming++;$('view').removeAttribute('src')}}
+ const end=!live&&!!result;show('mark',end);show('path',end);
+ if(end){
+  $('mark').className=result.real?'real':'';
+  $('mark').replaceChildren(...[result.real?'真的':'假的',...result.at.split(' ')].map(t=>{const e=document.createElement('div');e.textContent=t;return e}));
+  $('path').textContent=result.real?(me?'箱子認得你手機裡的金鑰，你的簽名才算數。':'這件郵件派給你，箱子是為你打開的。'):'箱子沒有理你。原因：'+result.why;
+ }
+ if(last!==v.step&&(!live||!last)){say('');wipe()}last=v.step;
+}
+async function send(d){const r=await call('try',d),j=await r.json().catch(()=>({}));say(j.text||'請稍後再試');await look()}
 $('send').onclick=async()=>{
- if(!paint){$('out').textContent='先簽名';return}
+ if(!paint){say('先簽名');return}
  $('send').disabled=true;
  try{
-  const raw=await (await new Promise(r=>c.toBlob(r))).arrayBuffer();
-  const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+  const raw=await (await new Promise(r=>c.toBlob(r))).arrayBuffer(), k=await key();
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
   const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,new TextEncoder().encode(v.prefix+digest));
-  await send({ink:b64(raw),sig:b64(sig)});g.clearRect(0,0,500,170);paint=false;
- }catch(e){$('out').textContent=e.message}
+  await send({ink:b64(raw),sig:b64(sig)});
+ }catch(e){say(e.message)}
  setTimeout(()=>$('send').disabled=false,1100);
 };
+$('next').onclick=()=>{result=null;say('');draw()};
+$('change').onclick=()=>{changing=true;draw()};
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true}
 $('scan').onclick=async()=>{
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch{$('out').textContent='請允許使用相機';return}
+ say('');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch{say('請允許使用相機');return}
  const w=$('cam'),q=document.createElement('canvas'),x=q.getContext('2d',{willReadFrequently:true}),mine=stream;
  w.srcObject=stream;w.hidden=false;$('scan').hidden=true;await w.play();
  (function tick(){if(mine!==stream)return;
   if(w.videoWidth){q.width=w.videoWidth;q.height=w.videoHeight;x.drawImage(w,0,0);const o=jsQR(x.getImageData(0,0,q.width,q.height).data,q.width,q.height);
-   if(o&&/^RS1\./.test(o.data)){stop();send({code:o.data}).then(look);return}}
+   if(o&&/^RS1\./.test(o.data)){stop();send({code:o.data});return}}
   setTimeout(tick,160)})();
 };
-look();setInterval(look,1500);
+// Give the role up and show the two choices again.
+const back=()=>queue=queue.then(async()=>{
+ const r=await call('state',{role:'back'}),j=await r.json().catch(()=>({}));
+ if(!r.ok){say(j.error||'請稍後再試');return}
+ role='';result=null;changing=false;sessionStorage.removeItem('role');stop();wipe();say('');await update();
+}).catch(()=>say('連線中斷，請稍後再試'));
+$('back').onclick=back;
+if(location.hash==='#back'){history.replaceState(null,'',location.pathname);back()}
+look();setInterval(()=>look(),1500);
 </script></html>

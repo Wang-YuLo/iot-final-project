@@ -4,6 +4,7 @@
 #                                  bash start.sh 3 --flip   (camera upside down)
 #                                  bash start.sh stop
 #                                  bash start.sh lock | unlock   (ignore new pushes, e.g. during the demo)
+#                                  bash start.sh password 1234   (panel password, works at once)
 # If ~/.bell/repo.git exists, a new push to main is copied here and the server restarts by itself.
 # doorbell/ is never copied: the box holds its own calibration.
 # Runs the broker, the USB gateway, the server and the HTTPS tunnel. Ctrl+C stops all four.
@@ -17,6 +18,8 @@ BELL="$HOME/.bell"; LOGS="$BELL/logs"; PY=.venv/bin/python; REPO="$BELL/repo.git
 mkdir -p "$LOGS"
 case "$STAGE" in
   lock) touch "$BELL/lock"; echo "New pushes are ignored until: bash start.sh unlock"; exit 0;;
+  password) [ -n "${1:-}" ] || { echo "Use: bash start.sh password 1234"; exit 1; }
+    exec $PY lab.py --stage 3 --password "$1";;
   unlock) rm -f "$BELL/lock"; echo "New pushes are used again"; exit 0;;
 esac
 if OLD="$(cat "$BELL/start.pid" 2>/dev/null)" && [ "$OLD" != $$ ] && grep -qs start.sh "/proc/$OLD/cmdline"; then

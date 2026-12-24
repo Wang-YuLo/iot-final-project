@@ -29,14 +29,15 @@ ticket=""
 codes={}
 attempts={}
 send=None
-# Classroom activity: attempts and passes per trick. Kept in memory only.
-crowd={k:[0,0] for k in ("guess","replay","courier","forge")}
-crowd_seen={}
-crowd_log=deque(maxlen=40)   # what the server did with each attempt, for the projector
+# Classroom: everyone joins as a resident or a courier, the panel makes one of each genuine. Memory only.
+people={}      # phone id -> number, role, genuine role, one-time link
+crowd_log=deque(maxlen=60)   # what the server did with each signature and scan, for the panel
+tries=0
+linked=True    # the resident can disconnect the bell
 used_ticket=""
-# What the courier sees after signing: 1 the watermarked signature, 2 only the result. The host switches it.
+# What the courier sees after signing: 1 the watermarked signature, 2 only the result. The panel switches it.
 view=1
-roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display","H01":"host","P01":"show"}
+roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display","H01":"panel"}
 # One-time sign-in links, so that a classmate can take a role on their own phone without a password.
 # Using a link signs out the phone that held the role before (its session generation is outdated).
 invites={}
@@ -61,8 +62,12 @@ def update(status):
     db.execute("UPDATE tasks SET status=? WHERE sid=?",(status,task()["sid"]))
     event(status)
 def setup(level):
-    global stage,db,codes,ticket,last,last_at,visitor_at,view
+    global stage,db,codes,ticket,last,last_at,visitor_at,view,linked,tries
     view=1
+    linked=True
+    tries=0
+    people.clear()
+    crowd_log.clear()
     invites.clear()
     turn.clear()
     visitor_at=None
@@ -180,7 +185,7 @@ def stamp(uid,t):
     """Watermark text this viewer may see now, or None."""
     text={"待核銷":"PENDING","已核銷":"PENDING","已交付":"DELIVERED","待處理":"CHECK BOX"}.get(t["status"])
     if not text or not t["ink"]:return None
-    if uid in ("U01","P01"):return text   # P01 is the classroom projector
+    if uid in ("U01","H01"):return text   # H01 is the classroom panel
     if uid==t["courier"] and sees_ink():return text
     # Stage 1 also shows the handwriting at the door. Later stages do not.
     if uid=="B01" and stage==1:
@@ -236,24 +241,40 @@ def secure(r):
 def join():
     if stage!=3:abort(404)
     return Response((HERE/"join.html").read_bytes(),mimetype="text/html")
-def under_attack():
-    """There is a real ticket waiting at the door right now."""
-    t=task()
-    return bool(t) and t["status"]=="待核銷" and available()
-@app.get("/join/state")
-def join_state():
+def box():
+    p=last.get("phase")
+    return ("離線" if not online() else "鎖著" if p in ("READY","DONE","UNLOCK") else "開了" if p in ("OPEN","LOAD","CHECK","EMPTY","PASS")
+            else "上鎖中" if p=="LOCKING" else "要檢查" if p=="HOLD" else "準備中")
+def note(who,what,why):
+    crowd_log.appendleft(dict(at=datetime.now(timezone(timedelta(hours=8))).strftime("%H:%M:%S"),who=who,what=what,why=why or "通過",ok=not why))
+def phone(d):
+    """The classmate behind this request. The id is a random secret made by the phone."""
     if stage!=3:abort(404)
+    if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
+    pid=str(d.get("pid","")) if isinstance(d,dict) else ""
+    if not re.fullmatch("[0-9a-f]{16}",pid):abort(400)
+    return pid
+@app.post("/join/state")
+def join_state():
+    d=request.get_json(silent=True)
+    pid=phone(d)
     with lock:
         expire()
-        live=under_attack()
-        data=dict(live=live,crowd=crowd,people=len(crowd_seen),
-                  box="離線" if not online() else "鎖著" if last["phase"] in ("READY","DONE","UNLOCK") else "開了" if last["phase"] in ("OPEN","LOAD","CHECK","EMPTY","PASS")
-                  else "上鎖中" if last["phase"]=="LOCKING" else "要檢查" if last["phase"]=="HOLD" else "準備中")
-        if live:data["prefix"]=record(task(),"").decode()
-        if "board" in request.args:data["log"]=list(crowd_log)
+        p=people.get(pid)
+        if d.get("role") in ("resident","courier") and (not p or p["role"]!=d["role"]) and not (p and p["real"]):
+            if not p and len(people)>=300:abort(429)
+            p=people[pid]=dict(n=p["n"] if p else len(people)+1,role=d["role"],real="",go="",at=0)
+        t=task()
+        now=t["status"] if t else ""
+        data=dict(box=box(),step="sign" if now=="待簽名" else "scan" if now=="待核銷" else "done" if now in ("已核銷","已交付") else "")
+        if p:
+            data.update(n=p["n"],role=p["role"])
+            if p["go"]:
+                data["go"]=p["go"]
+                p["go"]=""
+        if t and now in ("待簽名","待核銷"):
+            data.update(item=t["item"],kind=items[t["item"]][0],sender=items[t["item"]][1],prefix=record(t,"").decode())
     return jsonify(data)
-def note(who,what,why):
-    crowd_log.appendleft(dict(at=datetime.now(timezone(timedelta(hours=8))).strftime("%H:%M:%S"),who=who,what=what,why=why or "通過，開鎖",ok=not why))
 @app.get("/join/qr")
 def join_qr():
     if stage!=3:abort(404)
@@ -264,43 +285,30 @@ def join_qr():
     return Response(out.getvalue(),mimetype="image/png")
 @app.post("/join/try")
 def join_try():
-    """A classmate's attempt goes through redeem(), the same function a real scan uses. If it passes, the box opens."""
-    if stage!=3:abort(404)
-    if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
-    d=request.get_json()
-    if not isinstance(d,dict):abort(400)
-    pid,kind=str(d.get("pid","")),d.get("kind")
-    if not re.fullmatch("[0-9a-f]{16}",pid) or not isinstance(kind,str) or kind not in crowd:abort(400)
+    """A classmate's signature or scan goes through accept() or redeem(), exactly like the genuine one."""
+    global tries
+    d=request.get_json(silent=True)
+    pid=phone(d)
     with lock:
+        p=people.get(pid)
+        if not p:abort(403)
         now=time.monotonic()
-        if now-crowd_seen.get(pid,-9)<1 or (pid not in crowd_seen and len(crowd_seen)>=300):abort(429)
+        if now-p["at"]<1:abort(429)
+        p["at"]=now
         expire()
-        if not under_attack():return jsonify(text="現在沒有等待開箱的包裹，等住戶簽完名再試")
         t=task()
-        if kind=="guess":
-            code=str(d.get("code",""))
-            if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return jsonify(text="要 32 個字，只能用 0–9 和 a–f")
-            what="亂猜開箱碼 "+code[4:12]+"…"
-            why=redeem(t,t["courier"],code)
-        elif kind=="replay":
-            if not used_ticket:return jsonify(text="還沒有用過的開箱碼")
-            what="重用舊碼 "+used_ticket[4:12]+"…"
-            why=redeem(t,t["courier"],used_ticket)
-        elif kind=="courier":
-            what="拿真的開箱碼，用"+names["D02"]+"的帳號"
-            why=redeem(t,"D02" if t["courier"]!="D02" else "D01",ticket)
+        who=f"手機 {p['n']}"
+        if not t or t["status"] not in ("待簽名","待核銷","已核銷"):return jsonify(text="現在沒有投遞中的包裹")
+        if p["role"]=="resident":
+            what="簽名"
+            why=accept(t,d)
         else:
-            digest=str(d.get("digest",""))
-            try:sig=base64.b64decode(str(d.get("sig","")),validate=True)
-            except ValueError:abort(400)
-            if not re.fullmatch("[0-9a-f]{64}",digest):abort(400)
-            what="仿冒簽名 "+digest[:8]+"…"
-            why="金鑰不是住戶手機的" if not verify(t,digest,sig) else redeem(t,t["courier"],ticket)
-        crowd_seen[pid]=now
-        crowd[kind][0]+=1
-        crowd[kind][1]+=not why
-        note("手機 "+pid[:4],what,why)
-    return jsonify(text="擋下："+why if why else "通過，箱子打開了")
+            if t["status"]=="待簽名":return jsonify(text="住戶還沒簽名")
+            what="掃描開箱 QR Code"
+            why=redeem(t,who,str(d.get("code","")))
+        tries+=1
+        note(who,what,why)
+    return jsonify(ok=not why,text=why or "通過")
 
 @app.get("/<page>")
 def page(page):
@@ -312,13 +320,32 @@ def page(page):
         f=HOME/"jsQR.js"
         if not f.exists():abort(404)
         return Response(f.read_bytes(),mimetype="application/javascript")
+    if page=="show":return Response((HERE/"show.html").read_bytes(),mimetype="text/html")
     if page not in roles.values():abort(404)
-    return Response((HERE/("show.html" if page=="show" else "lab.html")).read_bytes(),mimetype="text/html")
+    return Response((HERE/("panel.html" if page=="panel" else "lab.html")).read_bytes(),mimetype="text/html")
+
+def accept(t,d):
+    """The only way to sign. Returns why it was refused, or None once the code is on the door."""
+    global ticket
+    try:
+        ink=base64.b64decode(d["ink"],validate=True)
+        im=Image.open(io.BytesIO(ink))
+        if im.format!="PNG" or im.size!=(500,170):raise ValueError
+        if sum(im.convert("RGBA").getchannel("A").histogram()[128:])<30:raise ValueError
+        sig=base64.b64decode(d.get("sig",""),validate=True)
+    except (ValueError,KeyError,TypeError,OSError):return "筆跡格式或內容錯誤"
+    digest=sha(ink)
+    if stage>=2 and not verify(t,digest,sig):return "金鑰不是住戶手機的"
+    if t["status"]!="待簽名":return "已經簽收過"
+    ticket="RS1."+secrets.token_hex(16)
+    db.execute("UPDATE tasks SET status='待核銷',ink=?,digest=?,sig=?,ticket_hash=? WHERE sid=?",
+               (ink,digest,sig,sha(ticket.encode()),t["sid"]))
+    event("待核銷")
 
 def redeem(t,uid,code):
     """The only way to open the box. Returns why it was refused, or None once the unlock command is sent."""
     global ticket,sent_at,used_ticket
-    if uid!=t["courier"]:return "這件不是派給"+names[uid]
+    if uid!=t["courier"]:return "這件不是派給"+names.get(uid,uid)
     if not ticket_ok(t,code):
         return "開箱碼已使用或逾時" if t["status"]!="待核銷" else "這個碼已經用過" if code==used_ticket else "沒有這個開箱碼"
     if stage==3 and not assigned(uid,t["item"]):return "派件已變更"
@@ -352,7 +379,7 @@ def deny(text):
 
 @app.post("/api")
 def api():
-    global ticket,visitor_at,view
+    global visitor_at,view,linked
     if request.headers.get("X-Bell")!="1" or not request.is_json:abort(403)
     d=request.get_json()
     if not isinstance(d,dict):abort(400)
@@ -379,11 +406,22 @@ def api():
         if a=="logout":
             session.clear()
             return jsonify(ok=True)
-        if a=="invite" and uid=="H01":
-            if d.get("who") not in ("U01","D01"):return deny("角色不符")
+        if a=="pick" and uid=="H01":
             expire()
-            if in_use():return deny("投遞進行中，等這一件完成再換手機")
-            invite(d["who"],180)
+            if in_use():return deny("投遞進行中，等這一件完成再換人")
+            for p in people.values():
+                if p["n"]==d.get("n"):break
+            else:return deny("找不到這支手機")
+            who={"resident":"U01","courier":"D01"}[p["role"]]
+            for q in people.values():
+                if q["real"]==who:q["real"]=""
+            p["real"]=who
+            p["go"]="/"+p["role"]+"#i="+invite(who,180)
+            return jsonify(ok=True)
+        if a=="link" and uid=="U01":
+            if in_use():return deny("投遞進行中，不能中斷")
+            linked=d.get("on") is True
+            event("門鈴連接","開" if linked else "關")
             return jsonify(ok=True)
         if a=="view" and uid=="H01":
             if stage<2 or d.get("to") not in (1,2):return deny("這個階段不能切換")
@@ -404,6 +442,7 @@ def api():
         if a=="select" and roles[uid]=="courier":
             if item not in items or (stage==3 and not assigned(uid,item)):return deny("未指派或地址不符")
             if not available():return deny("裝置未就緒")
+            if not linked:return deny("住戶沒有連接門鈴")
             if t and t["status"] in ("選件","待簽名","待核銷","已核銷"):return deny("已有任務")
             if stage>=2 and not registered():return deny("請先登記手機")
             db.execute("INSERT INTO tasks(sid,item,courier,status,deadline,nonce,stage,boot) VALUES(?,?,?,?,?,?,?,?)",
@@ -413,6 +452,7 @@ def api():
             return jsonify(ok=True)
         if a=="ring":
             if uid!="B01" or not available():return deny("門鈴尚未就緒")
+            if not linked:return deny("住戶沒有連接門鈴")
             if t and t["status"]=="選件":
                 if d.get("sid")!=t["sid"]:return deny("選件已變更，請重新按鈴")
                 if stage==3 and not assigned(t["courier"],t["item"]):
@@ -437,21 +477,10 @@ def api():
             ticket=""
             update("已拒收")
             return jsonify(ok=True)
-        if a=="sign" and uid=="U01" and t["status"]=="待簽名":
-            try:
-                ink=base64.b64decode(d["ink"],validate=True)
-                im=Image.open(io.BytesIO(ink))
-                if im.format!="PNG" or im.size!=(500,170):raise ValueError
-                if sum(im.convert("RGBA").getchannel("A").histogram()[128:])<30:raise ValueError
-                sig=base64.b64decode(d.get("sig",""),validate=True)
-            except (ValueError,KeyError,TypeError,OSError):return deny("筆跡格式或內容錯誤")
-            digest=sha(ink)
-            if stage>=2 and not verify(t,digest,sig):return deny("簽章不符")
-            ticket="RS1."+secrets.token_hex(16)
-            db.execute("UPDATE tasks SET status='待核銷',ink=?,digest=?,sig=?,ticket_hash=? WHERE sid=?",
-                 (ink,digest,sig,sha(ticket.encode()),t["sid"]))
-            event("待核銷")
-            return jsonify(ok=True)
+        if a=="sign" and uid=="U01":
+            why=accept(t,d)
+            note(names[uid],"簽名",why)
+            return deny(why) if why else jsonify(ok=True)
         if a=="redeem" and roles[uid]=="courier":
             code=str(d.get("code",""))
             if not re.fullmatch(r"RS1\.[0-9a-f]{32}",code):return deny("這不是開箱碼")
@@ -470,9 +499,13 @@ def state():
                   phase=last.get("phase","離線") if online() else "離線",
                   paired=bool(registered()),status="待機")
         data["view"]=1 if sees_ink() else 2
-        if uid=="H01":data["open"]=[k for k,(_,end) in invites.items() if time.monotonic()<end]
+        data["linked"]=linked
+        if uid=="H01":
+            data.update(box=box(),tries=tries,log=list(crowd_log)[:12],
+                people=[dict(n=p["n"],role=p["role"],real=p["real"]) for p in people.values()],
+                sensors={k:last.get(k) for k in ("inner","outer","delta")} if online() else None)
         if uid in ("B01","U01"):data["visitor"]=visitor_at is not None and time.monotonic()-visitor_at<15
-        if not t or uid not in ("U01","B01","P01",t["courier"]):return jsonify(data)
+        if not t or uid not in ("U01","B01","H01",t["courier"]):return jsonify(data)
         if uid=="U01" and t["status"]=="選件":return jsonify(data)
         data.update(status=t["status"],sid=t["sid"],item=t["item"],remaining=max(0,t["deadline"]-int(time.time())),
                     stamp=stamp(uid,t))
@@ -481,8 +514,8 @@ def state():
             known=db.execute("SELECT 1 FROM orders WHERE item=?",(t["item"],)).fetchone()
             data.update(kind=meta[0],sender=meta[1],prefix=record(t,"").decode() if t["issued"] else "")
             if stage==3:data["order"]="不適用" if meta[0]=="掛號" else ("符合訂單" if known else "未預期包裹")
-        if uid=="P01" and t["sig"]:data["checks"]=tampered(t)
-        if uid in ("P01",t["courier"]):data["receipt"]=receipt(t)
+        if uid=="H01" and t["sig"]:data["checks"]=tampered(t)
+        if uid in ("H01",t["courier"]):data["receipt"]=receipt(t)
         return jsonify(data)
 
 @app.get("/media/<kind>")
@@ -490,14 +523,6 @@ def media(kind):
     uid=identity()
     with lock:
         expire()
-        if kind=="invite" and uid=="H01":
-            who=request.args.get("who","")
-            if who not in ("U01","D01") or who not in invites:abort(404)
-            host=request.host
-            url=("http" if host.startswith("127.0.0.1") else "https")+"://"+host+"/"+roles[who]+"#i="+invites[who][0]
-            out=io.BytesIO()
-            qrcode.make(url,border=3,box_size=10).save(out,format="PNG")
-            return Response(out.getvalue(),mimetype="image/png")
         t=task()
         if not t or request.args.get("sid")!=t["sid"]:abort(403)
         live=kind=="camera" and uid=="U01" and t["status"]=="待簽名"
@@ -505,7 +530,7 @@ def media(kind):
             text=stamp(uid,t)
             if not text:abort(403)
             return Response(stamped(t,text),mimetype="image/png")
-        if kind=="qr" and uid=="B01" and t["status"]=="待核銷" and ticket:
+        if kind=="qr" and uid in ("B01","H01") and t["status"]=="待核銷" and ticket:
             out=io.BytesIO()
             qrcode.make(ticket,border=4,box_size=9).save(out,format="PNG")
             return Response(out.getvalue(),mimetype="image/png")
@@ -572,16 +597,15 @@ def main():
     parser.add_argument("--flip",action="store_true",help="rotate the camera image by 180 degrees")
     parser.add_argument("--export",action="store_true")
     parser.add_argument("--reset-key",action="store_true")
+    parser.add_argument("--password",help="set the panel password (kept on the Pi, never in Git)")
     parser.add_argument("--links",metavar="URL",help="print the sign-in links of the running server")
     a=parser.parse_args()
     if a.links:
-        keys=json.loads((HOME/"links.json").read_text())
-        url=a.links+"/host#i="+keys["H01"]
         qr=qrcode.QRCode(border=2)
-        qr.add_data(url)
+        qr.add_data(a.links+"/join")
         qr.print_ascii(invert=True)
-        print("Scan with YOUR phone (host):",url)
-        print("Projector during the demo: ",a.links+"/show#i="+keys["P01"])
+        print("Classmates (QR above):",a.links+"/join")
+        print("Panel, on the projector:",a.links+"/panel")
         return
     if a.export:
         conn=sqlite3.connect(HOME/"bell.sqlite")
@@ -593,6 +617,11 @@ def main():
         print(path)
         return
     setup(a.stage)
+    if a.password:
+        codes["H01"]=a.password
+        (HOME/"codes.json").write_text(json.dumps(codes,indent=2))
+        print("Panel password saved")
+        return
     if a.reset_key:
         db.execute("DELETE FROM keys")
         print("Register U01 again before use")
@@ -602,7 +631,7 @@ def main():
     else:start_mqtt()
     path=HOME/"links.json"
     path.touch(mode=0o600)
-    path.write_text(json.dumps({k:invite(k,6*3600) for k in ("H01","B01","P01")}))
+    path.write_text(json.dumps({"B01":invite("B01",6*3600)}))
     print("http://127.0.0.1:8080/display  |  codes:",HOME/"codes.json",flush=True)
     serve(app,host="127.0.0.1",port=8080,threads=12,clear_untrusted_proxy_headers=True)
 if __name__=="__main__":main()

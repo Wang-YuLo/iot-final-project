@@ -1,82 +1,66 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>你能騙開這個箱子嗎？</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>誰才是真的？</title>
 <style>
-@font-face{font-family:Bell;src:url(/font.woff2) format("woff2");font-weight:400 900;font-display:swap}
-/* Flat aluminium blue, black type, one green for "go". */
-:root{--field:#b4cbdb;--onfield:#0d161c;--paper:#fff;--ink:#0d161c;--sub:#52626d;--act:#0d161c;--onact:#fff;--bad:#e0262f;--now:#0d161c;--bell:#0d161c;--onbell:#fff;--plate:#fff;--draw:#0d161c;--hole:#b4cbdb;--stamp:#00854a;--focus:#00854a;--r:16px}
+/* Taiwan's pair of street post boxes: green for ordinary mail, red for express. */
+:root{--field:#00693e;--onfield:#fff;--paper:#fff;--ink:#141414;--sub:#5a5f5c;--act:#00693e;--onact:#fff;--bad:#d7192d;--now:#fff;--bell:#c8202f;--onbell:#fff;--plate:#fff;--draw:#141414;--hole:#dfe7e2;--stamp:#00693e;--focus:#ffcf33;--r:0}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}p,h1,h2{margin:0}
 body{margin:0;font:400 17px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--paper)}
-#play{max-width:560px;margin:auto}#play header{background:var(--field);color:var(--onfield);padding:24px 20px 26px}
-#play h1{font-size:36px;line-height:1.15;font-weight:900}#play header p{margin-top:10px}
-section{padding:20px;border-bottom:2px solid var(--ink)}
-h2{font-size:23px;line-height:1.3;font-weight:900}section p{color:var(--sub);margin:2px 0 12px}
-button{font:inherit;font-weight:900;font-size:19px;width:100%;min-height:56px;border:0;border-radius:var(--r);background:var(--act);color:var(--onact)}button:disabled{opacity:.35}
-output{display:block;font-weight:700;color:var(--bad);margin-top:10px}output:empty{display:none}
-canvas{display:block;width:100%;border:2px solid var(--ink);touch-action:none;margin-bottom:10px;background:#fff}
-#play>p{padding:16px 20px 32px;font-size:15px;color:var(--sub)}
-#board{font-family:Bell,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;height:100vh;display:grid;grid-template-columns:35vw 1fr}
-#side{background:var(--field);color:var(--onfield);padding:5vh 3vw;display:flex;flex-direction:column;justify-content:space-between}
-#side h1{font-size:4.2vw;line-height:1.12;font-weight:900}#side img{width:28vw;aspect-ratio:1;align-self:flex-start;image-rendering:pixelated}#side p{font-size:1.8vw;font-weight:700}
-#score{padding:5vh 3.4vw;display:flex;flex-direction:column;gap:3vh;height:100vh}
-#total{display:grid;grid-template-columns:auto auto;justify-content:space-between}#total div{font-size:1.9vw;font-weight:700}#total b{display:block;font-size:12vw;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
-#score.open #box{color:var(--stamp)}#score>p{font-size:1.7vw;color:var(--sub)}
-#score table{width:100%;border-spacing:0;font-size:1.6vw}#score td{padding:1.15vh 1vw 1.15vh 0;border-top:2px solid var(--ink);white-space:nowrap}#score td:last-child{text-align:right;padding-right:0;font-weight:700;color:var(--bad)}#score td:first-child{color:var(--sub);font-variant-numeric:tabular-nums}
-#score tr.ok td{background:var(--stamp);color:#fff;font-weight:900;padding-inline:1vw}
-input{font:700 17px/1.4 ui-monospace,Consolas,monospace;width:100%;min-height:52px;padding:8px 12px;border:2px solid var(--ink);border-radius:var(--r);background:#fff;color:inherit;margin-bottom:10px}
-body[data-cue=ok],body[data-go]{--field:#00854a;--onfield:#fff;--now:#fff}
-.kiosk{background:var(--field)}#stage{height:calc(100vh - 32px);margin:16px 16px 16px 0;border-radius:36px;overflow:hidden}#display{background:var(--field)}
-#steps li{border-radius:9px}canvas,.ink,section{border-width:1px}
+header,main{max-width:560px;margin:auto}header{background:var(--field);color:var(--onfield);padding:18px 20px 24px}header p{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-bottom:22px}
+h1{font-size:33px;line-height:1.2;font-weight:900}
+main{padding:20px;display:grid;gap:12px}
+button{font:inherit;font-weight:900;font-size:20px;min-height:62px;border:2px solid var(--act);background:var(--act);color:var(--onact)}button:disabled{opacity:.35}button.alt{background:#fff;color:var(--act)}
+#item{font-size:62px;line-height:1;font-weight:900}canvas,video{display:block;width:100%;border:2px solid var(--ink);background:#fff}canvas{touch-action:none}
+output{font-size:23px;font-weight:900;color:var(--bad)}output:empty{display:none}
 </style>
-<div id="play" hidden><header><h1>你能騙開<br>這個箱子嗎？</h1><p id="when">等住戶簽完名，就可以攻擊</p></header>
-<section><h2>亂猜開箱碼</h2><p>改成你想猜的碼，直接送給開鎖程式</p><input id="code" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="開箱碼"><button data-kind="guess">送出</button><output></output></section>
-<section><h2>重用舊碼</h2><p>上一次投遞真的開過箱子的那個碼</p><button data-kind="replay">再用一次</button><output></output></section>
-<section><h2>偷拍 QR Code</h2><p>你拿到現在真正的開箱碼，但登入的是另一個配送員賈明章</p><button data-kind="courier">用他的帳號開箱</button><output></output></section>
-<section><h2>仿冒簽名</h2><p>幫吳爾羅簽名。簽收內容全部照抄真的，只有金鑰是你手機的</p><canvas width="500" height="170"></canvas><button data-kind="forge">送出假簽名</button><output></output></section>
-<p>簽名不會儲存，也不會公開。</p></div>
-<div id="board" hidden><div id="side"><h1>你能騙開<br>這個箱子嗎？</h1><img src="/join/qr" alt="參加的 QR Code"><p>手機相機掃碼加入</p></div>
-<div id="score"><div id="total"><div>箱子現在<b id="box"></b></div><div>已攻擊<b id="n">0</b></div></div>
-<p>攻擊和真的掃碼走同一個開鎖程式，通過就會開箱</p><table><tbody id="rows"></tbody></table></div></div>
+<header><p><span id="who">智慧門鈴</span><span id="box"></span></p><h1 id="guide">你要當誰？</h1></header>
+<main><div id="choose" style="display:grid;gap:12px"><button data-role="resident">我是住戶吳爾羅</button><button data-role="courier" class="alt">我是配送員宋達誠</button></div>
+<div id="slip" hidden><p id="item"></p><p id="info"></p></div>
+<canvas id="ink" width="500" height="170" hidden></canvas><button id="send" hidden>確認簽收</button>
+<video id="cam" muted playsinline hidden></video><button id="scan" hidden>掃描投影上的 QR Code</button><output id="out"></output></main>
+<script src="/jsQR.js"></script>
 <script>
 'use strict';
-const $=q=>document.querySelector(q), hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+const $=id=>document.getElementById(id), hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
-const state=async q=>(await fetch('/join/state'+q,{cache:'no-store'})).json();
-if(new URLSearchParams(location.search).has('board')){
- $('#board').hidden=false;
- const draw=async()=>{try{const v=await state('?board');
-  $('#box').textContent=v.box;$('#score').className=v.box==='開了'?'open':'';
-  $('#n').textContent=Object.values(v.crowd).reduce((n,[t])=>n+t,0);
-  $('#rows').replaceChildren(...v.log.slice(0,8).map(x=>{const r=document.createElement('tr');r.className=x.ok?'ok':'';r.append(...[x.at,x.who,x.what,x.why].map(t=>{const d=document.createElement('td');d.textContent=t;return d}));return r}));
- }catch{$('#box').textContent='離線'}};
- draw();setInterval(draw,700);
-}else{
- $('#play').hidden=false;$('#code').value=hex(16);
- let live=false,prefix='',cool=false;
- const look=async()=>{try{const v=await state('');live=v.live;prefix=v.prefix||'';
-  $('#when').textContent=live?'現在可以攻擊，通過的話箱子真的會開':v.box==='開了'?'真的配送員掃碼了，箱子打開了':'等住戶簽完名，就可以攻擊';
-  if(!cool)document.querySelectorAll('button').forEach(b=>b.disabled=!live)}catch{}};
- look();setInterval(look,1500);
- let pid=sessionStorage.pid||(sessionStorage.pid=hex(8)), paint=false, down=false;
- const c=$('canvas'),g=c.getContext('2d'),at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]};
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=true;g.lineWidth=5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...at(e))};
- c.onpointermove=e=>{if(down){g.lineTo(...at(e));g.stroke();paint=true}};c.onpointerup=c.onpointercancel=()=>down=false;
- document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
-  const out=b.nextElementSibling,kind=b.dataset.kind,data={pid,kind};
-  cool=true;document.querySelectorAll('button').forEach(x=>x.disabled=true);out.textContent='';
-  try{
-   if(kind==='guess')data.code='RS1.'+$('#code').value.trim().toLowerCase();
-   if(kind==='forge'){
-    if(!paint)throw Error('先在框裡簽個名');
-    const blob=await new Promise(r=>c.toBlob(r)),raw=await blob.arrayBuffer();
-    const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
-    data.digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
-    data.sig=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,new TextEncoder().encode(prefix+data.digest)));
-    g.clearRect(0,0,500,170);paint=false;
-   }
-   const r=await fetch('/join/try',{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify(data)});
-   const j=await r.json().catch(()=>({}));out.textContent=j.text||'太多人同時嘗試，請稍後再按';
-  }catch(e){out.textContent=e.message}
-  setTimeout(()=>{cool=false;look()},1100);
- });
+const pid=sessionStorage.pid||(sessionStorage.pid=hex(8));let role=sessionStorage.role||'',v={},paint=false,down=false,stream=null,last='';
+const call=(p,d)=>fetch('/join/'+p,{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify({pid,role,...d})});
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=sessionStorage.role=b.dataset.role;look()});
+const c=$('ink'),g=c.getContext('2d'),at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=true;g.lineWidth=5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...at(e))};
+c.onpointermove=e=>{if(down){g.lineTo(...at(e));g.stroke();paint=true}};c.onpointerup=c.onpointercancel=()=>down=false;
+async function look(){
+ try{v=await (await call('state',{})).json()}catch{return}
+ if(v.go){stop();location.href=v.go;return}
+ if(!v.role)return;
+ const me=v.role==='resident', busy=v.step==='sign'||v.step==='scan', sign=me&&busy, scan=!me&&(v.step==='scan'||v.step==='done'&&!!stream);
+ $('choose').hidden=true;$('choose').style.display='none';$('who').textContent=(me?'住戶':'配送員')+'　手機 '+v.n;$('box').textContent='箱子'+v.box;
+ $('guide').textContent=sign?'請核對後簽名':scan?'請掃描 QR Code':v.step==='sign'?'等住戶簽名':v.step==='done'?'箱子為真的配送員打開了':'等配送員按鈴';
+ $('slip').hidden=!busy;if(busy){$('item').textContent=v.item.slice(-4);$('info').textContent=v.kind+'　'+v.sender}
+ c.hidden=$('send').hidden=!sign;$('scan').hidden=!scan||!!stream;
+ if(!v.step&&last){$('out').textContent='';stop()}last=v.step;
 }
+async function send(d){const r=await call('try',d),j=await r.json().catch(()=>({}));$('out').textContent=j.ok?'通過':j.text?'擋下：'+j.text:'請稍後再試'}
+$('send').onclick=async()=>{
+ if(!paint){$('out').textContent='先簽名';return}
+ $('send').disabled=true;
+ try{
+  const raw=await (await new Promise(r=>c.toBlob(r))).arrayBuffer();
+  const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
+  const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,new TextEncoder().encode(v.prefix+digest));
+  await send({ink:b64(raw),sig:b64(sig)});g.clearRect(0,0,500,170);paint=false;
+ }catch(e){$('out').textContent=e.message}
+ setTimeout(()=>$('send').disabled=false,1100);
+};
+function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true}
+$('scan').onclick=async()=>{
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch{$('out').textContent='請允許使用相機';return}
+ const w=$('cam'),q=document.createElement('canvas'),x=q.getContext('2d',{willReadFrequently:true}),mine=stream;
+ w.srcObject=stream;w.hidden=false;$('scan').hidden=true;await w.play();
+ (function tick(){if(mine!==stream)return;
+  if(w.videoWidth){q.width=w.videoWidth;q.height=w.videoHeight;x.drawImage(w,0,0);const o=jsQR(x.getImageData(0,0,q.width,q.height).data,q.width,q.height);
+   if(o&&/^RS1\./.test(o.data)){stop();send({code:o.data}).then(look);return}}
+  setTimeout(tick,160)})();
+};
+look();setInterval(look,1500);
 </script></html>

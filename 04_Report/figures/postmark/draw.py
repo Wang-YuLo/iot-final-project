@@ -7,7 +7,8 @@ body=re.search(r"function postmark\(\)\{.*?\n\}",src,re.S).group(0).replace('y="
 with sync_playwright() as p:
     b=p.chromium.launch(channel="msedge");g=b.new_page(viewport=dict(width=600,height=600),device_scale_factor=4)
     g.clock.set_fixed_time("2026-12-24T14:30:00+08:00")
-    for name,color in (("郵戳_綠","#00693e"),("郵戳_白","#ffffff"),("郵戳_紅","#c8202f")):
+    western=body.replace("${d.getFullYear()-1911}","${d.getFullYear()}").replace('font-size="36"','font-size="33"').replace("${p(d.getHours())}:${p(d.getMinutes())}　B01","B01")
+    for name,color,body in ((n+k,c,b) for n,b in (("郵戳_",body),("郵戳_2026_",western)) for k,c in (("綠","#00693e"),("白","#ffffff"),("紅","#c8202f"))):
         g.set_content(f"<style>body{{margin:0;background:transparent;font-family:'Noto Sans JP','Noto Sans TC';color:{color}}}#a svg{{display:block;width:600px;height:600px}}</style><div id=a></div>")
         svg=g.evaluate("body=>{const f=new Function('v','s',body+';return postmark()');const o={door:'B01',status:'已交付'};document.getElementById('a').innerHTML=f(o,o);const e=document.querySelector('#a svg');e.setAttribute('xmlns','http://www.w3.org/2000/svg');return e.outerHTML}",body)
         g.screenshot(path=str(OUT/(name+".png")),omit_background=True)

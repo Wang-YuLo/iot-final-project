@@ -10,7 +10,7 @@ from pptx.dml.color import RGBColor as C
 from pptx.enum.text import PP_ALIGN as A,MSO_ANCHOR as V
 F=Path(__file__).resolve().parent.parent;W,H=13.333,7.5
 G,ROAD,RED,INK,SUB,PALE,WH="00693E","2F8A62","C8202F","141414","5A5F5C","F1F4F2","FFFFFF"
-MORPH='<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159 p14" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p:transition spd="slow" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="1700"TIME><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="slow"TIME><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'
+MORPH='<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159 p14" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p:transition spd="slow" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="1100"TIME><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="slow"TIME><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'
 pr=Presentation(sys.argv[1]);S=list(pr.slides);blank=next(l for l in pr.slide_layouts if l.name in("空白","Blank"));only=next(l for l in pr.slide_layouts if l.name in("只有標題","Title Only"))
 order=[S[0]]
 def font(r,z,c,b=False,f="Noto Sans JP"):
@@ -29,28 +29,34 @@ def pic(s,f,x,y,w=None,h=None,name=None,alt=""):
     q=s.shapes.add_picture(str(F/f),I(x),I(y),I(w) if w else None,I(h) if h else None)
     if name:q.name=name
     q._element.nvPicPr.cNvPr.set("descr",alt);return q
-def finish(s,color,auto=False):
+MAPS,TOPIC,PILL=[],{},[]
+def finish(s,color,move=False):
     s.background.fill.solid();s.background.fill.fore_color.rgb=C.from_string(color)
-    e=s._element;m=e.find("{*}clrMapOvr");(m if m is not None else e.cSld).addnext(etree.fromstring(MORPH.replace('TIME',' advTm="350"' if auto else '')));order.append(s) if s not in order else None
+    e=s._element;m=e.find("{*}clrMapOvr");move and (m if m is not None else e.cSld).addnext(etree.fromstring(MORPH.replace('TIME','')));order.append(s) if s not in order else None
 # ---- camera: the map is one picture; moving, scaling and turning it is the camera
 def cam(s,f,cw,name,x=None,y=None,a=0,k=1):
     q=W/cw;ch=cw*9/16;x,y=(cw/2,ch/2) if x is None else (x,y);r=math.radians(-a);dx,dy=(x-cw/2)*q*k,(y-ch/2)*q*k
     cx,cy=W/2-(dx*math.cos(r)-dy*math.sin(r)),H/2-(dx*math.sin(r)+dy*math.cos(r))
     p=pic(s,f,cx-W*k/2,cy-H*k/2,W*k,H*k,name);p.rotation=-a;p._element.getparent().remove(p._element);s.shapes._spTree.insert(2,p._element);return p
-def mapslide(auto=True):
-    s=pr.slides.add_slide(blank);cam(s,"flowchart/地圖_主題.png",3200,"!!map");finish(s,G,auto);return s
+def link(s,x,y,w,h,name):
+    q=shape(s,x,y,w,h,WH,name,1);c=q._element.spPr.find(".//{*}srgbClr");etree.SubElement(c,"{http://schemas.openxmlformats.org/drawingml/2006/main}alpha").set("val","0");return q
+def mapslide():
+    s=pr.slides.add_slide(blank);cam(s,"flowchart/地圖_主題.png",3200,"!!map");q=W/3200
+    MAPS.append([link(s,(v[0]-230)*q,(v[1]-190)*q,460*q,520*q,"到 "+v[4]) for v in maps.TOPICS]);finish(s,G,True);return s
+def pill(s,dark=False,label="回地圖",to=None):
+    q=shape(s,11.75,.2,1.3,.46,WH if dark else G,"回到大圖",5);put(q.text_frame,label,15,G if dark else WH,True,A.CENTER);q.text_frame.vertical_anchor=V.MIDDLE;q.text_frame.word_wrap=False;PILL.append((s,q,to))
 def into(s,i):
-    v=maps.TOPICS[i];q=shape(s,-.05,-.05,W+.1,H+.1,WH,"白底",1);q._element.getparent().remove(q._element);s.shapes._spTree.insert(2,q._element);cam(s,"flowchart/地圖_主題.png",3200,"!!map",*v[:3],k=10.6)
+    v=maps.TOPICS[i];q=shape(s,-.05,-.05,W+.1,H+.1,WH,"白底",1);q._element.getparent().remove(q._element);s.shapes._spTree.insert(2,q._element);cam(s,"flowchart/地圖_主題.png",3200,"!!map",*v[:3],k=5);TOPIC[i]=s;pill(s)
 def topic(i):
     if i:mapslide()
     s=S[i+1]
     for q in list(s.placeholders):
         if q.placeholder_format.type!=1 and q.placeholder_format.idx!=0:q._element.getparent().remove(q._element)
-    q=s.shapes.title;q.left,q.top,q.width,q.height=I(.82),I(.35),I(11.5),I(1.15);into(s,i);finish(s,WH);return s
+    q=s.shapes.title;q.left,q.top,q.width,q.height=I(.82),I(.35),I(11.5),I(1.15);into(s,i);finish(s,WH,True);return s
 def extra(t):
     s=pr.slides.add_slide(only);s.shapes.title.left,s.shapes.title.top,s.shapes.title.width,s.shapes.title.height=I(.82),I(.35),I(11.5),I(1.15);r=s.shapes.title.text_frame.paragraphs[0].add_run();r.text=t;font(r,44,G,True)
-    finish(s,WH);return s
-mapslide(False)
+    pill(s);finish(s,WH);return s
+mapslide()
 s=topic(0)
 T(s,.92,1.7,5.4,1.9,"15 天",110,G,True);T(s,.92,3.95,5.3,1.6,"沒人在家簽收，\n掛號最多在郵局等 15 天",28,INK,True);T(s,.92,5.25,5.3,1,"上班的人要自己找時間去領",22,SUB)
 T(s,7.1,1.7,5.6,1.9,"代簽",110,RED,True);T(s,7.1,3.95,5.4,1.6,"物流司機沒把貨送到，\n自己偽造收件人的電子簽名",28,INK,True);T(s,7.1,5.25,5.4,1,"2026 年 4 月，檢察官給予緩起訴",22,SUB)
@@ -71,21 +77,15 @@ for i,r in enumerate(rows):
     for j,v in enumerate(r):
         c=tb.cell(i,j);c.fill.solid();us=i==5;c.fill.fore_color.rgb=C.from_string(G if us else PALE if i==0 else WH);c.vertical_anchor=V.MIDDLE;p=c.text_frame.paragraphs[0];q=p.add_run();q.text=v;font(q,20,WH if us else G if i==0 or j==0 else INK,us or i==0 or j==0)
 T(s,.92,6.65,11.5,.5,"「未提到」指產品公開說明沒寫到。我們沒有實際測試這些產品。",14,SUB)
-s=topic(4)
-def dmap(auto=True):
-    s=pr.slides.add_slide(blank);cam(s,"flowchart/地圖_設計.png",3200,"!!fig");finish(s,G,auto)
-T(s,.92,1.7,11.5,2,"一件包裹，\n從按鈴到上鎖",66,G,True);T(s,.92,4.6,11.5,1.6,"先看系統怎麼組成，再看每一步出錯會怎樣",28,INK,True)
-dmap(False)
-for n,(x,y,a,f) in enumerate(maps.FIGS):
-    if n:dmap()
-    s=pr.slides.add_slide(blank);k=3200/maps.TW
-    pic(s,"flowchart/流程圖.png" if f=="flow" else f"slides_zh/{f}.png",0,0,W,H,"!!flow" if f=="flow" else None,f);cam(s,"flowchart/地圖_設計.png",3200,"!!fig",x,y,a,k);finish(s,G if f=="flow" else WH)
-CELL=[(880,495,-7),(2640,495,6),(2640,1485,-6),(880,1485,7)]
-for n,(x,y,a) in enumerate(CELL):
-    if n:
-        s=pr.slides.add_slide(blank);cam(s,"flowchart/流程圖.png",3520,"!!flow");finish(s,G,True)
-    s=pr.slides.add_slide(blank);cam(s,"flowchart/流程圖.png",3520,"!!flow",x,y,a,3520/(1600*.88));finish(s,G)
-s=pr.slides.add_slide(blank);cam(s,"flowchart/流程圖.png",3520,"!!flow");finish(s,G)
+s=topic(4);q=pic(s,"slides_zh/01_系統架構.png",1.7,1.6,w=9.9,alt="四層系統架構");q.crop_top=.08;q.height=I(9.9*9/16*.92)
+for f in("02_箱子的裝置","03_網路與閘道","07_多箱與MQTT","04_開箱前三道檢查","05_一次投遞流程"):
+    s=pr.slides.add_slide(blank);pic(s,f"slides_zh/{f}.png",0,0,W,H,alt=f);pill(s);finish(s,WH)
+CELL=[(880,495),(2640,495),(2640,1485),(880,1485)]
+full=pr.slides.add_slide(blank);cam(full,"flowchart/流程圖.png",3520,"!!flow");finish(full,G,True);ls=[]
+for x,y in CELL:
+    s=pr.slides.add_slide(blank);cam(s,"flowchart/流程圖.png",3520,"!!flow",x,y,0,3520/(1600*.88));pill(s,True,"看全圖",full);finish(s,G,True);ls.append((x,y,s))
+for x,y,s in ls:link(full,(x-880)*W/3520,(y-495)*W/3520,W/2,H/2,"放大").click_action.target_slide=s
+pill(full,True)
 s=extra("Demo：請大家一起來騙它")
 for x,f,a,z,c in((.92,"全班手機_3_假住戶被擋下","假住戶簽名","擋下",RED),(4.0,"全班手機_4_假送貨員被擋下","假送貨員掃 QR Code","擋下",RED),(7.08,"送貨員手機_1_看到浮水印簽名","真的，做法一","看到浮水印簽名",G),(10.16,"送貨員手機_2_只看到驗證結果","真的，做法二","只看到驗證結果",G)):
     T(s,x,1.55,2.95,.4,a,18,INK,True);T(s,x,1.92,2.95,.5,z,22,c,True);pic(s,f"screens/{f}.png",x,2.5,h=4.65,alt=a)
@@ -100,9 +100,12 @@ T(s,.92,5.5,11.5,.9,"簽名不只留下紀錄，也是打開箱子的條件",32,
 s=topic(7)
 for x,a,z in((.92,"硬體","Arduino UNO R3\nRaspberry Pi 4\n7 吋觸控螢幕、相機\nSG90 馬達、光感測器\n雷射切割箱"),(5.0,"軟體","C++、Python、JavaScript\nMosquitto（MQTT）\nFlask、SQLite\nCloudflare Tunnel"),(9.1,"AI 工具","Claude Code\nCodex\n用來寫程式、畫圖、\n整理文件")):
     T(s,x,1.75,3.8,.7,a,34,G,True);T(s,x,2.65,3.8,3.6,z,23)
-mapslide(False)
+mapslide()
 s=extra("參考資料")
 T(s,.92,1.6,11.6,5.4,"1. 郵件處理規則第 48、50 條\nhttps://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021\n2. ETtoday，物流司機偽造收件人電子簽名，2026-11-02\nhttps://www.ettoday.net/news/20261102/3264586.htm\n3. Ring, Alexa+ Greetings\nhttps://ring.com/support/articles/kc57h/alexa-plus-greetings\n4. Amazon, Key In-Garage Delivery\nhttps://www.aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery\n5. 群睿 SS2508-BOX\nhttps://www.gainwise.com.tw/zh-TW/product/SS2508-BOX.html\n6. Yale, Smart Delivery Box FAQ\nhttps://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD",17)
+for m in MAPS:
+    for i,q in enumerate(m):q.click_action.target_slide=TOPIC[i]
+for s,q,to in PILL:q.click_action.target_slide=to or order[1]
 L=pr.slides._sldIdLst;by={pr.part.related_part(e.rId).slide.slide_id:e for e in list(L)}
 for s in order:e=by[s.slide_id];L.remove(e);L.append(e)
 pr.save(sys.argv[2])

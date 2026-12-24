@@ -5,7 +5,7 @@ def t(x,y,s,z,w=700,c="#fff"):b.append(f'<text x="{x}" y="{y}" font-size="{z}" f
 def ic(x,y,code,z,c):b.append(f'<text x="{x}" y="{y+z*.5}" font-size="{z}" fill="{c}" text-anchor="middle" font-family="Segoe Fluent Icons">&#x{code};</text>')
 def path(d,arrow=False,dash=""):b.append(f'<path d="{d}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="{dash}" {"marker-end=\"url(#a)\"" if arrow else ""}/>')
 import math
-VW,VH=3520,1980;CELL=[(880,495,-7),(2640,495,6),(2640,1485,-6),(880,1485,7)];Z=.88   # centre and tilt of each group
+VW,VH=3520,1980;CELL=[(880,495,0),(2640,495,0),(2640,1485,0),(880,1485,0)];Z=.88   # centre and tilt of each group
 N=[(300,330,"E77B","選件","送貨員選要送的件"),(800,330,"EA8F","按鈴","住戶手機收到通知"),(1300,330,"E722","核對","看件號和門口影像"),
 (1900,330,"E70F","簽名","住戶在手機上簽"),(2400,330,"ED14","出現 QR Code","顯示在門口，只能用一次"),(2900,330,"E8EA","掃描 QR Code","用送貨員的手機"),
 (2900,1230,"E785","開鎖","箱內是空的才會開"),(2400,1230,"E7B8","放入物品","放好後關內蓋"),(1900,1230,"E890","偵測物品","看光線有沒有被擋住"),

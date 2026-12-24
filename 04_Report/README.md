@@ -12,7 +12,7 @@
 | [04_投影片](04_投影片.pptx) | 可編輯的英文投影片 16 頁，備忘稿是中文講稿 |
 | [figures](figures/) | 01–06 架構與比較圖（英文，SVG 與 PNG，由 [draw.py](figures/draw.py) 產生）、07 畫面 |
 | [figures/slides_zh](figures/slides_zh/) | 投影片用的大字中文圖七張，由 [draw.py](figures/slides_zh/draw.py) 產生 |
-| [figures/postmark](figures/postmark/) | 去背郵戳，綠、白、紅三色 |
+| [figures/postmark](figures/postmark/) | 去背郵戳（含時間與波浪線），綠、白、紅三色 |
 | [figures/screens](figures/screens/) | 網站畫面二十一張，一張一個檔 |
 
 書面報告尚未撰寫。舊的藍牙題目報告在 [99_Abandoned](../99_Abandoned/Proposal_A_Onboarding/report/)。

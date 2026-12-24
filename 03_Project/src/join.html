@@ -15,7 +15,7 @@ canvas,video{display:block;width:100%;border:2px solid var(--ink);background:#ff
 output{font-size:23px;font-weight:900;color:var(--bad)}output:empty{display:none}
 </style>
 <header><p><span id="who">智慧門鈴</span><span id="box"></span></p><h1 id="guide">你要當誰？</h1></header>
-<main><div id="choose" style="display:grid;gap:12px"><button data-role="resident">我是住戶吳爾羅</button><button data-role="courier" class="alt">我是配送員宋達誠</button></div>
+<main><div id="choose" style="display:grid;gap:12px"><button data-role="resident">我是住戶吳爾羅</button><button data-role="courier" class="alt">我是送貨員宋達誠</button></div>
 <select id="pick" aria-label="郵件" hidden><option value="721603584192">4192　包裹　拾頁書店</option><option value="38520110617018">7018　掛號　臺大教務處</option><option value="905512736408">6408　包裹　超值嚴選賣場</option><option value="721603587735">7735　包裹　巷口五金行</option></select><button id="go" hidden>投遞這一件</button>
 <div id="slip" hidden><p id="item"></p><p id="info"></p></div>
 <p id="nocam" hidden>門口的相機畫面只傳給真的住戶</p>
@@ -37,11 +37,11 @@ async function look(){
  if(v.go){stop();location.href=v.go;return}
  if(!v.role)return;
  const me=v.role==='resident', busy=v.step==='sign'||v.step==='scan', sign=me&&busy, scan=!me&&(v.step==='scan'||v.step==='done'&&!!stream);
- $('choose').hidden=true;$('choose').style.display='none';$('who').textContent=(me?'住戶':'配送員')+'　手機 '+v.n;$('box').textContent='箱子'+v.box;
+ $('choose').hidden=true;$('choose').style.display='none';$('who').textContent=(me?'住戶':'送貨員')+'　手機 '+v.n;$('box').textContent='箱子'+v.box;
  if(!v.step&&last)delete sessionStorage.picked;
  const mine=sessionStorage.picked||'', pick=!me&&!mine&&!scan&&v.step!=='done';
  $('pick').hidden=$('go').hidden=!pick;$('nocam').hidden=!(sign&&v.step==='sign');
- $('guide').textContent=pick?'請選擇要投遞的郵件':sign?'請核對後簽名':scan?'請掃描 QR Code':v.step==='sign'?'等住戶簽名':v.step==='done'?'箱子為真的配送員打開了':me?'目前沒有待簽收的郵件':'已選件，等門口按鈴';
+ $('guide').textContent=pick?'請選擇要投遞的郵件':sign?'請核對後簽名':scan?'請掃描 QR Code':v.step==='sign'?'等住戶簽名':v.step==='done'?'箱子為真的送貨員打開了':me?'目前沒有待簽收的郵件':'已選件，等門口按鈴';
  $('slip').hidden=!busy||pick;if(busy){$('item').textContent=v.item.slice(-4);$('info').textContent=v.kind+'　'+v.sender}
  c.hidden=$('send').hidden=!sign;$('scan').hidden=!scan||!!stream;
  if(!v.step&&last){$('out').textContent='';stop()}last=v.step;

@@ -70,7 +70,7 @@ canvas{display:block;width:100%;touch-action:none;background:linear-gradient(#00
 <div class="pad"><button class="go" id="sign">確認簽收</button>
 <div class="row"><button id="clear">重簽</button><button class="no" id="reject">拒收</button></div></div></div>
 </article>
-<article hidden id="courier"><p id="receipt"></p><img hidden class="ink" id="inkSeen" alt="住戶的簽名，蓋上件號與日期"><p id="hiddenInk" hidden>簽名圖不提供給配送員</p>
+<article hidden id="courier"><p id="receipt"></p><img hidden class="ink" id="inkSeen" alt="住戶的簽名，蓋上件號與日期"><p id="hiddenInk" hidden>簽名圖不提供給送貨員</p>
 <div class="pad"><div id="pick"><select id="item" aria-label="郵件"><option value="721603584192">4192　包裹　拾頁書店</option><option value="38520110617018">7018　掛號　臺大教務處</option><option value="905512736408">6408　包裹　超值嚴選賣場</option><option value="721603587735">7735　包裹　巷口五金行</option></select>
 <button class="go" id="choose">投遞這一件</button></div>
 <video id="video" muted playsinline hidden></video>
@@ -83,8 +83,8 @@ canvas{display:block;width:100%;touch-action:none;background:linear-gradient(#00
 'use strict';
 const $=id=>document.getElementById(id), role=location.pathname.slice(1);
 const users={resident:['U01'],courier:['D01','D02'],display:['B01'],none:[]};
-$('title').textContent={resident:'住戶簽收單',courier:'配送作業',display:'門口螢幕'}[role];
-users[role].forEach(v=>$('uid').add(new Option({U01:'吳爾羅（住戶）',D01:'宋達誠（配送員）',D02:'賈明章（配送員）',B01:'門口螢幕'}[v],v)));
+$('title').textContent={resident:'住戶簽收單',courier:'送貨作業',display:'門口螢幕'}[role];
+users[role].forEach(v=>$('uid').add(new Option({U01:'吳爾羅（住戶）',D01:'宋達誠（送貨員）',D02:'賈明章（送貨員）',B01:'門口螢幕'}[v],v)));
 if(role==='display')document.body.classList.add('kiosk');
 // Audio is local to the kiosk. Never block a delivery on speaker availability.
 let audio, previousCue='';
@@ -109,9 +109,9 @@ const guide={BOOT:'清空箱子，關好兩蓋，鑰匙轉 ON 兩秒，再轉回
  PASS:'已確認有物，請關上外門',LOCKING:'正在上鎖',DONE:'投遞完成，請輕拉外門確認',
  HOLD:'流程暫停，請檢查箱子',CAL:'目前是校正模式'};
 const told={
- resident:{待機:'目前沒有待簽收的郵件',待簽名:'請核對後簽名',待核銷:'已簽收，等配送員掃碼',已交付:'郵件已投入收件箱',待處理:'箱子需要檢查',已拒收:'您已拒收這一件',已失效:'已逾時，等配送員重新投遞',未指派:'目前沒有待簽收的郵件'},
+ resident:{待機:'目前沒有待簽收的郵件',待簽名:'請核對後簽名',待核銷:'已簽收，等送貨員掃描',已交付:'郵件已投入收件箱',待處理:'箱子需要檢查',已拒收:'您已拒收這一件',已失效:'已逾時，等送貨員重新投遞',未指派:'目前沒有待簽收的郵件'},
  courier:{待機:'請選擇要投遞的郵件',選件:'請到門口螢幕按鈴',待簽名:'等待住戶簽名',待核銷:'請掃描門口的 QR Code',已交付:'投遞完成',待處理:'箱子需要檢查，請聯絡管理員',已拒收:'住戶拒收，請帶回郵件',已失效:'已逾時，請重新選件',未指派:'未指派給您，無法投遞'}};
-const steps=['選件','按鈴','住戶簽名','掃碼','放入物品','關門上鎖'];
+const steps=['選件','按鈴','住戶簽名','掃描','放入物品','關門上鎖'];
 $('steps').innerHTML=steps.map(()=>'<li></li>').join('');
 function stepOf(v){
  const at={選件:1,待簽名:2,待核銷:3}[v.status];
@@ -269,8 +269,8 @@ async function refresh(){
   $('ring').hidden=!ready||!v.linked||signing||redeeming||v.status==='已核銷'||(!selected&&v.visitor);
   $('link').textContent='1 號箱'+(v.online?'':' 離線');
   $('count').hidden=!signing;$('count').innerHTML=(+v.remaining)+'<small>秒</small>';$('left').hidden=!active||signing;$('left').textContent='剩 '+v.remaining+' 秒';
-  $('kguide').textContent=!v.online?'箱子離線':!ready?guide[v.phase]||v.phase:selected?'已選件，請按鈴':signing?'住戶核對中':redeeming?'住戶已簽收，請掃碼':v.status==='已核銷'?'掃碼成功，請稍候':v.visitor?'已通知住戶':v.status==='已拒收'?'住戶已拒收':!v.linked?'住戶目前不收件':'歡迎來訪';
-  $('instruction').textContent=!ready?'':selected?'住戶會在手機上核對這件郵件':signing?'把包裹單號舉到鏡頭前，住戶正在看。右邊是簽名剩餘時間':redeeming?'用配送員手機掃描':!$('ring').hidden?'配送請先在手機選件，訪客直接按鈴':'';
+  $('kguide').textContent=!v.online?'箱子離線':!ready?guide[v.phase]||v.phase:selected?'已選件，請按鈴':signing?'住戶核對中':redeeming?'住戶已簽收，請掃描':v.status==='已核銷'?'掃描成功，請稍候':v.visitor?'已通知住戶':v.status==='已拒收'?'住戶已拒收':!v.linked?'住戶目前不收件':'歡迎來訪';
+  $('instruction').textContent=!ready?'':selected?'住戶會在手機上核對這件郵件':signing?'把包裹單號舉到鏡頭前，住戶正在看。右邊是簽名剩餘時間':redeeming?'用送貨員手機掃描':!$('ring').hidden?'送貨請先在手機選件，訪客直接按鈴':'';
   const now=v.online?stepOf(v):-1;
   [...$('steps').children].forEach((li,i)=>li.className=i<now?'done':i===now&&v.phase!=='HOLD'?'now':'');
   $('step').textContent=steps[now]?`第 ${now+1} 步，共 6 步：${steps[now]}`:'';

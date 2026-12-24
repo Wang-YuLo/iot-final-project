@@ -28,7 +28,7 @@ const $=id=>document.getElementById(id);let csrf='',qr='',chips='';
 const post=async d=>{const r=await fetch('/api',{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify({csrf,...d})});if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||(r.status===429?'試太多次，一分鐘後再試':'密碼不對'))};
 const el=(t,x,c='')=>{const e=document.createElement(t);e.textContent=x;e.className=c;return e};
 $('login').onsubmit=async e=>{e.preventDefault();try{await post({action:'login',uid:'H01',password:$('pass').value});$('err').textContent='';draw()}catch(x){$('err').textContent=x.message}};
-const steps={待機:'等待投遞',選件:'配送員已選件',待簽名:'住戶簽名中',待核銷:'等待掃碼',已核銷:'投遞中',已交付:'投遞完成',待處理:'箱子需要檢查',已拒收:'住戶拒收',已失效:'逾時，請重新選件',未指派:'未指派'};
+const steps={待機:'等待投遞',選件:'送貨員已選件',待簽名:'住戶簽名中',待核銷:'等待掃描',已核銷:'投遞中',已交付:'投遞完成',待處理:'箱子需要檢查',已拒收:'住戶拒收',已失效:'逾時，請重新選件',未指派:'未指派'};
 async function draw(){
  let v;
  try{const r=await fetch('/state',{cache:'no-store'});if(r.status===401){$('main').hidden=true;$('login').hidden=false;return}v=await r.json()}catch{$('box').textContent='斷線';return}
@@ -38,10 +38,10 @@ async function draw(){
  const s=v.sensors, live=['選件','待簽名','待核銷'].includes(v.status);
  $('facts').replaceChildren(...[['件號',v.item?v.item.slice(-4):'－'],['剩餘',live?v.remaining+' 秒':'－'],['外門',s?(s.outer?'開':'關'):'－'],['內蓋',s?(s.inner?'開':'關'):'－'],['光線差',s?s.delta??'－':'－'],['住戶手機',!v.paired?'未登記':v.linked?'已連接':'已中斷']].flatMap(([a,b])=>[el('dt',a),el('dd',b)]));
  const scan=v.status==='待核銷', src=scan?'/media/qr?sid='+v.sid:'/join/qr';
- $('ask').textContent=scan?'配送員一起掃這個碼':'掃碼加入，選住戶或配送員';
+ $('ask').textContent=scan?'送貨員一起掃這個碼':'掃描加入，選住戶或送貨員';
  if(qr!==src)$('qr').src=qr=src;
  const key=JSON.stringify(v.people);
- if(chips!==key){chips=key;for(const [role,h,c,t] of [['resident','ru','cu','住戶'],['courier','rd','cd','配送員']]){
+ if(chips!==key){chips=key;for(const [role,h,c,t] of [['resident','ru','cu','住戶'],['courier','rd','cd','送貨員']]){
   const p=v.people.filter(x=>x.role===role);$(h).textContent=t+' '+p.length+' 人';
   $(c).replaceChildren(...p.map(x=>{const b=el('button',x.n,x.real?'real':'');b.title='指定為真的'+t;b.onclick=()=>post({action:'pick',n:x.n}).then(()=>$('msg').textContent='').catch(e=>$('msg').textContent=e.message);return b}))}}
  $('count').textContent='全班送出 '+v.tries+' 次。每一筆都走真的簽收和開鎖程式，通過就會生效';

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>配送員看到什麼</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>送貨員看到什麼</title>
 <style>
 @font-face{font-family:Bell;src:url(/font.woff2) format("woff2");font-weight:400 900;font-display:swap}
 /* Taiwan's pair of street post boxes: green for ordinary mail, red for express. */
@@ -16,8 +16,8 @@ table{width:100%;border-spacing:0;font-size:1.75vw}td{padding:1.5vh 0;border-top
 #now{position:fixed;right:3.4vw;top:2vh;font-size:1.4vw;color:var(--sub)}.two #now{color:var(--onfield)}
 section{cursor:pointer}
 </style>
-<section id="one"><h1>配送員看到簽名</h1><p>蓋上件號和日期的浮水印，不能拿去用在別件</p><div class="body"><img hidden id="ink" alt="蓋上件號與日期的簽名"><span id="wait">等待住戶簽名</span></div></section>
-<section id="two"><h1>配送員只看到結果</h1><p>伺服器用公鑰驗章，簽名圖不給配送員</p><div class="body" id="proof" hidden><p id="receipt"></p><table id="rows"></table></div></section><span id="now"></span>
+<section id="one"><h1>送貨員看到簽名</h1><p>蓋上件號和日期的浮水印，不能拿去用在別件</p><div class="body"><img hidden id="ink" alt="蓋上件號與日期的簽名"><span id="wait">等待住戶簽名</span></div></section>
+<section id="two"><h1>送貨員只看到結果</h1><p>伺服器用公鑰驗章，簽名圖不給送貨員</p><div class="body" id="proof" hidden><p id="receipt"></p><table id="rows"></table></div></section><span id="now"></span>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);

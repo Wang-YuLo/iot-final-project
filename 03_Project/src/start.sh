@@ -46,7 +46,7 @@ if [ -n "$BROWSER" ] && [ -n "$WAYLAND_DISPLAY" ]; then
 else echo "Open on the box screen: $SCREEN"; fi
 echo
 if [ -n "$URL" ]; then $PY lab.py --stage "$STAGE" --links "$URL"; else echo "No tunnel. See $LOGS/tunnel.log"; fi
-[ "$STAGE" -lt 3 ] || echo "Projector (laptop):         $URL/join?board"
+[ "$STAGE" -lt 3 ] || echo "Projector for the attack:   $URL/join?board"
 echo "Password login if needed:   $URL/resident  $URL/courier     cat ~/.bell/codes.json"
 echo "Ctrl+C stops everything. A restart changes every address."
 wait -n "${PIDS[@]}" || true

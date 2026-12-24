@@ -25,7 +25,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .row{display:flex;gap:10px;margin-top:10px}.row>*{flex:1}
 .stack>*+*{margin-top:10px}
 #logout{width:auto;min-height:0;margin-top:12px;padding:6px 12px;font-size:14px;font-weight:400;color:var(--sub);border-color:var(--line)}
-footer{padding:4px 16px 20px;font-size:12px;color:#6b6b6b}
 /* registered-mail slip */
 .slip{width:100%;border-collapse:collapse}
 .slip th,.slip td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left}
@@ -41,7 +40,7 @@ canvas{display:block;width:100%;touch-action:none;background:linear-gradient(tra
 #receipt{padding:12px;color:var(--deep);font-weight:700;border-bottom:1px solid var(--line)}
 /* door screen, 800 x 480 */
 body.kiosk{max-width:none;height:100vh;overflow:hidden;background:#fff}
-.kiosk header,.kiosk footer,.kiosk #summary,.kiosk #visitor{display:none}
+.kiosk header,.kiosk #summary,.kiosk #visitor{display:none}
 .kiosk:has(#main[hidden]) header{display:block}
 .kiosk main{padding:0;height:100vh}
 .kiosk article#display{border:0;border-radius:0;height:100vh;display:grid;grid-template-columns:212px 1fr}
@@ -105,7 +104,6 @@ body.kiosk{max-width:none;height:100vh;overflow:hidden;background:#fff}
 <p class="state"><span>住戶手機</span><b id="h-U01"></b></p><button class="go" id="inviteU">請住戶掃碼</button>
 <button id="inviteD">請配送員掃碼</button><p id="hostnote"></p><img hidden id="hostqr" alt="加入用的 QR Code"></div>
 </article><button id="logout">登出</button></main>
-<footer>課程展示原型，與中華郵政公司無關。請勿輸入真實姓名或簽名。</footer>
 <script src="/jsQR.js"></script>
 <script>
 'use strict';

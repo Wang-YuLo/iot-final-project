@@ -32,7 +32,7 @@ send=None
 crowd={k:[0,0] for k in ("guess","replay","courier","forge")}
 crowd_seen={}
 used_ticket=""
-roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display","H01":"host"}
+roles={"U01":"resident","D01":"courier","D02":"courier","B01":"display","H01":"host","P01":"show"}
 # One-time sign-in links, so that a classmate can take a role on their own phone without a password.
 # Using a link signs out the phone that held the role before (its session generation is outdated).
 invites={}
@@ -153,6 +153,12 @@ def verify(t,digest,sig):
     except (InvalidSignature,ValueError):return False
     return True
 
+def tampered(t):
+    """Re-run the same check on altered copies, for the projector: only the original record may pass."""
+    other="R17" if t["item"]!="R17" else "A101"
+    return [["原本這一筆",verify(t,t["digest"],t["sig"])],
+            [f"同一個簽名，件號換成 {other}",verify(dict(t,item=other),t["digest"],t["sig"])],
+            ["同一件，簽名換成另一張",verify(t,sha(t["ink"]+b"x"),t["sig"])]]
 def when(t,name):
     row=db.execute("SELECT ts FROM events WHERE sid=? AND event=? ORDER BY rowid DESC LIMIT 1",
                    (t["sid"],name)).fetchone()
@@ -161,7 +167,7 @@ def stamp(uid,t):
     """Watermark text this viewer may see now, or None."""
     text={"待核銷":"PENDING","已核銷":"PENDING","已交付":"DELIVERED","待處理":"CHECK BOX"}.get(t["status"])
     if not text or not t["ink"]:return None
-    if uid=="U01":return text
+    if uid in ("U01","P01"):return text   # P01 is the classroom projector
     # Stage 1 also shows the handwriting at the door. Later stages keep it with the resident.
     if uid=="B01" and stage==1:
         if text=="PENDING" or (text=="DELIVERED" and time.time()-(when(t,"已交付") or 0)<30):return text
@@ -271,7 +277,7 @@ def page(page):
         if not f.exists():abort(404)
         return Response(f.read_bytes(),mimetype="application/javascript")
     if page not in roles.values():abort(404)
-    return Response((HERE/"lab.html").read_bytes(),mimetype="text/html")
+    return Response((HERE/("show.html" if page=="show" else "lab.html")).read_bytes(),mimetype="text/html")
 
 def identity():
     uid=session.get("uid")
@@ -418,7 +424,7 @@ def state():
                   paired=bool(registered()),status="待機")
         if uid=="H01":data["open"]=[k for k,(_,end) in invites.items() if time.monotonic()<end]
         if uid in ("B01","U01"):data["visitor"]=visitor_at is not None and time.monotonic()-visitor_at<15
-        if not t or uid not in ("U01","B01",t["courier"]):return jsonify(data)
+        if not t or uid not in ("U01","B01","P01",t["courier"]):return jsonify(data)
         if uid=="U01" and t["status"]=="選件":return jsonify(data)
         data.update(status=t["status"],sid=t["sid"],item=t["item"],remaining=max(0,t["deadline"]-int(time.time())),
                     stamp=stamp(uid,t))
@@ -427,7 +433,8 @@ def state():
             known=db.execute("SELECT 1 FROM orders WHERE item=?",(t["item"],)).fetchone()
             data.update(kind=meta[0],sender=meta[1],prefix=record(t,"").decode() if t["issued"] else "")
             if stage==3:data["order"]="不適用" if meta[0]=="掛號" else ("符合訂單" if known else "未預期包裹")
-        if uid==t["courier"] and t["op"]:
+        if uid=="P01" and t["sig"]:data["checks"]=tampered(t)
+        if uid in ("P01",t["courier"]) and t["op"]:
             data["receipt"]=("簽章已驗證" if stage>=2 else "已核銷")+" · 林○○"
         return jsonify(data)
 
@@ -527,6 +534,7 @@ def main():
         qr.add_data(url)
         qr.print_ascii(invert=True)
         print("Scan with YOUR phone (host):",url)
+        print("Projector during the demo: ",a.links+"/show#i="+keys["P01"])
         return
     if a.export:
         conn=sqlite3.connect(HOME/"bell.sqlite")
@@ -547,7 +555,7 @@ def main():
     else:start_mqtt()
     path=HOME/"links.json"
     path.touch(mode=0o600)
-    path.write_text(json.dumps({k:invite(k,6*3600) for k in ("H01","B01")}))
+    path.write_text(json.dumps({k:invite(k,6*3600) for k in ("H01","B01","P01")}))
     print("http://127.0.0.1:8080/display  |  codes:",HOME/"codes.json",flush=True)
     serve(app,host="127.0.0.1",port=8080,threads=12,clear_untrusted_proxy_headers=True)
 if __name__=="__main__":main()

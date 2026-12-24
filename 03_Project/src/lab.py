@@ -206,13 +206,13 @@ def stamped(t,text):
     mark=Image.new("RGBA",(700,460),(255,255,255,0))
     pen=ImageDraw.Draw(mark)
     for y in range(0,460,62):
-        pen.text((y%124,y),f"{t['item']}  B01  {clock(signed)[:10]}   "*3,font=font(20),fill=color+(60,))
+        pen.text((y%124,y),f"{t['item']}  BOX 1  {clock(signed)[:10]}   "*3,font=font(20),fill=color+(60,))
     out.alpha_composite(mark.rotate(18).crop((100,145,600,315)))
     out.alpha_composite(Image.open(io.BytesIO(t["ink"])).convert("RGBA"))
     pen=ImageDraw.Draw(out)
     pen.rectangle((0,170,500,250),fill="white")
     pen.line((0,171,500,171),fill=color+(255,),width=3)
-    pen.text((14,180),f"{t['item']}  B01  {text}",font=font(17),fill=color+(255,))
+    pen.text((14,180),f"{t['item']}  BOX 1  {text}",font=font(17),fill=color+(255,))
     pen.text((14,209),"Signed     "+clock(signed),font=font(15),fill=(60,60,60))
     pen.text((14,229),"Delivered  "+(clock(done) if text=="DELIVERED" else "waiting for box sensors" if text=="PENDING" else "not confirmed"),font=font(15),fill=(60,60,60))
     if text=="DELIVERED":

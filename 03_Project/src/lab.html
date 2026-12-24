@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>遠端簽收 · B01</title>
+<title>遠端簽收</title>
 <style>
 @font-face{font-family:Bell;src:url(/font.woff2) format("woff2");font-weight:400 900;font-display:swap}
 /* Taiwan's pair of street post boxes: green for ordinary mail, red for express. */
@@ -136,7 +136,7 @@ function boxArt({outer=0,inner=0,item=0,arrow='',beam=0,mark=''}){
 function postmark(){
  const d=new Date(), p=n=>String(n).padStart(2,'0');
  return `<svg class="mark" viewBox="0 0 270 270" fill="none" stroke="currentColor" role="img" aria-label="投遞完成"><g transform="rotate(-9 135 135)"><circle cx="135" cy="135" r="126" stroke-width="9"/><circle cx="135" cy="135" r="108" stroke-width="2.500"/><path d="M32 100H238M32 172H238" stroke-width="5"/>
- <g fill="currentColor" stroke="none" text-anchor="middle" font-weight="900"><text x="135" y="79" font-size="35">投遞完成</text><text x="135" y="150" font-size="39">${d.getFullYear()-1911}.${p(d.getMonth()+1)}.${p(d.getDate())}</text><text x="135" y="207" font-size="26">${p(d.getHours())}:${p(d.getMinutes())}　B01</text></g></g></svg>`;
+ <g fill="currentColor" stroke="none" text-anchor="middle" font-weight="900"><text x="135" y="82" font-size="30">投遞完成</text><text x="135" y="150" font-size="36">${d.getFullYear()-1911}.${p(d.getMonth()+1)}.${p(d.getDate())}</text><text x="135" y="204" font-size="23">${p(d.getHours())}:${p(d.getMinutes())} 1 號箱</text></g></g></svg>`;
 }
 const art={UNLOCK:()=>boxArt({beam:1,mark:'lock'}),OPEN:()=>boxArt({arrow:'open'}),LOAD:()=>boxArt({outer:104,inner:86,item:2,arrow:'drop'}),
  CHECK:()=>boxArt({outer:104,item:1}),EMPTY:()=>boxArt({outer:104,beam:1,mark:'warn'}),PASS:()=>boxArt({outer:48,item:1,arrow:'close'}),
@@ -255,7 +255,7 @@ async function refresh(){
  if(!users[role].includes(v.uid)){say('這個瀏覽器已登入其他角色。請改用另一台裝置或獨立瀏覽器。');return}
  s=v;$('main').hidden=false;$('login').hidden=true;$('logout').hidden=true;$(role).hidden=false;
  const active=['選件','待簽名','待核銷'].includes(v.status), phase=v.online?v.phase:'offline';
- $('meta').textContent=active?'剩 '+v.remaining+' 秒':'門鈴 B01';
+ $('meta').textContent=active?'剩 '+v.remaining+' 秒':'1 號箱';
  const waiting=!v.online?'箱子離線':v.phase==='CAL'?guide.CAL:'';
  $('guide').textContent=waiting||(v.status==='已核銷'?guide[v.phase]:told[role]?.[v.status])||v.status;
  document.body.dataset.cue=['EMPTY','HOLD','offline'].includes(phase)||v.status==='待處理'?'warn':v.status==='已交付'?'ok':'';
@@ -267,7 +267,7 @@ async function refresh(){
   const signing=v.status==='待簽名', redeeming=v.status==='待核銷', selected=v.status==='選件';
   const ready=v.online && v.phase==='READY';
   $('ring').hidden=!ready||!v.linked||signing||redeeming||v.status==='已核銷'||(!selected&&v.visitor);
-  $('link').textContent='B01'+(v.online?'':' 離線');
+  $('link').textContent='1 號箱'+(v.online?'':' 離線');
   $('count').hidden=!signing;$('count').innerHTML=(+v.remaining)+'<small>秒</small>';$('left').hidden=!active||signing;$('left').textContent='剩 '+v.remaining+' 秒';
   $('kguide').textContent=!v.online?'箱子離線':!ready?guide[v.phase]||v.phase:selected?'已選件，請按鈴':signing?'住戶核對中':redeeming?'住戶已簽收，請掃碼':v.status==='已核銷'?'掃碼成功，請稍候':v.visitor?'已通知住戶':v.status==='已拒收'?'住戶已拒收':!v.linked?'住戶目前不收件':'歡迎來訪';
   $('instruction').textContent=!ready?'':selected?'住戶會在手機上核對這件郵件':signing?'把包裹單號舉到鏡頭前，住戶正在看。右邊是簽名剩餘時間':redeeming?'用配送員手機掃描':!$('ring').hidden?'配送請先在手機選件，訪客直接按鈴':'';
@@ -284,7 +284,7 @@ async function refresh(){
    }
   }
  }else if(role==='resident'){
-  $('linkbox').hidden=active||v.status==='已核銷';$('linkstate').textContent=v.linked?'已連接門鈴 B01，有人按鈴會通知你':'已中斷，門鈴不會通知你，也不能投遞';$('linkbtn').textContent=v.linked?'中斷連接':'連接門鈴';$('linkbtn').className=v.linked?'':'go';
+  $('linkbox').hidden=active||v.status==='已核銷';$('linkstate').textContent=v.linked?'已連接 1 號箱，有人按鈴會通知你':'已中斷，門鈴不會通知你，也不能投遞';$('linkbtn').textContent=v.linked?'中斷連接':'連接門鈴';$('linkbtn').className=v.linked?'':'go';
   $('visitor').hidden=!v.visitor||v.status==='待簽名';
   $('pairbox').hidden=v.stage<2||v.paired;
   $('slip').hidden=!v.item;$('idle').hidden=!!v.item;

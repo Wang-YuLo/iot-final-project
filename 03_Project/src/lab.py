@@ -82,6 +82,7 @@ def setup(level):
         codes={k:codes.get(k) or secrets.token_urlsafe(14) for k in roles}
         path.touch(mode=0o600)
         path.write_text(json.dumps(codes,indent=2))
+    codes["H01"]="0304"   # panel password, the same on every Pi
     db=sqlite3.connect(HOME/"bell.sqlite",check_same_thread=False,isolation_level=None)
     db.row_factory=sqlite3.Row
     db.executescript("""
@@ -397,9 +398,6 @@ def api():
         if a=="login":
             uid=d.get("uid","")
             if not isinstance(uid,str) or uid not in codes:abort(403)
-            # Read again, so a password set while the server runs works at once.
-            try:codes.update(json.loads((HOME/"codes.json").read_text()))
-            except (OSError,ValueError):pass
             now=time.monotonic()
             recent=[v for v in attempts.get(uid,[]) if now-v<60]
             if len(recent)>=8:abort(429)
@@ -603,7 +601,6 @@ def main():
     parser.add_argument("--flip",action="store_true",help="rotate the camera image by 180 degrees")
     parser.add_argument("--export",action="store_true")
     parser.add_argument("--reset-key",action="store_true")
-    parser.add_argument("--password",help="set the panel password (kept on the Pi, never in Git)")
     parser.add_argument("--links",metavar="URL",help="print the sign-in links of the running server")
     a=parser.parse_args()
     if a.links:
@@ -624,11 +621,6 @@ def main():
         print(path)
         return
     setup(a.stage)
-    if a.password:
-        codes["H01"]=a.password
-        (HOME/"codes.json").write_text(json.dumps(codes,indent=2))
-        print("Panel password saved")
-        return
     if a.reset_key:
         db.execute("DELETE FROM keys")
         print("Register U01 again before use")

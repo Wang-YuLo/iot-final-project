@@ -117,6 +117,10 @@ def exercise(level):
         mine=resident.get("/media/ink?sid="+sid)
         assert mine.status_code==200 and mine.data!=ink and L.task()["ink"]==ink
         assert resident.get("/state").json["stamp"]=="PENDING"
+        wall=users["P01"][0]
+        assert wall.get("/media/ink?sid="+sid).status_code==200 and "receipt" not in wall.get("/state").json
+        if level>=2:assert [ok for _,ok in wall.get("/state").json["checks"]]==[True,False,False]
+        assert "checks" not in courier.get("/state").json
         return dict(sid=sid,item=item,code=L.ticket)
     if level==3:
         post("D02","select",False,item="A101")

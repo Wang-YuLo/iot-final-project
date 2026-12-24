@@ -2,6 +2,16 @@
 
 本檔與 `.claude/CLAUDE.md` 對應段落保持一致；根目錄 `AGENTS.md` 為 Codex 自動讀取的版本，兩者內容相同。回覆使用者用台灣中文。
 
+## 禁止廢話（使用者多次糾正）
+
+適用所有產出：回覆、講稿、問答、投影片、報告、網頁文字。
+
+- 不寫免責聲明和身分聲明，例如「現在只是技術原型」「課程展示，與中華郵政無關」「Course prototype. Not affiliated with…」「必須由物流業者採用」。
+- 判斷方法：這句話如果套在任何專題上都成立，或聽的人不聽也知道，就刪掉。
+- 寫限制時要具體：在什麼情況下會失敗、會發生什麼事、怎麼改。不能只寫「不保證安全」「無法完全防範」。
+- 問答先想清楚提問的人真正想知道什麼。不寫答案顯而易見的題目（例如「0 次通過代表安全嗎？」），改成「哪些情況下會被打開？」並逐項回答。
+- 誠實限制仍然要講，但用具體情況講，不用套話講。
+
 ## 題目的硬條件（所有研究、提案、筆記都必須對照）
 
 題目：智慧門鈴遠端簽收（包裹與掛號）。
@@ -96,7 +106,7 @@
 
 ## 同步更新（Claude 與 Codex 兩邊都要記得）
 
-- 規則：`.claude/CLAUDE.md`、根目錄 `AGENTS.md`、`.agents/AGENTS.md` 三份的共同內容（題目的硬條件、資料夾配置、命名規則、新增檔案、Git）要一起改。改任何一份，就把另外兩份對應段落也改掉。
+- 規則：`.claude/CLAUDE.md`、根目錄 `AGENTS.md`、`.agents/AGENTS.md` 三份的共同內容（禁止廢話、題目的硬條件、資料夾配置、命名規則、新增檔案、Git）要一起改。改任何一份，就把另外兩份對應段落也改掉。
 - Skill：`.claude/skills/<名稱>`（Claude Code，git subtree）與 `.agents/skills/<名稱>`（Codex，不進 git）是同一份內容。更新 skill 時，先在 `.claude/skills` 用 `git subtree pull` 更新，再把整個資料夾複製到 `.agents/skills/<名稱>`，確認兩邊一致。
 - 目前的 skill：`op_ResearchLoop`（上游 https://github.com/Wang-YuLo/op_ResearchLoop）、`op_AddInstructions`（上游 https://github.com/Wang-YuLo/op_AddInstructions）。
 - `git subtree pull` 要求工作目錄乾淨；有其他未 commit 的修改時，先處理或暫存再更新。

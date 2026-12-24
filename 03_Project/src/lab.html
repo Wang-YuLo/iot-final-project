@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<!doctype html><html lang="zh-Hant" translate="no"><meta name="google" content="notranslate"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>遠端簽收</title>
 <style>
@@ -61,7 +61,7 @@ canvas{display:block;width:100%;touch-action:none;background:linear-gradient(#00
 <article hidden id="resident">
 <div class="pad" id="pairbox" hidden><button class="go" id="pair">登記這支手機</button></div>
 <div id="slip" hidden><p id="f-item"></p><dl><dt>件號</dt><dd id="f-full"></dd><dt>種類</dt><dd id="f-kind"></dd><dt>寄件人</dt><dd id="f-sender"></dd><dt>送貨員</dt><dd id="f-courier"></dd><dt>訂單</dt><dd id="f-order"></dd></dl></div>
-<div class="pad" id="linkbox"><p id="linkstate"></p><button id="linkbtn"></button></div>
+<div class="pad" id="linkbox"><p id="linkstate"></p><button id="linkbtn"></button><button id="peek">看門口</button></div>
 <p class="none" id="idle">有人投遞時，這裡會出現簽收單</p>
 <img hidden class="ink" id="inkMine" alt="蓋上件號與日期的簽名"><div hidden id="cam"><img id="view" alt="等待相機畫面"><p id="camnote"></p></div>
 <div hidden id="visitbox" class="pad"><button class="go" id="admit">開門，讓他投入</button><button class="no" id="refuse">不開門</button></div>
@@ -147,7 +147,9 @@ const art={UNLOCK:()=>boxArt({beam:1,mark:'lock'}),OPEN:()=>boxArt({arrow:'open'
  LOCKING:()=>boxArt({item:1,mark:'lock'}),DONE:postmark,HOLD:()=>boxArt({mark:'warn'}),BOOT:()=>boxArt({}),CAL:()=>boxArt({beam:1})};
 let s={},seen='',drawn='',lastCode='',stream=null,drawing=false,paint=false,busy=false;
 const ctx=$('canvas').getContext('2d');
-function say(t){$('msg').textContent=t}
+let fading=0,doneAt=0,rested=false;
+// Nobody can close a message at the door, so there it goes away by itself.
+function say(t){$('msg').textContent=t;clearTimeout(fading);if(t&&role==='display')fading=setTimeout(()=>$('msg').textContent='',4000)}
 function clearInk(){ctx.clearRect(0,0,500,170);paint=false}
 function point(e){const r=$('canvas').getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]}
 $('canvas').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);drawing=true;ctx.beginPath();ctx.lineWidth=5;ctx.lineCap=ctx.lineJoin='round';ctx.moveTo(...point(e))};
@@ -167,7 +169,9 @@ $('logout').onclick=run(async()=>{await post('logout');if(s.stage===3)location.h
 $('ring').onclick=run(async()=>{
  enableAudio();
  $('ring').disabled=true;
- try{await post('ring',{sid:s.status==='選件'?s.sid:null});chime('ring')}
+ try{await post('ring',{sid:s.status==='選件'?s.sid:null});chime('ring');
+  // The box is still full: residents can look, but nothing can be delivered yet.
+  if(s.phase==='DONE')setTimeout(()=>say('箱子裡還有包裹。取出後關好兩蓋，鑰匙轉 ON 兩秒再轉回 OFF，才能再投遞'),1200)}
  finally{$('ring').disabled=false}
 });
 $('choose').onclick=run(()=>post('select',{item:$('item').value}));
@@ -209,6 +213,9 @@ async function join(){
  history.replaceState(null,'',location.pathname);
  await run(async()=>{await post('login',{invite:code});await refresh();if(role==='resident'){if(s.stage>=2&&!s.paired)await pair();if(!s.linked)await post('link',{on:true})}})();
 }
+// Looking without a ring ends by itself after a minute.
+let peeking=0;
+$('peek').onclick=()=>{peeking=peeking>Date.now()?0:Date.now()+60000;refresh()};
 $('linkbtn').onclick=run(()=>post('link',{on:!s.linked}));
 $('sign').onclick=run(async()=>{
  if(!paint)throw Error('請先簽名');
@@ -277,7 +284,7 @@ async function refresh(){
  $('meta').textContent=active?'剩 '+v.remaining+' 秒':guest==='ringing'?'剩 '+v.visit.left+' 秒':'1 號箱';
  const waiting=!v.online?'箱子離線':v.phase==='CAL'?guide.CAL:'';
  $('guide').textContent=waiting||(v.status==='已核銷'?guide[v.phase]:told[role]?.[v.status])||v.status;
- if(guest&&role==='resident'&&v.online)$('guide').textContent={ringing:'門口有人按鈴，要開門嗎？',opening:v.phase==='READY'?'正在開門':'已開門。'+(guide[v.phase]||''),refused:'您沒有開門',done:'訪客的東西已投入收件箱',check:'箱子需要檢查'}[guest];
+ if(guest&&role==='resident'&&v.online)$('guide').textContent={ringing:v.phase==='READY'?'門口有人按鈴，要開門嗎？':'門口有人按鈴，看看是誰',opening:v.phase==='READY'?'正在開門':'已開門。'+(guide[v.phase]||''),refused:'您沒有開門',done:'訪客的東西已投入收件箱',check:'箱子需要檢查'}[guest];
  document.body.dataset.cue=['EMPTY','HOLD','offline'].includes(phase)||v.status==='待處理'?'warn':v.status==='已交付'?'ok':'';
  const id=v.sid+v.status+(v.stamp||'')+v.view+guest+(v.visit?.id||'');
  $('rename').hidden=!v.name||active||guest==='ringing'||guest==='opening';
@@ -287,13 +294,16 @@ async function refresh(){
   if(previousCue && previousCue!==phase)chime(phase);
   previousCue=phase;
   const signing=v.status==='待簽名', redeeming=v.status==='待核銷', selected=v.status==='選件';
-  const ready=v.online && v.phase==='READY';
+  // The postmark stays for 8 seconds, then the door shows the bell again.
+  if(v.phase!=='DONE')doneAt=0;else doneAt||=Date.now();
+  rested=!!doneAt&&Date.now()-doneAt>8000;
+  const ready=v.online && (v.phase==='READY'||rested);
   $('ring').hidden=!ready||!v.linked||signing||redeeming||v.status==='已核銷'||(!selected&&['ringing','opening','refused'].includes(guest));
   $('link').textContent='1 號箱'+(v.online?'':' 離線');
   $('count').hidden=!signing;$('count').innerHTML=(+v.remaining)+'<small>秒</small>';$('left').hidden=!active||signing;$('left').textContent='剩 '+v.remaining+' 秒';
-  $('kguide').textContent=!v.online?'箱子離線':!ready?guide[v.phase]||v.phase:selected?'已選件，請按鈴':signing?'住戶核對中':redeeming?'住戶已簽收，請掃描 QR Code':v.status==='已核銷'?'掃描成功，請稍候':guest==='ringing'?'已通知住戶，請稍候':guest==='opening'?'住戶已開門，請稍候':guest==='refused'?'住戶現在不方便收件':v.status==='已拒收'?'住戶已拒收':!v.linked?'住戶目前不收件':'歡迎來訪';
-  $('instruction').textContent=!ready?'':selected?'住戶會在手機上核對這件郵件':signing?'把包裹單號舉到鏡頭前，住戶正在看。右邊是簽名剩餘時間':redeeming?'用送貨員手機掃描':guest==='ringing'?'住戶正在看門口的即時畫面':!$('ring').hidden?'送貨請先在手機選件，訪客直接按鈴':'';
-  const now=v.online?stepOf(v):-1;
+  $('kguide').textContent=!v.online?'箱子離線':!ready?(v.phase==='BOOT'&&{on:'已開鎖，可自由開關。用完關好兩蓋，鑰匙轉回 OFF',off:'清空箱子，關好兩蓋，就會自動上鎖'}[v.key])||guide[v.phase]||v.phase:selected?'已選件，請按鈴':signing?'住戶核對中':redeeming?'住戶已簽收，請掃描 QR Code':v.status==='已核銷'?'掃描成功，請稍候':guest==='ringing'?'已通知住戶，請稍候':guest==='opening'?'住戶已開門，請稍候':guest==='refused'?'住戶現在不方便收件':v.status==='已拒收'?'住戶已拒收':!v.linked?'住戶目前不收件':'歡迎來訪';
+  $('instruction').textContent=!ready?'':selected?'住戶會在手機上核對這件郵件':signing?'把包裹單號舉到鏡頭前，住戶正在看。右邊是簽名剩餘時間':redeeming?'用送貨員手機掃描':guest==='ringing'||v.watched?'住戶正在看門口的即時畫面':!$('ring').hidden?'送貨請先在手機選件，訪客直接按鈴':'';
+  const now=!v.online?-1:rested?0:stepOf(v);
   [...$('steps').children].forEach((li,i)=>li.className=i<now?'done':i===now&&v.phase!=='HOLD'?'now':'');
   $('step').textContent=steps[now]?`第 ${now+1} 步，共 6 步：${steps[now]}`:'';
   const picture=v.online&&!ready&&art[v.phase]?v.phase:'';
@@ -307,8 +317,10 @@ async function refresh(){
   }
  }else if(role==='resident'){
   $('linkbox').hidden=active||guest==='ringing'||guest==='opening'||v.status==='已核銷';$('linkstate').textContent=v.linked?'已連接 1 號箱，有人按鈴會通知你':'已中斷，門鈴不會通知你，也不能投遞';$('linkbtn').textContent=v.linked?'中斷連接':'連接門鈴';$('linkbtn').className=v.linked?'':'go';
-  $('visitor').hidden=guest!=='ringing';$('visitbox').hidden=guest!=='ringing';$('signas').textContent='請簽「'+v.name+'」';
-  const watch=v.status==='待簽名'?'sid='+v.sid:guest==='ringing'||guest==='opening'?'visit='+v.visit.id:'';
+  $('visitor').hidden=guest!=='ringing';$('visitbox').hidden=guest!=='ringing'||v.phase!=='READY';$('signas').textContent='請簽「'+v.name+'」';
+  const watch=v.status==='待簽名'?'sid='+v.sid:guest==='ringing'||guest==='opening'?'visit='+v.visit.id:peeking>Date.now()?'look=1':'';
+  if(watch&&watch!=='look=1')peeking=0;
+  $('peek').textContent=watch==='look=1'?'關閉門口畫面':'看門口';
   $('cam').hidden=!watch;
   $('pairbox').hidden=v.stage<2||v.paired;
   $('slip').hidden=!v.item||!!guest;$('idle').hidden=!!v.item||!!guest;$('f-courier').textContent=v.courier||'';

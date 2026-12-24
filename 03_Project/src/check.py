@@ -97,6 +97,7 @@ def classroom(L,users,tick,post,ops):
     a=sign(1);assert L.task()["status"]=="待簽名" and a==sign(2) and L.task()["status"]=="待核銷"
     assert sign(3)==a and same(1,2)["sent"]           # signing after the genuine one still works
     qr="/media/qr?sid="+L.task()["sid"]
+    assert L.app.test_client().get("/wall").status_code==200 and L.app.test_client().get(qr).status_code==401   # the code needs the panel password
     assert users["H01"][0].get(qr).status_code==200
     code=L.ticket
     assert "請先選擇" in call(6,"try",code=code)["text"];L.people[f"{6:016x}"]["at"]=-9
@@ -113,15 +114,41 @@ def classroom(L,users,tick,post,ops):
     tick(phase="BOOT");tick();assert not any(p["real"] for p in wall()["people"]) and "reveal" not in call(1)
     # Next round: nobody joins again, the panel picks two other phones.
     assert not any(wall()["picked"].values()) and not L.registered()
-    post("B01","ring",False)
-    post("H01","pick",n=1);post("H01","pick",n=4);tick();post("B01","ring");ops.clear()
+    # The button: residents may look at any time, and the door says so.
+    door_says=lambda:users["B01"][0].get("/state").json["watched"]
+    L.looked=-99;assert not door_says();call(1,"camera",want=403);call(4,"camera",want=403,look=True);assert not door_says()
+    assert call(1,"camera",look=True).data[:2]==b"\xff\xd8" and door_says()
+    # The key opens the box in standby. It changes the door text and leaves the picks alone.
+    door_key=lambda:users["B01"][0].get("/state").json["key"]
+    tick(phase="BOOT",pickup=1);assert door_key()=="on";tick(phase="BOOT");assert door_key()=="off";tick();assert door_key()==""
+    # Nobody picked: the bell is a peephole. Residents look, nobody can open.
+    ops.clear();post("B01","ring");g=call(1)["visit"];assert g["state"]=="ringing" and not g["can"] and "visit" not in call(4)
+    assert call(1,"camera").data[:2]==b"\xff\xd8";call(4,"camera",want=403)
+    def door(i,do):
+        r,s=utils.decode_dss_signature(keys[i].sign(("VISIT|B01|U01|"+call(i)["visit"]["id"]).encode(),ec.ECDSA(hashes.SHA256())))
+        return call(i,"door",action=do,visit=call(i)["visit"]["id"],sig=enc(r.to_bytes(32,"big")+s.to_bytes(32,"big")))["ok"]
+    assert not door(1,"admit") and not door(1,"refuse") and not ops
+    # Only a resident picked: everyone sees the buttons, one phone can use them.
+    post("H01","pick",n=1);assert call(2)["visit"]["can"] and call(1)["visit"]==call(2)["visit"]
+    assert not door(2,"admit") and not ops and door(1,"admit") and len(ops)==1
+    tick(phase="DONE",op=ops[0]);assert call(1)["visit"]["state"]=="done";tick(phase="BOOT");tick()
+    assert "visit" not in call(1) and wall()["picked"]["resident"]   # an earlier delivery does not clear the pick
+    post("B01","ring");assert call(1)["visit"]
+    post("H01","pick",n=4);assert "visit" not in call(1);ops.clear()
+    post("B01","ring");ops.clear()
     for p in L.people.values():p["at"]=-9
     b1=sign(2);assert L.task()["status"]=="待簽名";assert sign(1)==b1 and L.task()["status"]=="待核銷"
     for i in (4,5):L.people[f"{i:016x}"]["at"]=-9
     code=L.ticket;call(5,"try",code=code);assert not ops;call(4,"try",code=code);assert len(ops)==1
     tick(phase="DONE",op=ops[0]);assert [call(i)["reveal"]["real"] for i in keys]==[True,False,False,True,False,False]
-    tick(phase="BOOT");tick()
+    # The bell keeps working before the key is turned: residents look, nobody can open, the result comes back.
+    n=len(ops);post("B01","ring");g=call(1)["visit"];assert g["state"]=="ringing" and not g["can"] and call(2)["visit"] and "visit" not in call(4)
+    assert call(2,"camera").data[:2]==b"\xff\xd8" and not door(1,"admit") and len(ops)==n and L.task()["status"]=="已交付"
+    post("H01","pick",n=2);post("H01","pick",n=5);assert call(1)["visit"];L.visit["at"]-=61;assert "visit" not in call(1)
+    # Picking the next two while the last result is still showing changes nothing on screen.
     post("H01","pick",n=2);post("H01","pick",n=5)
+    assert [call(i)["reveal"]["real"] for i in keys]==[True,False,False,True,False,False] and {p["n"] for p in wall()["people"] if p["real"]}=={1,4}
+    tick(phase="BOOT");tick();assert all(wall()["picked"].values()) and L.registered()
     # A round that fails tells nobody anything, and the next ring starts again.
     post("B01","ring");L.db.execute("UPDATE tasks SET deadline=0 WHERE sid=?",(L.task()["sid"],))
     assert same(1,2)["failed"] and "reveal" not in call(2);tick();post("B01","ring");assert same(1,2)["step"]=="sign"
@@ -142,10 +169,10 @@ def exercise(level):
         r=c.post("/api",json=dict(action=action,csrf=token,**data),headers={"X-Bell":"1"})
         assert r.status_code==(200 if ok else 403),(action,r.data)
     seq=0
-    def tick(phase="READY",op="-"):
+    def tick(phase="READY",op="-",pickup=0):
         nonlocal seq
         seq+=1
-        L.receive(dict(phase=phase,op=op,boot="test",seq=seq,ts=time.time(),pickup=0))
+        L.receive(dict(phase=phase,op=op,boot="test",seq=seq,ts=time.time(),pickup=pickup))
     resident=users["U01"][0]
     courier=users["D01"][0]
     screen=users["B01"][0]
@@ -173,6 +200,8 @@ def exercise(level):
     pic="/media/camera?visit="
     assert resident.get(pic+i).data==b"jpg" and resident.get(pic+"x").status_code==403
     for u in ("D01","B01","H01"):assert users[u][0].get(pic+i).status_code==403
+    assert resident.get("/media/camera?look=1").status_code==200
+    for u in ("D01","B01","H01"):assert users[u][0].get("/media/camera?look=1").status_code==403
     assert "id" not in screen.get("/state").json["visit"] and "visit" not in courier.get("/state").json
     post("D01","admit",False,**yes(i));post("U01","admit",False,**yes("0"*24))
     if level>=2:

@@ -20,6 +20,7 @@ output{font-size:23px;font-weight:900;color:var(--bad)}output:empty{display:none
 <main><div id="choose" style="display:grid;gap:12px"><input id="name" maxlength="12" placeholder="你的名字（可不填）" aria-label="你的名字" autocomplete="off"><button data-role="resident">我是住戶</button><button data-role="courier" class="alt">我是送貨員</button></div>
 <div id="slip" hidden><p id="item"></p><p id="info"></p></div><div id="mark" hidden></div><p id="path" hidden></p>
 <div id="list" hidden></div><img id="view" alt="門口的即時畫面" hidden>
+<button id="peek" class="alt" hidden>看門口</button><button id="admit" hidden>開門，讓他投入</button><button id="refuse" class="alt" hidden>不開門</button>
 <canvas id="ink" width="500" height="170" hidden></canvas><button id="send" hidden>確認簽收</button>
 <video id="cam" muted playsinline hidden></video><button id="scan" hidden>掃描投影上的 QR Code</button><output id="out"></output>
 <button id="next" hidden>準備下一輪</button><button id="change" class="alt" hidden>換一件</button><button id="back" class="alt" hidden>← 返回，重新選擇身分</button></main>
@@ -73,30 +74,35 @@ async function film(){
  const me=++filming;
  while(me===filming){
   try{
-   const r=await call('camera',{});if(!r.ok)throw Error();
+   const r=await call('camera',peeking?{look:true}:{});if(!r.ok)throw Error();
    const url=URL.createObjectURL(await r.blob()),old=$('view').src;if(me!==filming)return;
    $('view').src=url;await $('view').decode();if(old.startsWith('blob:'))URL.revokeObjectURL(old);
   }catch{}
   await new Promise(ok=>setTimeout(ok,1000));
  }
 }
+let guestId='',peeking=0;   // looking without a ring ends by itself after a minute
 function draw(){
- const live=!!v.step, me=v.role==='resident';
+ const live=!!v.step, me=v.role==='resident', guest=v.visit?.state||'', peep=guest==='ringing'||guest==='opening';
+ if(peep&&guestId!==v.visit.id){guestId=v.visit.id;result=null;say('');chime()}
  show('choose',!v.role);$('choose').style.display=v.role?'none':'grid';show('back',!!v.role&&!live);
  $('who').textContent=v.role?(me?'住戶':'送貨員')+'　'+(v.name?v.name+'　':'')+'手機 '+v.n:'智慧門鈴';$('box').textContent=v.role?'箱子'+v.box:'';
- if(live){result=null;changing=false}if(v.reveal)result={...v.reveal,role:v.role};
+ if(live){result=null;changing=false}if(v.reveal&&!peep)result={...v.reveal,role:v.role};
  if(live&&(me&&v.step==='sign'||!me&&v.step==='scan')&&last!==v.step)chime();
  const sign=me&&live&&v.step!=='put'&&!v.sent, pickItem=!!v.role&&!me&&!result&&(!v.item||changing), scan=!me&&v.item&&!v.sent&&(v.step==='scan'||v.step==='put');
  $('guide').textContent=!v.role?'你要當誰？':
   live?(me?(v.sent?(v.step==='put'?'送貨員正在放入郵件':'已簽名，等送貨員掃描 QR Code'):sign?'門鈴響了，請簽收':'送貨員正在放入郵件')
     :pickItem?'選擇要投遞的郵件':v.step==='sign'?'門鈴響了，等住戶簽名':v.sent?'已掃描，請等結果':'請掃描投影上的 QR Code')
+  :peep?(guest==='ringing'?'門口有人按鈴，看看是誰':'已開門，訪客正在放東西')
   :result?(v.name?v.name+'，':'')+'你是'+(result.real?'真的':'假的')+(me?'住戶':'送貨員')
-  :pickItem?'選擇要投遞的郵件':v.failed?'這次沒有完成，請等下一次門鈴':me?'已加入，請等門鈴響':'已選好，請等門鈴響';
+  :pickItem?'選擇要投遞的郵件':guest==='refused'?'住戶沒有開門':guest==='done'?'訪客的東西已投入':guest==='check'?'箱子需要檢查':v.failed?'這次沒有完成，請等下一次門鈴':me?'已加入，請等門鈴響':'已選好，請等門鈴響';
  show('slip',!!v.item&&!result&&!pickItem&&(live||!me));if(v.item){$('item').textContent=v.item.slice(-4);$('info').textContent=v.kind+'　'+v.sender}
  show('list',pickItem);if(pickItem){const k=JSON.stringify(v.choices);if($('list').dataset.k!==k){$('list').dataset.k=k;$('list').replaceChildren(...v.choices.map(x=>{const b=document.createElement('button');b.className='alt';b.textContent=x.item.slice(-4)+'　'+x.kind+'　'+x.sender;b.onclick=()=>{changing=false;look({item:x.item})};return b}))}}
  show('change',!!v.role&&!me&&!live&&!!v.item&&!result&&!changing);show('next',!live&&!!result&&!v.reveal);
  c.hidden=$('send').hidden=!sign;show('scan',scan&&!stream);if(!scan)stop();
- if(sign===$('view').hidden){show('view',sign);if(sign)film();else{filming++;$('view').removeAttribute('src')}}
+ const idle=me&&!live&&!peep;if(!idle)peeking=0;
+ const looking=idle&&peeking>Date.now(), watch=sign||!!v.role&&peep||looking;show('peek',idle);$('peek').textContent=looking?'關閉門口畫面':'看門口';show('admit',guest==='ringing'&&v.visit.can);show('refuse',guest==='ringing'&&v.visit.can);
+ if(watch===$('view').hidden){show('view',watch);if(watch)film();else{filming++;$('view').removeAttribute('src')}}
  const end=!live&&!!result;show('mark',end);show('path',end);
  if(end){
   $('mark').className=result.real?'real':'';
@@ -117,7 +123,18 @@ $('send').onclick=async()=>{
  }catch(e){say(e.message)}
  setTimeout(()=>$('send').disabled=false,1100);
 };
+// Looking is for everyone. Opening is signed, and the box only takes the key of the resident who was picked.
+const door=async action=>{
+ $('admit').disabled=$('refuse').disabled=true;
+ try{
+  const id=v.visit.id,k=await key(),sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,new TextEncoder().encode('VISIT|B01|U01|'+id));
+  const j=await (await call('door',{action,visit:id,sig:b64(sig)})).json();say(j.text||'');await look();
+ }catch{say('請稍後再試')}
+ $('admit').disabled=$('refuse').disabled=false;
+};
+$('admit').onclick=()=>door('admit');$('refuse').onclick=()=>door('refuse');
 $('next').onclick=()=>{result=null;say('');draw()};
+$('peek').onclick=()=>{peeking=peeking>Date.now()?0:Date.now()+60000;draw()};
 $('change').onclick=()=>{changing=true;draw()};
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true}
 $('scan').onclick=async()=>{
@@ -134,7 +151,7 @@ $('scan').onclick=async()=>{
 const back=()=>queue=queue.then(async()=>{
  const r=await call('state',{role:'back'}),j=await r.json().catch(()=>({}));
  if(!r.ok){say(j.error||'請稍後再試');return}
- role='';result=null;changing=false;sessionStorage.removeItem('role');stop();wipe();say('');await update();
+ role='';result=null;changing=false;peeking=0;sessionStorage.removeItem('role');stop();wipe();say('');await update();
 }).catch(()=>say('連線中斷，請稍後再試'));
 $('back').onclick=back;
 if(location.hash==='#back'){history.replaceState(null,'',location.pathname);back()}

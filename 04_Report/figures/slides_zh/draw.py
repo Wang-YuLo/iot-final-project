@@ -27,7 +27,7 @@ for i,(n,e) in enumerate((("介面","Cognition / UI"),("伺服器","Cyber"),("�
 def row(i,items):
     w=(1200-20*(len(items)-1))/len(items)
     for j,t in enumerate(items):f.box(335+j*(w+20),100+i*208+18,w,110,*t)
-row(0,(("住戶手機","核對、簽名"),("配送員手機","選件、掃碼"),("門口螢幕","按鈴、顯示 QR"),("戰情室","即時紀錄")))
+row(0,(("住戶手機","核對、簽名"),("送貨員手機","選件、掃描"),("門口螢幕","按鈴、顯示 QR"),("戰情室","即時紀錄")))
 row(1,(("派件檢查","人、件號、地址"),("驗章","ECDSA P-256"),("開箱 QR Code","只能用一次"),("SQLite","簽收紀錄")))
 row(2,(("Mosquitto","MQTT broker"),("gateway.py","USB 轉 MQTT")))
 row(3,(("感測器","開關、光線、鑰匙"),("Arduino UNO","控制箱子",True),("致動器","馬達、燈、蜂鳴器")))
@@ -47,14 +47,14 @@ f=figs["03_網路與閘道"]=Fig("網路與閘道：Conversion")
 f.rect(330,100,870,330,PALE,G,3,"12 9");f.text(355,150,"Raspberry Pi 4",36,G)
 f.box(50,205,210,150,"Arduino","UNO",True);f.box(355,205,230,150,"gateway.py","閘道",size=34);f.box(650,205,230,150,"Mosquitto","MQTT broker");f.box(945,205,230,150,"Flask","網站伺服器")
 f.arrow(260,280,343,280,True);f.arrow(585,280,638,280,True);f.arrow(880,280,933,280,True);f.text(286,190,"USB",28,INK,700,"middle");f.text(765,405,"MQTT over TLS",32,INK,700,"middle")
-for y,t in ((100,"住戶手機"),(215,"配送員手機"),(330,"全班手機")):f.box(1330,y,220,100,t,size=36);f.arrow(1175,280,1318,y+50,True)
+for y,t in ((100,"住戶手機"),(215,"送貨員手機"),(330,"全班手機")):f.box(1330,y,220,100,t,size=36);f.arrow(1175,280,1318,y+50,True)
 f.text(1550,478,"HTTPS，經 Cloudflare Tunnel",32,INK,700,"end")
 f.text(50,550,"MQTT topics",40,G)
 for i,(a,b,c) in enumerate((("bell/B01/state","箱子 → 伺服器","門、光線、步驟，每 0.3 秒"),("bell/B01/cmd","伺服器 → 箱子","開鎖一次，3 秒內有效"),("bell/B01/ring","伺服器 → 箱子","門鈴響"),("bell/B01/ack","箱子 → 伺服器","步驟改變了"))):
     y=620+i*76;f.text(50,y,a,34);f.text(480,y,b,34,SUB,400);f.text(880,y,c,34,INK,400);f.b.append(f'<path d="M50 {y+24}H1550" stroke="{LINE}" stroke-width="1.5"/>')
 
 f=figs["04_開箱前三道檢查"]=Fig("伺服器：開箱前三道檢查")
-for i,(n,t,l) in enumerate((("1","配送員對嗎？",("查派件表：","人、件號、地址")),("2","是住戶簽的嗎？",("用公鑰驗章","ECDSA P-256")),("3","QR Code 有效嗎？",("只能用一次","180 秒內有效")))):
+for i,(n,t,l) in enumerate((("1","送貨員對嗎？",("查派件表：","人、件號、地址")),("2","是住戶簽的嗎？",("用公鑰驗章","ECDSA P-256")),("3","QR Code 有效嗎？",("只能用一次","180 秒內有效")))):
     x=50+i*515;f.rect(x,110,470,350,PALE,PALE);f.text(x+30,200,n,72,G);f.text(x+30,280,t,44)
     for j,k in enumerate(l):f.text(x+30,346+j*52,k,36,SUB,400)
     if i<2:f.arrow(x+474,285,x+509,285)
@@ -64,18 +64,18 @@ for i,(t,l) in enumerate((("dispatch","派件"),("orders","訂單"),("keys","只
 
 f=figs["05_一次投遞流程"]=Fig("一次投遞")
 L=dict(zip("CDSRB",(170,485,800,1115,1430)))
-for k,n in zip("CDSRB",("配送員手機","門口螢幕","伺服器","住戶手機","箱子")):
+for k,n in zip("CDSRB",("送貨員手機","門口螢幕","伺服器","住戶手機","箱子")):
     x=L[k];f.b.append(f'<path d="M{x} 160V885" stroke="{LINE}" stroke-width="2.5" stroke-dasharray="7 8"/>');f.box(x-140,95,280,70,n,"",k=="S",40)
 def mask(x,y,t,size,fill,w=700):
     n=sum(size if ord(c)>255 else size*.62 for c in t);f.b.append(f'<rect x="{x-n/2-8}" y="{y-size}" width="{n+16}" height="{size*1.25}" fill="#fff"/>');f.text(x,y,t,size,fill,w,"middle")
-for i,(a,b,t,c) in enumerate((("C","S","選件","派給這位嗎？"),("D","S","按鈴",""),("S","R","件號＋即時影像",""),("R","S","簽名＋簽章","驗章通過嗎？"),("S","D","一次性 QR Code",""),("C","S","掃碼","還沒用過嗎？"),("S","B","開鎖",""),("B","S","有物、關門、上鎖",""),("S","R","投遞完成",""))):
+for i,(a,b,t,c) in enumerate((("C","S","選件","派給這位嗎？"),("D","S","按鈴",""),("S","R","件號＋即時影像",""),("R","S","簽名＋簽章","驗章通過嗎？"),("S","D","一次性 QR Code",""),("C","S","掃描","還沒用過嗎？"),("S","B","開鎖",""),("B","S","有物、關門、上鎖",""),("S","R","投遞完成",""))):
     y=230+i*79;x1,x2=L[a],L[b];d=1 if x2>x1 else -1;f.arrow(x1+4*d,y,x2-6*d,y)
     mask((x1+x2)/2 if abs(x2-x1)<400 else 328 if a=="C" else (x1+x2)/2,y-13,f"{i+1} {t}",33,INK)
     if c:mask(957 if a!="R" else 643,y+11,c,33,RED)
 
 f=figs["06_使用前後"]=Fig("沒人在家時，前後差在哪")
 for x,t,c in ((290,"以前",SUB),(930,"使用後",G)):f.rect(x,100,620,76,c,c);f.text(x+310,153,t,42,"#fff",700,"middle")
-for i,(k,a,b) in enumerate((("這一趟",("沒有人簽收，","東西被帶回去"),("在手機上簽名，","東西放進箱子")),("怎麼拿",("15 天內","自己去郵局領"),("回家後","從箱子拿")),("誰能送",("自稱物流的人","都可以按門鈴"),("只有派到這件的","配送員能開箱")),("簽名",("簽在","配送員的簽單上"),("綁定這一件、","這一戶、這個時間")))):
+for i,(k,a,b) in enumerate((("這一趟",("沒有人簽收，","東西被帶回去"),("在手機上簽名，","東西放進箱子")),("怎麼拿",("15 天內","自己去郵局領"),("回家後","從箱子拿")),("誰能送",("自稱物流的人","都可以按門鈴"),("只有派到這件的","送貨員能開箱")),("簽名",("簽在","送貨員的簽單上"),("綁定這一件、","這一戶、這個時間")))):
     y=190+i*162;f.rect(50,y,226,148,PALE,PALE);f.text(163,y+88,k,42,G,700,"middle")
     for x,l,w in ((290,a,400),(930,b,700)):
         f.rect(x,y,620,148,"#fff",LINE,2)
@@ -95,7 +95,7 @@ for i,(n,t) in enumerate((("B01","這次做的"),("B02","規劃"),("B03","規劃
 path(690,155,362,155,RED,7);f.text(526,138,"開鎖",36,RED,700,"middle")
 f.box(1210,300,340,180,"網站伺服器","大家共用一台",False,42,32);path(956,410,1198,410,INK,4,True)
 path(1202,350,962,350,RED,7);f.text(1084,332,"1 號箱開鎖",36,RED,700,"middle")
-f.box(1210,120,340,100,"住戶、配送員手機",size=36);path(1380,226,1380,290,INK,4,True);f.text(1402,270,"HTTPS",30)
+f.box(1210,120,340,100,"住戶、送貨員手機",size=36);path(1380,226,1380,290,INK,4,True);f.text(1402,270,"HTTPS",30)
 f.rect(50,700,1500,170,PALE,PALE)
 for y,a,b in ((768,"箱子主動連出去","伺服器不用連進每一戶的家用網路"),(834,"一戶一個頻道","只有 1 號箱收到開鎖，加一戶就加一個頻道")):f.text(80,y,a,38,G);f.text(430,y,b,36,INK,400)
 

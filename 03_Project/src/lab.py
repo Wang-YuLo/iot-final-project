@@ -278,8 +278,11 @@ def join_state():
 @app.get("/join/qr")
 def join_qr():
     if stage!=3:abort(404)
+    # The panel may be open on the Pi itself, where the host is 127.0.0.1 and useless to a phone.
     host=request.host
-    url=("http" if host.startswith("127.0.0.1") else "https")+"://"+host+"/join"
+    saved=HOME/"url"
+    local=host.split(":")[0] in ("127.0.0.1","localhost")
+    url=(saved.read_text().strip() if local and saved.exists() else ("http" if local else "https")+"://"+host)+"/join"
     out=io.BytesIO()
     qrcode.make(url,border=2,box_size=12).save(out,format="PNG")
     return Response(out.getvalue(),mimetype="image/png")
@@ -601,6 +604,7 @@ def main():
     parser.add_argument("--links",metavar="URL",help="print the sign-in links of the running server")
     a=parser.parse_args()
     if a.links:
+        (HOME/"url").write_text(a.links)
         qr=qrcode.QRCode(border=2)
         qr.add_data(a.links+"/join")
         qr.print_ascii(invert=True)

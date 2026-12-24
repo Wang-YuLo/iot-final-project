@@ -14,59 +14,69 @@ button{font:inherit;font-weight:900;font-size:19px;width:100%;min-height:56px;bo
 output{display:block;font-weight:700;color:var(--bad);margin-top:10px}output:empty{display:none}
 canvas{display:block;width:100%;border:2px solid var(--ink);touch-action:none;margin-bottom:10px;background:#fff}
 #play>p{padding:16px 20px 32px;font-size:15px;color:var(--sub)}
-#board{font-family:Bell,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;height:100vh;display:grid;grid-template-columns:40vw 1fr}
+#board{font-family:Bell,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;height:100vh;display:grid;grid-template-columns:35vw 1fr}
 #side{background:var(--field);color:var(--onfield);padding:5vh 3vw;display:flex;flex-direction:column;justify-content:space-between}
-#side h1{font-size:4.7vw;line-height:1.12;font-weight:900}#side img{height:56vh;aspect-ratio:1;align-self:flex-start;image-rendering:pixelated}#side p{font-size:1.8vw;font-weight:700}
-#score{padding:5vh 3.4vw;display:flex;flex-direction:column;justify-content:space-between}
-#total{display:grid;grid-template-columns:auto 1fr;gap:0 4vw;align-items:end}#total div{font-size:1.9vw;font-weight:700}#total b{display:block;font-size:18vw;line-height:.95;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.03em}#total .key b{color:var(--bad)}
-#score table{width:100%;border-spacing:0;font-size:2.1vw}#score td{padding:1.3vh 0;border-top:2px solid var(--ink);font-weight:700}#score td+td{text-align:right;font-variant-numeric:tabular-nums}#score small{font-weight:400;font-size:1.5vw;color:var(--sub);margin-left:1vw}
+#side h1{font-size:4.2vw;line-height:1.12;font-weight:900}#side img{width:28vw;aspect-ratio:1;align-self:flex-start;image-rendering:pixelated}#side p{font-size:1.8vw;font-weight:700}
+#score{padding:5vh 3.4vw;display:flex;flex-direction:column;gap:3vh;height:100vh}
+#total{display:grid;grid-template-columns:auto auto;justify-content:space-between}#total div{font-size:1.9vw;font-weight:700}#total b{display:block;font-size:12vw;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+#score.open #box{color:var(--stamp)}#score>p{font-size:1.7vw;color:var(--sub)}
+#score table{width:100%;border-spacing:0;font-size:1.6vw}#score td{padding:1.15vh 1vw 1.15vh 0;border-top:2px solid var(--ink);white-space:nowrap}#score td:last-child{text-align:right;padding-right:0;font-weight:700;color:var(--bad)}#score td:first-child{color:var(--sub);font-variant-numeric:tabular-nums}
+#score tr.ok td{background:var(--stamp);color:#fff;font-weight:900;padding-inline:1vw}
+input{font:700 17px/1.4 ui-monospace,Consolas,monospace;width:100%;min-height:52px;padding:8px 12px;border:2px solid var(--ink);border-radius:var(--r);background:#fff;color:inherit;margin-bottom:10px}
 body[data-cue=ok],body[data-go]{--field:#00854a;--onfield:#fff;--now:#fff}
 .kiosk{background:var(--field)}#stage{height:calc(100vh - 32px);margin:16px 16px 16px 0;border-radius:36px;overflow:hidden}#display{background:var(--field)}
 #steps li{border-radius:9px}canvas,.ink,section{border-width:1px}
 </style>
-<div id="play" hidden><header><h1>你能騙開<br>這個箱子嗎？</h1><p>你是詐騙集團，四種手法都試試看</p></header>
-<section><h2>亂猜開箱碼</h2><p>自己編一個碼送出去</p><button data-kind="guess">送出假碼</button><output></output></section>
-<section><h2>重用舊碼</h2><p>拿剛才掃過的那個碼再用一次</p><button data-kind="replay">再掃一次</button><output></output></section>
-<section><h2>假冒配送員</h2><p>用 D02 的身分投遞不是他負責的 A101</p><button data-kind="courier">要求投遞</button><output></output></section>
-<section><h2>仿冒簽名</h2><p>替住戶簽名，用你自己手機的金鑰送出</p><canvas width="500" height="170"></canvas><button data-kind="forge">送出假簽名</button><output></output></section>
-<p>簽名不會儲存，也不會公開。請勿簽真名。</p></div>
+<div id="play" hidden><header><h1>你能騙開<br>這個箱子嗎？</h1><p id="when">等住戶簽完名，就可以攻擊</p></header>
+<section><h2>亂猜開箱碼</h2><p>改成你想猜的碼，直接送給開鎖程式</p><input id="code" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="開箱碼"><button data-kind="guess">送出</button><output></output></section>
+<section><h2>重用舊碼</h2><p>上一次投遞真的開過箱子的那個碼</p><button data-kind="replay">再用一次</button><output></output></section>
+<section><h2>偷拍 QR Code</h2><p>你拿到現在真正的開箱碼，但登入的是另一個配送員賈明章</p><button data-kind="courier">用他的帳號開箱</button><output></output></section>
+<section><h2>仿冒簽名</h2><p>幫吳爾羅簽名。簽收內容全部照抄真的，只有金鑰是你手機的</p><canvas width="500" height="170"></canvas><button data-kind="forge">送出假簽名</button><output></output></section>
+<p>簽名不會儲存，也不會公開。</p></div>
 <div id="board" hidden><div id="side"><h1>你能騙開<br>這個箱子嗎？</h1><img src="/join/qr" alt="參加的 QR Code"><p>手機相機掃碼加入</p></div>
-<div id="score"><div id="total"><div>已攻擊<b id="n">0</b></div><div class="key">通過<b id="ok">0</b></div></div>
-<table><tbody id="rows"></tbody></table></div></div>
+<div id="score"><div id="total"><div>箱子現在<b id="box"></b></div><div>已攻擊<b id="n">0</b></div></div>
+<p>攻擊和真的掃碼走同一個開鎖程式，通過就會開箱</p><table><tbody id="rows"></tbody></table></div></div>
 <script>
 'use strict';
 const $=q=>document.querySelector(q), hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const state=async q=>(await fetch('/join/state'+q,{cache:'no-store'})).json();
 if(new URLSearchParams(location.search).has('board')){
  $('#board').hidden=false;
- const label={guess:['亂猜開箱碼','這個碼不存在'],replay:['重用舊碼','一個碼只能用一次'],courier:['假冒配送員','派件表沒有交給這個人'],forge:['仿冒簽名','不是住戶手機的金鑰']};
- const draw=async()=>{try{const v=await (await fetch('/join/state',{cache:'no-store'})).json();
-  let n=0,ok=0;$('#rows').innerHTML=Object.entries(label).map(([k,[a,b]])=>{const [t,o]=v.crowd[k];n+=t;ok+=o;return `<tr><td>${a}<small>${b}</small></td><td>${t} 次</td></tr>`}).join('');
-  $('#n').textContent=n;$('#ok').textContent=ok}catch{}};
- draw();setInterval(draw,1000);
+ const draw=async()=>{try{const v=await state('?board');
+  $('#box').textContent=v.box;$('#score').className=v.box==='開了'?'open':'';
+  $('#n').textContent=Object.values(v.crowd).reduce((n,[t])=>n+t,0);
+  $('#rows').replaceChildren(...v.log.slice(0,8).map(x=>{const r=document.createElement('tr');r.className=x.ok?'ok':'';r.append(...[x.at,x.who,x.what,x.why].map(t=>{const d=document.createElement('td');d.textContent=t;return d}));return r}));
+ }catch{$('#box').textContent='離線'}};
+ draw();setInterval(draw,700);
 }else{
- $('#play').hidden=false;
+ $('#play').hidden=false;$('#code').value=hex(16);
+ let live=false,prefix='',cool=false;
+ const look=async()=>{try{const v=await state('');live=v.live;prefix=v.prefix||'';
+  $('#when').textContent=live?'現在可以攻擊，通過的話箱子真的會開':v.box==='開了'?'真的配送員掃碼了，箱子打開了':'等住戶簽完名，就可以攻擊';
+  if(!cool)document.querySelectorAll('button').forEach(b=>b.disabled=!live)}catch{}};
+ look();setInterval(look,1500);
  let pid=sessionStorage.pid||(sessionStorage.pid=hex(8)), paint=false, down=false;
  const c=$('canvas'),g=c.getContext('2d'),at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*500/r.width,(e.clientY-r.top)*170/r.height]};
  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=true;g.lineWidth=5;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(...at(e))};
  c.onpointermove=e=>{if(down){g.lineTo(...at(e));g.stroke();paint=true}};c.onpointerup=c.onpointercancel=()=>down=false;
  document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
   const out=b.nextElementSibling,kind=b.dataset.kind,data={pid,kind};
-  b.disabled=true;out.textContent='';
+  cool=true;document.querySelectorAll('button').forEach(x=>x.disabled=true);out.textContent='';
   try{
-   if(kind==='guess')data.code='RS1.'+hex(16);
+   if(kind==='guess')data.code='RS1.'+$('#code').value.trim().toLowerCase();
    if(kind==='forge'){
     if(!paint)throw Error('先在框裡簽個名');
     const blob=await new Promise(r=>c.toBlob(r)),raw=await blob.arrayBuffer();
     const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
     data.digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
-    data.sig=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,raw));
+    data.sig=b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k.privateKey,new TextEncoder().encode(prefix+data.digest)));
     g.clearRect(0,0,500,170);paint=false;
    }
    const r=await fetch('/join/try',{method:'POST',headers:{'X-Bell':'1','Content-Type':'application/json'},body:JSON.stringify(data)});
    const j=await r.json().catch(()=>({}));out.textContent=j.text||'太多人同時嘗試，請稍後再按';
   }catch(e){out.textContent=e.message}
-  setTimeout(()=>b.disabled=false,1100);
+  setTimeout(()=>{cool=false;look()},1100);
  });
 }
 </script></html>

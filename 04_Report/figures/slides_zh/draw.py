@@ -16,7 +16,7 @@ class Fig:
     def arrow(s,x1,y1,x2,y2,both=False):
         s.b.append(f'<path d="M{x1} {y1}L{x2} {y2}" stroke="{INK}" stroke-width="4" marker-end="url(#a)" {"marker-start=\"url(#a)\"" if both else ""}/>')
     def svg(s):
-        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="\'Noto Sans TC\', \'Microsoft JhengHei\', Arial, sans-serif">'
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="\'Noto Sans JP\', \'Noto Sans TC\', \'Microsoft JhengHei\', Arial, sans-serif">'
             f'<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{INK}"/></marker></defs>'
             f'<rect width="1600" height="900" fill="#fff"/>'+"".join(s.b)+"</svg>")
 figs={}

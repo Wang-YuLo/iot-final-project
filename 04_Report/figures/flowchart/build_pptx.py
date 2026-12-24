@@ -69,7 +69,7 @@ T(s,7.35,.75,5.5,1.7,"請拿出手機\n先加入",46,G,True)
 for i,(a,z) in enumerate((("掃描 QR Code",""),("選住戶或送貨員","送貨員再選一件郵件"),("不要關掉這一頁","等門鈴響"))):
     c=shape(s,7.35,3.0+i*1.3,.7,.7,G);put(c.text_frame,str(i+1),24,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
     T(s,8.3,3.05+i*1.3,4.8,.6,a,28,INK,True);T(s,8.3,3.6+i*1.3,4.8,.5,z,20,SUB)
-note(s,"上台準備時就投影這一頁，不算在 8 分鐘內。貼好 QR Code 後先用自己的手機掃一次。")
+note(s,"請大家先加入，30 秒到就往下，不等所有人。貼好 QR Code 後先用自己的手機掃一次。")
 # ---- 1 news
 s=pr.slides.add_slide(blank);finish(s,WH,False)
 c=shape(s,.92,.75,1.5,.6,RED,"新聞",1);put(c.text_frame,"新聞",24,WH,True,A.CENTER);c.text_frame.vertical_anchor=V.MIDDLE
@@ -155,8 +155,8 @@ m=HOME
 for i,q in CIRC:q.click_action.target_slide=TOPIC[i]
 for s,q,to in PILL:q.click_action.target_slide=to or m
 # what the teacher asked for first, spare pages last and hidden
-order=[order[i] for i in (0,1,2,3,4,5,16,17,19,6,7,8,9,10,11,12,13,14,15,24,25,26,27,18,20,21,22,23)]
-SEC=[0,10,30,20,180,20,30,15,20,10,10,10,10,10,2,5,5,20,20,15,10,10,0]+[0]*5
+order=[order[i] for i in (1,2,3,0,4,5,16,17,19,6,7,8,9,10,11,12,13,14,15,24,25,26,27,18,20,21,22,23)]
+SEC=[10,30,20,30,150,20,30,15,20,10,10,10,10,10,2,5,5,20,20,15,10,10,0]+[0]*5
 assert len(SEC)==len(order),len(order)
 for s,x in zip(order,SEC):
     n=s.notes_slide.notes_text_frame;n.text=(f"【約 {x} 秒】" if x else "【備用，被問到再講】" if order.index(s)>22 else "")+(n.text or "")

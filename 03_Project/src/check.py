@@ -112,13 +112,14 @@ def exercise(level):
             post("U01","sign",False,item=item,sid=sid,ink=enc(ink),sig=enc(bytes(64)))
         post("U01","sign",sid=sid,item=item,ink=enc(ink),sig=enc(sig))
         assert screen.get("/media/qr?sid="+sid).data.startswith(b"\x89PNG")
-        assert courier.get("/media/ink?sid="+sid).status_code==403
+        assert courier.get("/media/ink?sid="+sid).status_code==200
+        assert users["D02"][0].get("/media/ink?sid="+sid).status_code==403
         assert screen.get("/media/ink?sid="+sid).status_code==(200 if level==1 else 403)
         mine=resident.get("/media/ink?sid="+sid)
         assert mine.status_code==200 and mine.data!=ink and L.task()["ink"]==ink
         assert resident.get("/state").json["stamp"]=="PENDING"
         wall=users["P01"][0]
-        assert wall.get("/media/ink?sid="+sid).status_code==200 and "receipt" not in wall.get("/state").json
+        assert wall.get("/media/ink?sid="+sid).status_code==200 and not wall.get("/state").json["receipt"]
         if level>=2:assert [ok for _,ok in wall.get("/state").json["checks"]]==[True,False,False]
         assert "checks" not in courier.get("/state").json
         return dict(sid=sid,item=item,code=L.ticket)
@@ -156,7 +157,13 @@ def exercise(level):
     assert L.task()["status"]=="已交付"
     pic="/media/ink?sid="+req["sid"]
     assert resident.get("/state").json["stamp"]=="DELIVERED" and resident.get(pic).status_code==200
-    assert courier.get(pic).status_code==403
+    # Step 1 shows the courier the watermarked signature. Step 2 leaves only the result.
+    assert courier.get(pic).status_code==200 and courier.get("/state").json["receipt"].startswith("已簽收")
+    post("D01","view",False,to=2)
+    post("H01","view",level>=2,to=2)
+    assert courier.get(pic).status_code==(200 if level==1 else 403)
+    assert courier.get("/state").json["receipt"].startswith("已簽收" if level==1 else "簽章已驗證")
+    assert bool(courier.get("/state").json["stamp"])==(level==1)
     assert screen.get(pic).status_code==(200 if level==1 else 403)
     L.db.execute("UPDATE events SET ts=ts-31 WHERE event='已交付'")
     assert screen.get(pic).status_code==403 and screen.get("/state").json["stamp"] is None
@@ -164,7 +171,7 @@ def exercise(level):
     post("D01","redeem",False,**req)
     crowd(L,level,enc)
     v=start("R17")
-    exp=sign(v)
+    exp=sign(v)   # sign() also checks that a new delivery is back at step 1
     L.db.execute("UPDATE tasks SET deadline=0 WHERE sid=?",(exp["sid"],))
     post("D01","redeem",False,**exp)
     assert len(ops)==1

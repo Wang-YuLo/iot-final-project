@@ -13,8 +13,8 @@
 |---|---|
 | [doorbell.ino](src/doorbell/doorbell.ino) | UNO 韌體：兩蓋開關、光感測、門閂、燈與蜂鳴器 |
 | [gateway.py](src/gateway.py) | 閘道：USB 序列轉 MQTT |
-| [lab.py](src/lab.py) | 伺服器：派件、簽章、一次性票、資料庫 |
-| [lab.html](src/lab.html)、[join.html](src/join.html)、[show.html](src/show.html) | 箱子螢幕、主持人、住戶、配送員的畫面；全班攻擊頁與計分板；投影用的雙方畫面 |
+| [lab.py](src/lab.py) | 伺服器：派件、簽章、一次性開箱碼、資料庫 |
+| [lab.html](src/lab.html)、[join.html](src/join.html)、[show.html](src/show.html) | 箱子螢幕、主持人、住戶、配送員的畫面；全班攻擊頁與計分板；投影用的配送員畫面。字體 `font.woff2` 是 Noto Sans TC（OFL）的子集 |
 | [start.sh](src/start.sh) | 一次啟動全部 |
 | [prepare.py](src/prepare.py)、[requirements.txt](src/requirements.txt) | 產生憑證與設定、套件 |
 | [check.py](src/check.py) | 在暫存資料庫測三個階段，不會動到箱子 |

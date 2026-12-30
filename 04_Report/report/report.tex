@@ -7,8 +7,8 @@
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{../figures/}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
-% 展示頁網址：建好後把 \todo{...} 換成 \url{https://github.com/...}
-\newcommand{\demo}{\todo{link to the demo page}}
+% 展示頁網址（GitHub Pages）
+\newcommand{\demo}{\url{https://wang-yulo.github.io/iot-final-project/}}
 
 \begin{document}
 \title{Smart Doorbell for Remote Delivery Signatures}
@@ -28,7 +28,12 @@ Introduction to IoT, 2026 Term Project}}
 % 第 1 段：誰、什麼時候不在家、現在會怎樣。引用 \cite{mailrules}
 Office workers and students who live in apartments without a building manager are away on weekdays, when parcels and registered mail arrive. After two failed attempts the post office leaves a notice, and the resident has 15 days to collect the item in person~\cite{postclaim}. That trip defeats the purpose of home delivery. Convenience-store pickup is no substitute when an item is too heavy to carry home, which is often why the resident chose home delivery.
 
-The trip is harder in rural areas. Only 274 of Taiwan's 1276 post offices open on Saturday, almost all from 9:00 to 12:00~\cite{postoffices}. In the 30 mountain townships, none of the 33 post offices opens on weekends or extends its weekday hours, and those that list their mail hours close by 17:00~\cite{postoffices}. A resident who works on weekdays has to take leave to collect one parcel.
+The trip is harder in rural areas. Only 274 of Taiwan's 1276 post offices open on Saturday, almost all from 9:00 to 12:00~\cite{postoffices}. In the 30 mountain townships, none of the 33 post offices opens on weekends or extends its weekday hours, and those that list their mail hours close by 17:00~\cite{postoffices}. Fig.~\ref{fig:hours} shows the overlap with an office job. A resident who works on weekdays has to take leave to collect one parcel.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\columnwidth]{column/hours}
+\caption{An office job (assumed 9:00--18:00 plus an hour of travel each way) and the most common mail hours in the mountain townships (12 of 33 offices)~\cite{postoffices}.}\label{fig:hours}
+\end{figure}
 
 % 新聞個案：只有這一件，不要寫成常常發生。
 The signature itself also proves little. In April 2026 a driver in New Taipei did not deliver a parcel but forged the recipient's electronic signature, so the record read ``signed by the recipient''~\cite{ettoday}. The record showed that a signature existed, but not who made it or whether the parcel arrived. The goal of this project is to let residents sign for an item while away from home, in a way that nobody else can sign for them.
@@ -39,7 +44,7 @@ The signature itself also proves little. In April 2026 a driver in New Taipei di
 Fig.~\ref{fig:flow} shows one delivery. The courier chooses the item and presses the bell. The resident's phone shows the item and a live view of the door, and the resident signs on the phone. The door screen then shows a one-time QR code. The courier scans it, the box unlocks, and the courier puts the item in and closes both lids. The box locks, and the delivery is recorded as complete only if the sensor finds an item inside.
 
 % 第 2 段：為什麼一定要用 IoT？只有 App 或只有鎖，各缺什麼？
-\todo{Why does this need IoT?}
+The point of using IoT is that the resident can sign from anywhere. The resident and the box are in different places, so the two must be connected. The bell at the door reaches the resident's phone, the signature travels back and moves a latch at the door, and the box reports that an item is inside and locked. The resident finishes the delivery without going home.
 
 % 第 3 段：住戶、送貨員各得到什麼。
 \todo{Who benefits, and how?}
@@ -147,9 +152,12 @@ I tested the finished box in three ways, and the server logged every step.
 % 你寫：這些數字說明什麼？例如最花時間的是哪一步、兩次失敗有沒有誤報成功。
 \todo{What the numbers show.}
 
-\textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so the cause of the restarts is unknown; a loss of power is likely.
-% 你寫：學到什麼、先改哪一個（固定網址、紀錄存檔、換電源）。
-I would change three things first. The Raspberry Pi should run from a battery pack, so that a loose power cable cannot restart it. It should use a network cable instead of Wi-Fi, which was its only link to the phones. The start-up script also needs to be finished. I wanted the doorbell to start by itself when the Raspberry Pi boots, but when the new public address does not open in time, the script starts the whole system again and gets another address.
+\textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so I cannot tell how much each cause contributed. I see three causes, each with its own fix.
+\begin{itemize}
+\item \textit{Power.} The Raspberry Pi ran from a wall cable, and a loose cable restarts it. A battery pack would keep it running.
+\item \textit{Network.} Wi-Fi was its only link to the phones. A network cable would lower the risk of losing the connection.
+\item \textit{Start-up script.} I wanted the doorbell to start by itself when the Raspberry Pi boots, but the script was not finished. When the new public address does not open in time, it starts the whole system again and gets another address. It should keep one fixed address and restart only the part that failed.
+\end{itemize}
 
 
 % 數字從 trial.py attack 印出的表照抄。沒做的那一列刪掉。
@@ -213,24 +221,27 @@ Recorded as delivered & 57 s & 1:02\\
 % ===== 6 Plan and Resources：120-150 字＋表 =====
 \section{Plan and Resources}
 % 階段怎麼排、哪些是現成的套件和零件。
-The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. Table~\ref{tab:cost} lists the cost.
+The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. Table~\ref{tab:cost} lists the material cost at retail prices. The work took \todo{hours}.
 
 \begin{table}[!htb]
-\caption{Resources}\label{tab:cost}
+\caption{Material cost of one box}\label{tab:cost}
 \centering\footnotesize
-\begin{tabular}{@{}lrl@{}}
+\begin{tabularx}{\columnwidth}{@{}Xrl@{}}
 \toprule
-Item & NT\$ & Source\\
+Item & NT\$ & Price from\\
 \midrule
-Raspberry Pi 4 & \todo{} & \todo{borrowed or bought}\\
-Arduino UNO R3 & \todo{} & \todo{}\\
-7-inch touchscreen, camera & \todo{} & \todo{}\\
-Servo, sensors, switches, LEDs & \todo{} & \todo{}\\
-Laser-cut box & \todo{} & \todo{}\\
+Raspberry Pi 4, 4 GB & 3{,}749 & Shop~\cite{pricepi}\\
+7-inch touchscreen & 2{,}900 & Shop~\cite{pricescreen}\\
+Camera (OV5647) & 329 & Shop~\cite{pricecam}\\
+Arduino UNO R3 & 1{,}011 & Shop~\cite{priceuno}\\
+SG90 servo & 70 & Shop~\cite{priceservo}\\
+Memory card, power supply & 500 & Estimate\\
+Switches, key, light sensor, LEDs, buzzer, wires & 300 & Estimate\\
+3-mm board and laser cutting & 600 & Estimate\\
 \midrule
-Working hours & \todo{h} & \\
+Total & 9{,}459 & \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 % ===== 7 Conclusion：200-250 字，3 段 =====
@@ -240,16 +251,16 @@ Working hours & \todo{h} & \\
 
 Two limits remain. First, the system checks the phone, not the person: anyone who holds the resident's unlocked phone can sign. The handwriting is therefore kept with each record, so that the delivery company can compare it in a dispute. Sending the records to the company is not built yet. Second, the light sensor shows that something was put in the box, not that it is the right parcel. A camera inside the box could photograph the item and its label before the box locks.
 
-\todo{Valuation.}
+\textit{Valuation.} At retail prices one box costs about NT\$9{,}500 (Table~\ref{tab:cost}). A resident who takes half a day of leave to reach the post office loses at least NT\$784, which is four hours at the 2026 minimum wage of NT\$196~\cite{wage}. The box pays for itself after 13 such trips. The computer and the touchscreen make up 70\% of the cost, so a cheaper version should start there: a small screen that shows only the QR code, and one computer shared by all boxes in a building.
 
 % ===== 工具聲明：公告 Note 1、Note 3 要求 =====
 \section*{Tools and AI Assistance}
 % 照實寫：哪些程式、圖、文字是 AI 協助的，哪些是自己做的。
 % 請確認這段符合實際情況。
-Claude Code and Codex helped write the program, the tests and the scripts that draw the figures. Claude Code also put my notes for Section I into English and drafted the technical text in Sections II, IV, V and VI from the source code and the server log, and I checked it. The box drawings were generated with a Python script and laser-cut. \todo{Confirm, and add any other tool.}
+Claude Code and Codex helped write the program, the tests and the scripts that draw the figures. Claude Code also put my notes for Sections I, V and VII into English and drafted the technical text in Sections II, IV, V and VI from the source code and the server log, and looked up the prices in Table~\ref{tab:cost}. I checked the text. The box drawings were generated with a Python script and laser-cut. \todo{Confirm, and add any other tool.}
 
 % 沒有在內文 \cite 到的就刪掉。
-\begin{thebibliography}{10}
+\begin{thebibliography}{15}
 \bibitem{mailrules} Ministry of Transportation and Communications, Taiwan, ``Mail Handling Rules,'' Arts. 48 and 50. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021}
 \bibitem{postclaim} Chunghwa Post, ``Unclaimed and held mail'' (in Chinese). [Online]. Available: \url{https://www.post.gov.tw/post/internet/Customer_service/index.jsp?ID=16020314}
 \bibitem{postoffices} Chunghwa Post, ``Post offices in Taiwan'' (in Chinese), open data set 5950. [Online]. Available: \url{https://data.gov.tw/dataset/5950}
@@ -259,5 +270,11 @@ Claude Code and Codex helped write the program, the tests and the scripts that d
 \bibitem{amazon} Amazon, ``Key In-Garage Delivery.'' [Online]. Available: \url{https://www.aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery}
 \bibitem{gainwise} Gainwise, ``SS2508-BOX.'' [Online]. Available: \url{https://www.gainwise.com.tw/zh-TW/product/SS2508-BOX.html}
 \bibitem{yale} Yale, ``Smart Delivery Box FAQ.'' [Online]. Available: \url{https://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD}
+\bibitem{wage} 104 Job Bank, ``Minimum wage in 2026'' (in Chinese). [Online]. Available: \url{https://blog.104.com.tw/summary-of-basic-salary/}
+\bibitem{pricepi} Taiwan Raspberry Pi, ``Price list'' (in Chinese). [Online]. Available: \url{https://piepie.com.tw/purchase}
+\bibitem{pricescreen} TaiwanIOT, ``Raspberry Pi Touch Display.'' [Online]. Available: \url{https://www.taiwaniot.com.tw/product/raspberry-pi-touchscreen/}
+\bibitem{pricecam} iCShop, ``Raspberry Pi cameras.'' [Online]. Available: \url{https://www.icshop.com.tw/categories/raspberry-pi-cameras}
+\bibitem{priceuno} RS Components, ``Arduino Uno Rev 3.'' [Online]. Available: \url{https://twcn.rs-online.com/web/p/arduino/7697409}
+\bibitem{priceservo} Jin Hua, ``SG90 servo.'' [Online]. Available: \url{https://jin-hua.com.tw/webc/html/product/show.aspx?num=23060}
 \end{thebibliography}
 \end{document}

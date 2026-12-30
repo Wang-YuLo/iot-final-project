@@ -20,7 +20,7 @@ Introduction to IoT, 2026 Term Project}}
 % ===== 摘要：最後才寫，120-150 字，一段 =====
 % 一句問題、兩句做法、一句最重要的結果（要有數字）、一句限制。
 \begin{abstract}
-\todo{Write this last. 120--150 words.}
+Parcels and registered mail often need a signature while the recipient is at work, and after two failed attempts the recipient has to collect them from a post office. This project lets residents sign from anywhere. The courier rings a smart doorbell, the resident checks the item and signs on a phone, and the signature creates a one-time QR code that opens a parcel box at the door. The box is recorded as delivered only after a light sensor finds an item and the latch locks. The prototype uses an Arduino UNO and a Raspberry Pi 4 connected by MQTT. In tests, 14 of 16 deliveries were completed, and those made by people took 45~s on average. All 158 forged signatures and invalid scans were refused. The system checks the resident's phone, not the person holding it.
 \end{abstract}
 
 % ===== 1 Need：150-200 字，2 段 =====
@@ -47,7 +47,7 @@ Fig.~\ref{fig:flow} shows one delivery. The courier chooses the item and presses
 The point of using IoT is that the resident can sign from anywhere. The resident and the box are in different places, so the two must be connected. The bell at the door reaches the resident's phone, the signature travels back and moves a latch at the door, and the box reports that an item is inside and locked. The resident finishes the delivery without going home.
 
 % 第 3 段：住戶、送貨員各得到什麼。
-\todo{Who benefits, and how?}
+Residents keep their leave. A worker in the second year of a job has seven days of annual leave~\cite{laborleave}, and so does a civil servant after one full year~\cite{civilleave}. If each trip to the post office takes half a day, five parcels a year use 2.5 of those seven days, more than a third. Couriers finish in one visit instead of coming back, and the post office has fewer items to store and hand out at the counter.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{column/flow}
@@ -56,23 +56,21 @@ The point of using IoT is that the resident can sign from anywhere. The resident
 
 % ===== 3 Competition：100-150 字，1 段＋表 =====
 \section{Competition}
-% 你寫：最大的一個差別是什麼。提示：別人的開箱權限由誰給、憑什麼給？本專題的由誰產生？
-Table~\ref{tab:comp} compares public product descriptions. None of these products was tested.
-\todo{The one difference that matters most.}
+Table~\ref{tab:comp} compares public product descriptions; none of the products was tested. The other boxes answer ``may this person open it?'' with a password or a code. A password shows that someone knew it, not that the recipient accepted this parcel. Here the resident's signature creates the code, so a courier cannot open the box before the resident signs, and the record shows which item was accepted, at which door and when.
 
 \begin{table}[!htb]
-\caption{Comparison from public descriptions. None of the other pages mentions a recipient signature for each item.}\label{tab:comp}
+\caption{Comparison from public descriptions. ``Not stated'': the description does not mention it.}\label{tab:comp}
 \centering\footnotesize
-\begin{tabularx}{\columnwidth}{@{}p{1.55cm}X X@{}}
+\begin{tabularx}{\columnwidth}{@{}p{1.5cm}p{1.55cm}Xp{1.45cm}@{}}
 \toprule
-Product & How the item is handed over & What is recorded\\
+Product & Delivered to the home & Who can open it & Recipient signs for this item\\
 \midrule
-i-Postbox~\cite{mailrules,ipostbox} & Public locker; the recipient collects it within 3 days with a texted code & Text message with item number\\
-Ring~\cite{ring} & No box; answers the courier for the resident & Video of the visit\\
-Amazon Key~\cite{amazon} & Driver scans the parcel and gets one-time garage access & Parcel and driver location are checked\\
-Gainwise~\cite{gainwise} & Resident sends a one-time password; courier enters it at the box & Opening log\\
-Yale~\cite{yale} & Box left open for the drop, or a one-time code & Delivery alert\\
-This project & One-time QR code, made only after the resident signs for this item & Signature tied to item, door, courier and time\\
+i-Postbox~\cite{mailrules,ipostbox} & No, public locker & Anyone with the texted code & Not stated\\
+Ring~\cite{ring} & Yes, no box & Nothing to open & Not stated\\
+Amazon Key~\cite{amazon} & Yes, garage & The driver who scans the parcel & Not stated\\
+Gainwise~\cite{gainwise} & Yes & Anyone with the password & Not stated\\
+Yale~\cite{yale} & Yes & Anyone while it is left unlocked, or with a one-time code & Not stated\\
+\textbf{This project} & \textbf{Yes} & \textbf{The assigned courier, after the resident signs} & \textbf{Yes}\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -93,7 +91,8 @@ Fig.~\ref{fig:arch} shows the four layers. An Arduino UNO reads the sensors and 
 The UNO runs a state machine in C++ and has no operating system. Two microswitches report whether the inner lid and the outer door are closed, and a key switch lets the resident release the latch. An SG90 servo drives the latch; LEDs show progress and faults, and a buzzer sounds the bell. The Raspberry Pi adds a camera and a 7-inch touchscreen.
 
 The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid. The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
-\begin{figure}[t]
+
+\begin{figure}[!htb]
 \centering\includegraphics[width=\columnwidth]{column/endpoint}
 \caption{Endpoint subsystem.}\label{fig:endpoint}
 \end{figure}
@@ -104,7 +103,8 @@ The box detects an item by light. A red LED sits under the clear floor and a lig
 The south-bound link is USB serial at 9600~baud. Every 0.3~s the UNO sends one line with nine fields. The gateway, written in Python with pyserial and paho-mqtt, converts it to JSON and publishes it to a Mosquitto broker. MQTT runs over TLS on port 8883, and the gateway and the server each hold their own certificate.
 
 In the other direction the gateway passes on an unlock command only if it is well formed, belongs to the current session, has not been used and has not expired; a command lives for 3~s. Phones reach the server over HTTPS through a Cloudflare Tunnel. MQTT keeps the server independent of the USB port, so a second box would need only its own topics.
-\begin{figure}[t]
+
+\begin{figure}[!htb]
 \centering\includegraphics[width=\columnwidth]{column/gateway}
 \caption{Network topology and gateway.}\label{fig:gateway}
 \end{figure}
@@ -119,7 +119,8 @@ The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on
 \textit{Signature.} The resident's phone signs with an ECDSA P-256 key, and the server stores only the public key. The signed record contains the item, door, courier, session, issue time, deadline, a random number and the SHA-256 hash of the handwriting. A signature made on another phone, or moved to another item, fails.
 
 \textit{One-time code.} The QR code carries 128 random bits. The database stores only its hash, and the code works once, within 180~s of the bell (300~s when a whole class takes part). This stops reused and late codes.
-\begin{figure}[t]
+
+\begin{figure}[!htb]
 \centering\includegraphics[width=\columnwidth]{column/backend}
 \caption{Backend subsystem.}\label{fig:backend}
 \end{figure}
@@ -127,7 +128,7 @@ The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on
 \subsection{Cognition and User Interface}
 % 100-150 字。住戶、送貨員、門口、戰情室四個畫面各做什麼？
 % 檢核表要的：網頁、瀏覽器版本、前端語言、登入方式。
-All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. The \textit{resident} page shows the item and the door camera and takes the signature. The \textit{courier} page lists the items and scans the QR code. The \textit{door} page has the bell, the QR code and the instructions for loading. The \textit{control panel}, behind a password, assigns the two roles and logs every signature and scan. The courier sees either the watermarked signature or only the result of the check. \todo{Phone model, browser and version.}
+All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. The \textit{resident} page shows the item and the door camera and takes the signature. The \textit{courier} page lists the items and scans the QR code. The \textit{door} page has the bell, the QR code and the instructions for loading. The \textit{control panel}, behind a password, assigns the two roles and logs every signature and scan. The courier sees either the watermarked signature or only the result of the check. The videos show the pages on Android phones and a tablet.
 
 \subsection{When Something Goes Wrong}
 % 120-150 字。挑三個最重要的分支寫：不是住戶的手機、沒放東西、超過 90 秒。
@@ -149,14 +150,13 @@ I tested the finished box in three ways, and the server logged every step.
 
 \textit{Videos.} Table~\ref{tab:log} sets the server log of one filmed delivery beside the video. Three videos are in the ZIP file, and the demo page shows a short clip next to each step: \demo. Video~1 shows false phones: a false resident signs first, and no QR code appears until the genuine phone signs. Video~2 shows the failure cases: nobody signs and the request expires; no item is found and the red light turns on. Video~3 shows what the courier sees: the watermarked handwriting, or only the result of the check.
 
-% 你寫：這些數字說明什麼？例如最花時間的是哪一步、兩次失敗有沒有誤報成功。
-\todo{What the numbers show.}
+Each test answers one question. \textit{Can people use it?} Yes; loading the box took the longest, so clearer loading instructions would save the most time. \textit{Does it ever report a delivery that did not happen?} Not in these tests: both incomplete deliveries ended with the red light and were not recorded as delivered. \textit{Can someone else sign or open the box?} None of the 158 attempts succeeded.
 
-\textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so I cannot tell how much each cause contributed. I see three causes, each with its own fix.
+\textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so the trigger of each restart is unknown. I made three mistakes:
 \begin{itemize}
-\item \textit{Power.} The Raspberry Pi ran from a wall cable, and a loose cable restarts it. A battery pack would keep it running.
-\item \textit{Network.} Wi-Fi was its only link to the phones. A network cable would lower the risk of losing the connection.
-\item \textit{Start-up script.} I wanted the doorbell to start by itself when the Raspberry Pi boots, but the script was not finished. When the new public address does not open in time, it starts the whole system again and gets another address. It should keep one fixed address and restart only the part that failed.
+\item \textit{Power.} I used a wall cable, and the Raspberry Pi restarts when it comes loose. I should have used a battery pack.
+\item \textit{Network.} I used Wi-Fi, and the phones lose the doorbell when it drops. I should have used a network cable.
+\item \textit{Start-up.} I did not finish the script that starts the doorbell when the Raspberry Pi boots, and it kept starting the system again with a new address. I should have tested it with a fixed address.
 \end{itemize}
 
 
@@ -221,7 +221,7 @@ Recorded as delivered & 57 s & 1:02\\
 % ===== 6 Plan and Resources：120-150 字＋表 =====
 \section{Plan and Resources}
 % 階段怎麼排、哪些是現成的套件和零件。
-The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. Table~\ref{tab:cost} lists the material cost at retail prices. The work took \todo{hours}.
+The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. Table~\ref{tab:cost} lists the material cost at retail prices.
 
 \begin{table}[!htb]
 \caption{Material cost of one box}\label{tab:cost}
@@ -247,17 +247,17 @@ Total & 9{,}459 & \\
 % ===== 7 Conclusion：200-250 字，3 段 =====
 \section{Conclusion and Outlook}
 % 第 1 段：做到了什麼，一句話。第 2 段：哪些情況會失敗、怎麼改（要具體）。第 3 段：Valuation，對誰有價值。
-\todo{What was achieved.}
+A resident can now sign for a parcel from anywhere and have it locked in a box at the door. The signature itself opens the box, so the courier cannot complete a delivery that the resident has not accepted.
 
 Two limits remain. First, the system checks the phone, not the person: anyone who holds the resident's unlocked phone can sign. The handwriting is therefore kept with each record, so that the delivery company can compare it in a dispute. Sending the records to the company is not built yet. Second, the light sensor shows that something was put in the box, not that it is the right parcel. A camera inside the box could photograph the item and its label before the box locks.
 
-\textit{Valuation.} At retail prices one box costs about NT\$9{,}500 (Table~\ref{tab:cost}). A resident who takes half a day of leave to reach the post office loses at least NT\$784, which is four hours at the 2026 minimum wage of NT\$196~\cite{wage}. The box pays for itself after 13 such trips. The computer and the touchscreen make up 70\% of the cost, so a cheaper version should start there: a small screen that shows only the QR code, and one computer shared by all boxes in a building.
+\textit{Valuation.} One box costs about NT\$9{,}500 at retail prices (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses five parcels a year. The box then saves 25 trips, or NT\$19{,}600 a year, and pays for itself in about six months. A household that buys its own box saves NT\$3{,}920 a year and needs about two and a half years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day; a larger building needs several compartments, which can share one computer.
 
 % ===== 工具聲明：公告 Note 1、Note 3 要求 =====
 \section*{Tools and AI Assistance}
 % 照實寫：哪些程式、圖、文字是 AI 協助的，哪些是自己做的。
 % 請確認這段符合實際情況。
-Claude Code and Codex helped write the program, the tests and the scripts that draw the figures. Claude Code also put my notes for Sections I, V and VII into English and drafted the technical text in Sections II, IV, V and VI from the source code and the server log, and looked up the prices in Table~\ref{tab:cost}. I checked the text. The box drawings were generated with a Python script and laser-cut. \todo{Confirm, and add any other tool.}
+Claude Code and Codex helped write the program, the tests and the scripts that draw the figures. Claude Code also put my notes on the need, the benefits, the mistakes and the limits into English, and drafted the rest of the text from the source code and the server log, and looked up the prices in Table~\ref{tab:cost}. I checked the text. The box drawings were generated with a Python script and laser-cut.
 
 % 沒有在內文 \cite 到的就刪掉。
 \begin{thebibliography}{15}
@@ -270,6 +270,8 @@ Claude Code and Codex helped write the program, the tests and the scripts that d
 \bibitem{amazon} Amazon, ``Key In-Garage Delivery.'' [Online]. Available: \url{https://www.aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery}
 \bibitem{gainwise} Gainwise, ``SS2508-BOX.'' [Online]. Available: \url{https://www.gainwise.com.tw/zh-TW/product/SS2508-BOX.html}
 \bibitem{yale} Yale, ``Smart Delivery Box FAQ.'' [Online]. Available: \url{https://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD}
+\bibitem{laborleave} Ministry of Labor, Taiwan, ``Labor Standards Act,'' Art. 38. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=N0030001&flno=38}
+\bibitem{civilleave} Ministry of Civil Service, Taiwan, ``Civil Servant Leave Regulations'' (in Chinese), Art. 7. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=S0110016}
 \bibitem{wage} 104 Job Bank, ``Minimum wage in 2026'' (in Chinese). [Online]. Available: \url{https://blog.104.com.tw/summary-of-basic-salary/}
 \bibitem{pricepi} Taiwan Raspberry Pi, ``Price list'' (in Chinese). [Online]. Available: \url{https://piepie.com.tw/purchase}
 \bibitem{pricescreen} TaiwanIOT, ``Raspberry Pi Touch Display.'' [Online]. Available: \url{https://www.taiwaniot.com.tw/product/raspberry-pi-touchscreen/}

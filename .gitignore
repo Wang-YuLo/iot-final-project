@@ -31,3 +31,7 @@ __pycache__/
 .agents/
 99_Abandoned/Research_Drone_Auth/papers/*.pdf
 98_Others
+
+# 影片（放進繳交的 ZIP，不進 Git）
+04_Report/video/
+*.MOV

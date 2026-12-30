@@ -1,0 +1,194 @@
+% 編譯：在這個資料夾執行  latexmk -pdf report.tex
+% \todo{...} 會印成紅字，全部寫完後 PDF 上不該再有紅字。中文只能寫在 % 註解裡，內文請用英文。
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite,graphicx,booktabs,tabularx,xcolor,url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+\title{\todo{Title}}
+\author{\IEEEauthorblockN{\todo{Name (student ID), Name (student ID)}}
+\IEEEauthorblockA{Department of Electrical Engineering, National Taiwan University\\
+Introduction to IoT, 2026 Term Project}}
+\maketitle
+
+% ===== 摘要：最後才寫，120-150 字，一段 =====
+% 一句問題、兩句做法、一句最重要的結果（要有數字）、一句限制。
+\begin{abstract}
+\todo{Write this last. 120--150 words.}
+\end{abstract}
+
+% ===== 1 Need：150-200 字，2 段 =====
+\section{Need}
+% 第 1 段：誰、什麼時候不在家、現在會怎樣。引用 \cite{mailrules}
+\todo{Who is not at home, and what happens to the item now?}
+
+% 第 2 段：新聞個案說明簽收紀錄少了什麼。引用 \cite{ettoday}。最後一句寫出目標。
+\todo{What did the forged signature show? End with the goal in one sentence.}
+
+% ===== 2 Approach and Benefit：250-300 字，3 段 =====
+\section{Approach and Benefit}
+% 第 1 段：從按鈴到上鎖的流程，配合圖 1 講。
+\todo{One delivery from the bell to the lock.}
+
+% 第 2 段：為什麼一定要用 IoT？只有 App 或只有鎖，各缺什麼？
+\todo{Why does this need IoT?}
+
+% 第 3 段：住戶、送貨員各得到什麼。
+\todo{Who benefits, and how?}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.8\textwidth]{05_ui_core_flow}
+\caption{One delivery, from choosing the item to locking the box.}\label{fig:flow}
+\end{figure*}
+
+% ===== 3 Competition：100-150 字，1 段＋表 =====
+\section{Competition}
+% 表格已填好查過的資料。你寫：我們和它們最大的一個差別是什麼。沒有實測過這些產品，要寫明。
+\todo{The one difference that matters most.}
+
+\begin{table}[t]
+\caption{Comparison from public product descriptions}\label{tab:comp}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{1.75cm}X X@{}}
+\toprule
+Product & How the courier opens it & Signed record per item\\
+\midrule
+Ring~\cite{ring} & No box; answers the door & Not mentioned\\
+Amazon Key~\cite{amazon} & One-time garage access & Not mentioned\\
+Gainwise~\cite{gainwise} & QR code and password & Not mentioned\\
+Yale~\cite{yale} & One-time code & Not mentioned\\
+This project & One-time QR code made by the resident's signature & Yes: item, door and time\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ===== 4 Design：700-900 字，全篇最長 =====
+\section{Design}
+% 開頭 1 段 60-80 字：四層各是什麼，配合圖 2。
+\todo{Overview of the four layers.}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.8\textwidth]{01_overall_architecture}
+\caption{Overall hardware and software architecture.}\label{fig:arch}
+\end{figure*}
+
+\subsection{Connected Things}
+% 120-150 字。感測器和致動器各做什麼？怎麼判斷有沒有放東西？
+% 檢核表要的：裝置、作業系統、語言（C++）、感測器、致動器、子架構圖。
+\todo{Sensors, actuators, and how the box knows an item is inside.}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{02_endpoint}
+\caption{Endpoint subsystem.}\label{fig:endpoint}
+\end{figure}
+
+\subsection{Conversion}
+% 120-150 字。閘道做什麼轉換？為什麼用 MQTT 而不直接讀 USB？
+% 檢核表要的：南向（USB）、北向（MQTT、HTTPS）、閘道裝置與語言、網路拓樸圖。
+\todo{What the gateway converts, and why MQTT.}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{03_gateway_network}
+\caption{Network topology and gateway.}\label{fig:gateway}
+\end{figure}
+
+\subsection{Cyber}
+% 150-200 字。開箱前的三道檢查，每道擋下什麼人？
+% 檢核表要的：平台（on-premise）、伺服器作業系統、語言、資料庫、子架構圖。
+\todo{The three checks, and who each one stops.}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{04_backend}
+\caption{Backend subsystem.}\label{fig:backend}
+\end{figure}
+
+\subsection{Cognition and User Interface}
+% 100-150 字。住戶、送貨員、門口、戰情室四個畫面各做什麼？
+% 檢核表要的：網頁、瀏覽器版本、前端語言、登入方式。
+\todo{The four screens.}
+
+\subsection{When Something Goes Wrong}
+% 120-150 字。挑三個最重要的分支寫：不是住戶的手機、沒放東西、超過 90 秒。
+\todo{Three failure branches and what follows.}
+
+% ===== 5 Results：300-400 字 =====
+\section{Results}
+% 第 1 段：怎麼測的（日期、箱子、網路、次數怎麼算）。
+\todo{How we tested.}
+
+% 第 2 段：數字說明什麼。只寫有紀錄的次數。
+\todo{What the numbers show.}
+
+% 第 3 段：12/24 全班展示，發生了什麼。
+\todo{The class demonstration.}
+
+\begin{table}[t]
+\caption{Before and after, when nobody is home}\label{tab:results}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{2.1cm}X X@{}}
+\toprule
+ & Before & After\\
+\midrule
+Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & \todo{n of N}\\
+Bell to locked & Not applicable & \todo{mean, min--max s}\\
+Getting the item & Post office, within 15 days~\cite{mailrules} & Box at home\\
+Extra trip & 1 & 0\\
+Signature & On the courier's slip & Bound to item, door and time\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% 實機照片：放進 ../figures/ 後拿掉下面的 %
+%\begin{figure}[t]
+%\centering\includegraphics[width=\columnwidth]{photo_box}
+%\caption{The finished box.}\label{fig:photo}
+%\end{figure}
+
+% ===== 6 Plan and Resources：120-150 字＋表 =====
+\section{Plan and Resources}
+% 階段怎麼排、誰做了什麼（老師會看自身貢獻）。
+\todo{Stages, and who did what.}
+
+\begin{table}[t]
+\caption{Resources}\label{tab:cost}
+\centering\footnotesize
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Item & NT\$ & Source\\
+\midrule
+Raspberry Pi 4 & \todo{} & \todo{borrowed or bought}\\
+Arduino UNO R3 & \todo{} & \todo{}\\
+7-inch touchscreen, camera & \todo{} & \todo{}\\
+Servo, sensors, switches, LEDs & \todo{} & \todo{}\\
+Laser-cut box & \todo{} & \todo{}\\
+\midrule
+Working hours & \todo{h} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===== 7 Conclusion：200-250 字，3 段 =====
+\section{Conclusion and Outlook}
+% 第 1 段：做到了什麼，一句話。第 2 段：哪些情況會失敗、怎麼改（要具體）。第 3 段：Valuation，對誰有價值。
+\todo{What was achieved.}
+
+\todo{When it fails, and how to fix it.}
+
+\todo{Valuation.}
+
+% ===== 工具聲明：公告 Note 1、Note 3 要求 =====
+\section*{Tools and AI Assistance}
+% 照實寫：哪些程式、圖、文字是 AI 協助的，哪些是你們自己做的。
+\todo{Which tools made the code, figures and text.}
+
+% 沒有在內文 \cite 到的就刪掉。
+\begin{thebibliography}{9}
+\bibitem{mailrules} Ministry of Transportation and Communications, Taiwan, ``Mail Handling Rules,'' Arts. 48 and 50. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021}
+\bibitem{ettoday} ETtoday, ``Courier forged a recipient's electronic signature'' (in Chinese), Nov. 2, 2026. [Online]. Available: \url{https://www.ettoday.net/news/20261102/3264586.htm}
+\bibitem{ring} Ring, ``Alexa+ Greetings.'' [Online]. Available: \url{https://ring.com/support/articles/kc57h/alexa-plus-greetings}
+\bibitem{amazon} Amazon, ``Key In-Garage Delivery.'' [Online]. Available: \url{https://www.aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery}
+\bibitem{gainwise} Gainwise, ``SS2508-BOX.'' [Online]. Available: \url{https://www.gainwise.com.tw/zh-TW/product/SS2508-BOX.html}
+\bibitem{yale} Yale, ``Smart Delivery Box FAQ.'' [Online]. Available: \url{https://support.shopyalehome.com/en_us/delivery-box-faq-BJ6QfZxHD}
+\end{thebibliography}
+\end{document}

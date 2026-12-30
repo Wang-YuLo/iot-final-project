@@ -1,0 +1,8 @@
+time,kind,as_expected,status,box,impostors,blocked,box_locked_after_impostors,bell_to_locked_s,scan_to_locked_s
+21:45:24,投遞,no,待處理,HOLD,6,6,yes,,
+21:47:16,投遞,yes,已交付,DONE,6,6,yes,20.3,16.4
+21:48:11,投遞,yes,已交付,DONE,6,6,yes,25.0,16.6
+21:48:47,投遞,yes,已交付,DONE,6,6,yes,11.9,8.7
+21:49:34,投遞,yes,已交付,DONE,6,6,yes,14.0,9.8
+21:50:17,空箱,yes,待處理,HOLD,6,6,yes,,
+21:55:35,逾時,yes,已失效,READY,6,6,yes,,

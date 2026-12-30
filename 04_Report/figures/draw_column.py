@@ -1,7 +1,7 @@
 """Draw the report figures for one IEEE column as PDF:  python draw_column.py   (needs playwright and Edge)"""
 from pathlib import Path
 from html import escape
-G,PALE,INK,SUB,RED,LINE="#00693e","#f1f4f2","#141414","#4c524f","#c8202f","#9aa39e"
+G,PALE,INK,SUB,LINE="#00693e","#f1f4f2","#141414","#4c524f","#9aa39e"
 OUT=Path(__file__).resolve().parent/"column"
 class Fig:
     def __init__(s,h):s.h=h;s.b=[]
@@ -35,7 +35,7 @@ y=72
 for i,(a,b,t,c) in enumerate((("Courier","Server","choose the item","assigned courier? right address?"),("Door screen","Server","press bell",""),("Server","Resident","live view",""),("Resident","Server","signature","signature valid?"),("Server","Door screen","QR code",""),("Courier","Server","scan the QR code","unused? on time? signature again?"),("Server","Box","unlock",""),("Box","Server","item found, locked",""),("Server","Resident","delivered",""))):
     x1,x2=L[a],L[b];d=1 if x2>x1 else -1;m=(x1+x2)/2;t=f"{i+1} {t}";w=len(t)*8.6
     f.b.append(f'<rect x="{m-w/2}" y="{y-22}" width="{w}" height="19" fill="#fff"/>');f.text(m,y-7,t,16.5,INK,700,"middle");f.arrow(x1+2*d,y,x2-2*d,y)
-    if c:f.b.append(f'<rect x="326" y="{y+4}" width="{len(c)*7.9}" height="20" fill="#fff"/>');f.text(328,y+20,c,16,RED);y+=22
+    if c:f.b.append(f'<rect x="326" y="{y+4}" width="{len(c)*7.9}" height="20" fill="#fff"/>');f.b.append(f'<text x="328" y="{y+20}" font-size="16" font-style="italic" fill="{SUB}">{escape(c)}</text>');y+=22
     y+=52
 
 f=figs["endpoint"]=Fig(462)
@@ -75,7 +75,7 @@ def bar(a,b,y,c):f.b.append(f'<rect x="{X(a)}" y="{y}" width="{X(b)-X(a)}" heigh
 for a,b in ((8,9),(18,19)):bar(a,b,43,"#cfd5d1");f.text((X(a)+X(b))/2,62,"travel",13,INK,400,"middle")
 bar(9,18,43,"#6b736e");f.text(X(13.5),64,"at work",16,"#fff",700,"middle")
 for a,b in ((8,11.5),(12.5,16)):bar(a,b,95,G);f.text((X(a)+X(b))/2,116,"open",16,"#fff",700,"middle")
-f.text(639,24,"Saturday, Sunday: post office closed",16,RED,700,"end");f.text(1,156,"Hour",15.5,SUB)
+f.text(639,24,"Saturday, Sunday: post office closed",16,INK,700,"end");f.text(1,156,"Hour",15.5,SUB)
 
 if __name__=="__main__":
     from playwright.sync_api import sync_playwright

@@ -92,11 +92,16 @@ Fig.~\ref{fig:arch} shows the four layers. An Arduino UNO reads the sensors and 
 % 檢核表要的：裝置、作業系統、語言（C++）、感測器、致動器、子架構圖。
 Fig.~\ref{fig:endpoint} shows the box. The UNO runs a state machine in C++ and has no operating system. Two microswitches report whether the inner lid and the outer door are closed, and a key switch lets the resident release the latch. An SG90 servo drives the latch; a green and a red LED show success and faults, and a buzzer sounds the bell. The Raspberry Pi adds a camera and a 7-inch touchscreen.
 
-The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid. The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
+The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid (Fig.~\ref{fig:box}). The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=.9\columnwidth]{column/endpoint}
 \caption{Endpoint subsystem.}\label{fig:endpoint}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\columnwidth]{photo_box}
+\caption{The box: (a) open, with an item inside and the light sensor on the inner lid; (b) closed after a delivery, with the green light on.}\label{fig:box}
 \end{figure}
 
 \subsection{Conversion}
@@ -132,26 +137,31 @@ The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on
 \subsection{Cognition and User Interface}
 % 100-150 字。住戶、送貨員、門口、戰情室四個畫面各做什麼？
 % 檢核表要的：網頁、瀏覽器版本、前端語言、登入方式。
-All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. The \textit{resident} page shows the item and the door camera and takes the signature. The \textit{courier} page lists the items and scans the QR code. The \textit{door} page has the bell, the QR code and the instructions for loading. The \textit{control panel}, behind a password, assigns the two roles and logs every signature and scan. The courier sees either the watermarked signature or only the result of the check. I used the pages on an iPhone 13 mini, two iPads (9th and 10th generation), a Samsung Galaxy A71 5G and a Galaxy S24+.
+All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. The \textit{resident} page shows the item and the door camera and takes the signature. The \textit{courier} page lists the items and scans the QR code. The \textit{door} page has the bell, the QR code and the instructions for loading. The \textit{control panel}, behind a password, assigns the two roles and logs every signature and scan. The courier sees either the watermarked signature or only the result of the check. Fig.~\ref{fig:phones} shows the phones in use. I used the pages on an iPhone 13 mini, two iPads (9th and 10th generation), a Samsung Galaxy A71 5G and a Galaxy S24+.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\columnwidth]{photo_phones}
+\caption{The phones: (a) a genuine and a false resident sign the same request; (b) the courier scans the one-time code on the door screen.}\label{fig:phones}
+\end{figure}
 
 \subsection{When Something Goes Wrong}
 % 120-150 字。挑三個最重要的分支寫：不是住戶的手機、沒放東西、超過 90 秒。
 \textit{Wrong phone signs.} No QR code is made and the box stays locked. The genuine resident can still sign.
 
-\textit{No item is found.} The box asks the courier to reopen the inner lid. Opening the inner lid again cancels the last check, so an item cannot be shown to the sensor and then taken out. If the outer door is closed without an item, the red light comes on and the delivery is marked for checking, not as delivered.
+\textit{No item is found.} The box asks the courier to reopen the inner lid. Opening the inner lid again cancels the last check, so an item cannot be shown to the sensor and then taken out. If the outer door is closed without an item, the red light comes on (Fig.~\ref{fig:refused}b) and the delivery is marked for checking, not as delivered.
 
 \textit{Loading takes more than 90~s.} The box stops with the red light on. The latch does not lock by itself, because a lid may still be open. Nothing is recorded as delivered, so the item is still in the courier's hands. In both stopped cases the resident's key resets the box.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\columnwidth]{photo_refused}
+\caption{Two refusals: (a) the tablet learns that it was the false courier; (b) the box was closed without an item.}\label{fig:refused}
+\end{figure}
 
 % ===== 5 Results：300-400 字 =====
 \section{Results}
 I tested the finished box in three ways, and the server logged every step.
 
-\textit{Deliveries by people.} On December 24, before the class, people made eight deliveries. Seven were completed and one stopped at the 90-s limit. Three more were completed on December 30 while the videos were filmed. The ten completed deliveries took 45~s on average from the bell to the lock (27--64~s): 14~s to sign, 11~s to scan and 20~s to load and lock. The testers already knew the steps. Fig.~\ref{fig:photo} shows the box in use.
-
-\begin{figure*}[t]
-\centering\includegraphics[width=\textwidth]{08_photos}
-\caption{The box in use on December 30: (a) the bell is pressed and the door screen counts down; (b) a genuine and a false resident sign at the same time; (c) the courier scans the one-time code; (d) the item is inside, with the light sensor on the inner lid; (e) the box is locked, green light; (f) both phones show the stamp; (g) the false courier is refused; (h) no item was found, red light.}\label{fig:photo}
-\end{figure*}
+\textit{Deliveries by people.} On December 24, before the class, people made eight deliveries. Seven were completed and one stopped at the 90-s limit. Three more were completed on December 30 while the videos were filmed. The ten completed deliveries took 45~s on average from the bell to the lock (27--64~s): 14~s to sign, 11~s to scan and 20~s to load and lock. The testers already knew the steps.
 
 \textit{Deliveries by one person.} On December 30 I rang the bell and loaded the box five times while a script played the phones. Four were completed. In the first, the sensor did not find the item and the outer door was closed, so the box refused to record a delivery. An empty box was refused as well, and a code scanned after the time limit did not open the box. In these seven rounds the script also played six impostors each time, and all 42 attempts were refused.
 
@@ -227,7 +237,7 @@ Recorded as delivered & 57 s & 1:02\\
 % ===== 6 Plan and Resources：120-150 字＋表 =====
 \section{Plan and Resources}
 % 階段怎麼排、哪些是現成的套件和零件。
-The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. The program, the box drawings for the laser cutter and Figs.~\ref{fig:hours}--\ref{fig:backend} were made with code written with the help of AI tools~\cite{claude,codex}. Table~\ref{tab:cost} lists the material cost.
+The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. The program, the box drawings for the laser cutter and Figs.~\ref{fig:hours}--\ref{fig:endpoint}, \ref{fig:gateway} and~\ref{fig:backend} were made with code written with the help of AI tools~\cite{claude,codex}. Table~\ref{tab:cost} lists the material cost.
 
 \begin{table}[!htb]
 \caption{Material cost of one box}\label{tab:cost}
@@ -259,7 +269,7 @@ Two limits remain. First, the system checks the phone, not the person: anyone wh
 
 \textit{Valuation.} One box costs about NT\$9{,}100 (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses five parcels a year. The box then saves 25 trips, or leave worth NT\$19{,}600 a year, and pays for itself in about six months. A household that buys its own box saves leave worth NT\$3{,}920 a year and needs a little over two years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day.
 
-\textit{Outlook.} Two improvements come next. The first is a camera inside the box that records from the moment the item goes in until the latch has locked. A single photo before locking would leave time to swap the item; a recording up to the lock does not. The second is a group of boxes served by one system, for example all the boxes of a community. The messages already carry a box number; the server handles one box today and would have to assign each parcel to a box. Cash on delivery should come last: an item accepted by mistake can be returned, but a payment is hard to get back.
+\textit{Outlook.} Two improvements come next. The first is a camera inside the box that records from the moment the item goes in until the latch has locked. A single photo before locking would leave time to swap the item; a recording up to the lock does not. The second is a group of boxes served by one system, for example all the boxes of a community. The messages already carry a box number; the server handles one box today and would have to assign each parcel to a box. Two more services could then use the same box. Food delivery needs no signature, so the delivery platform would confirm the courier and the box would open without a signature. Cash on delivery should come last: an item accepted by mistake can be returned, but a payment is hard to get back.
 
 \begin{thebibliography}{19}
 \bibitem{mailrules} Ministry of Transportation and Communications, Taiwan, ``Mail Handling Rules,'' Arts. 48 and 50. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021}

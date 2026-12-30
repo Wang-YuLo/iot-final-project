@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smart Doorbell for Remote Delivery Signatures</title>
+<title>Remote Signing for Parcel Delivery</title>
 <meta name="description" content="Sign for a parcel while away from home. The signature opens the box.">
 <style>
 :root{--g:#00693e;--ink:#171b19;--sub:#525a56;--line:#d5dcd8;--pale:#f2f5f3}
@@ -19,7 +19,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24p
 footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 48px}a{color:var(--g)}
 @media(max-width:640px){.two{grid-template-columns:1fr}.wide img{min-width:720px}}
 </style></head><body>
-<header><div><h1>Smart Doorbell for Remote Delivery Signatures</h1>
+<header><div><h1>Remote Signing for Parcel Delivery</h1>
 <p>Sign for a parcel while away from home. The signature creates a one-time QR code, and only that code opens the box.</p>
 <p class="by">Hang-Wu Lin, National Taiwan University, Introduction to IoT, 2026</p>
 <nav><a href="#steps">One delivery</a><a href="#wrong">When something goes wrong</a><a href="#views">What the courier sees</a><a href="#how">How it works</a><a href="#results">Results</a></nav></div></header>
@@ -29,6 +29,7 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 48px}a{co
 <section id="views"><h2>What the courier sees</h2><p>The same signature in two versions.</p><article class="two"><video src="clips/21_two_views.mp4" poster="clips/21_two_views.jpg" muted loop playsinline controls preload="none" aria-label="Two versions of the signature"></video><div><p><strong>Version 1.</strong> The courier sees the handwriting with a watermark of the item and date.</p><p><strong>Version 2.</strong> The courier sees only that the check passed. The handwriting stays on the server.</p><p>The last screen tries the same signature on another item and with another drawing. Both are refused.</p></div></article></section>
 <section id="how"><h2>How it works</h2><p>An Arduino UNO runs the box. A Raspberry Pi 4 runs the gateway, the server and the door screen.</p><div class="wide"><img src="architecture.svg" alt="Four layers: web pages, server on the Raspberry Pi, MQTT gateway, and the parcel box with an Arduino UNO"></div></section>
 <section id="results"><h2>Results</h2><p>Measured on the finished box.</p><dl><div><dt>14 of 16</dt><dd>deliveries completed. The other two stopped safely and were not recorded as delivered.</dd></div><div><dt>45 s</dt><dd>on average from the bell to the lock, over ten deliveries by people (27 to 64 s).</dd></div><div><dt>158 of 158</dt><dd>forged signatures and invalid scans refused.</dd></div></dl></section>
+<section id="videos"><h2>Full videos</h2><ul><li><a href="https://youtu.be/hzGaMZJl6j4">Genuine and false phones</a> (2:38)</li><li><a href="https://youtu.be/4C2aD_EirHs">Failure cases</a> (5:10)</li><li><a href="https://youtu.be/nZIEdZ_aJvE">What the courier sees</a> (1:26)</li></ul></section>
 </main>
 <footer><div>Source code: <a href="https://github.com/Wang-YuLo/iot-final-project">github.com/Wang-YuLo/iot-final-project</a></div></footer>
 <script>

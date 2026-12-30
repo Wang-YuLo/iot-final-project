@@ -11,7 +11,7 @@
 \newcommand{\demo}{\url{https://wang-yulo.github.io/iot-final-project/}}
 
 \begin{document}
-\title{Smart Doorbell for Remote Delivery Signatures}
+\title{Remote Signing for Parcel Delivery}
 \author{\IEEEauthorblockN{Hang-Wu Lin (b09605011)}
 \IEEEauthorblockA{School of Forestry and Resource Conservation, National Taiwan University\\
 Introduction to IoT, 2026 Term Project}}
@@ -20,7 +20,7 @@ Introduction to IoT, 2026 Term Project}}
 % ===== 摘要：最後才寫，120-150 字，一段 =====
 % 一句問題、兩句做法、一句最重要的結果（要有數字）、一句限制。
 \begin{abstract}
-Parcels and registered mail often need a signature while the recipient is at work, and after two failed attempts the recipient has to collect them from a post office. This project lets residents sign from anywhere. The courier rings a smart doorbell, the resident checks the item and signs on a phone, and the signature creates a one-time QR code that opens a parcel box at the door. The delivery is recorded only after a light sensor finds an item and the latch locks. The prototype uses an Arduino UNO and a Raspberry Pi 4 connected by MQTT. In tests, 14 of 16 deliveries were completed, and those made by people took 45~s on average. All 158 forged signatures and invalid scans were refused. The system checks the resident's phone, not the person holding it.
+Parcels and registered mail often need a signature while the recipient is at work, and after two failed attempts the recipient has to collect them from a post office. At half a day per trip, six parcels use up the three days of annual leave that a worker gets in the first year of a job. This project lets residents sign from anywhere. The courier rings a smart doorbell, the resident checks the item and signs on a phone, and the signature creates a one-time QR code that opens a parcel box at the door. The delivery is recorded only after a light sensor finds an item and the latch locks. The prototype uses an Arduino UNO and a Raspberry Pi 4 connected by MQTT. In tests, 14 of 16 deliveries were completed, and those made by people took 45~s on average. All 158 forged signatures and invalid scans were refused. The system checks the resident's phone, not the person holding it.
 \end{abstract}
 
 % ===== 1 Need：150-200 字，2 段 =====
@@ -47,11 +47,11 @@ Fig.~\ref{fig:flow} shows one delivery. The courier chooses the item and presses
 The point of using IoT is that the resident can sign from anywhere. The resident and the box are in different places, so the two must be connected. The bell at the door reaches the resident's phone, the signature travels back and moves a latch at the door, and the box reports that an item is inside and locked. The resident finishes the delivery without going home.
 
 % 第 3 段：住戶、送貨員各得到什麼。
-Residents keep their leave. A worker in the second year of a job has seven days of annual leave~\cite{laborleave}, and so does a civil servant after one full year~\cite{civilleave}. If each trip to the post office takes half a day, five parcels a year use 2.5 of those seven days, more than a third. Couriers finish in one visit instead of coming back, and the post office has fewer items to store and hand out at the counter.
+Residents keep their leave. By law, a worker gets three days of annual leave after six months in a job, and seven days after one year~\cite{laborleave}. If each trip to the post office takes half a day, six parcels use up all three days of the first year. Even with seven days, which is also what a civil servant gets after one full year~\cite{civilleave}, six parcels take almost half. Couriers finish in one visit instead of coming back, and the post office has fewer items to store and hand out at the counter.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{column/flow}
-\caption{One delivery, from choosing the item to locking the box. Red: checks made by the server.}\label{fig:flow}
+\caption{One delivery, from choosing the item to locking the box. Italics: checks made by the server.}\label{fig:flow}
 \end{figure}
 
 % ===== 3 Competition：100-150 字，1 段＋表 =====
@@ -102,7 +102,7 @@ The box detects an item by light. A red LED sits under the clear floor and a lig
 % 檢核表要的：南向（USB）、北向（MQTT、HTTPS）、閘道裝置與語言、網路拓樸圖。
 Fig.~\ref{fig:gateway} shows the links. The south-bound link is USB serial at 9600~baud. Every 0.3~s the UNO sends one line with nine fields. The gateway, written in Python with pyserial and paho-mqtt, converts it to JSON and publishes it to a Mosquitto broker. MQTT runs over TLS on port 8883, and the gateway and the server each hold their own certificate.
 
-In the other direction the gateway passes on an unlock command only if it is well formed, belongs to the current session, has not been used and has not expired; a command lives for 3~s. Phones reach the server over HTTPS through a Cloudflare Tunnel. MQTT keeps the server independent of the USB port, so a second box would need only its own topics.
+In the other direction the gateway passes on an unlock command only if it is well formed, belongs to the current session, has not been used and has not expired; a command lives for 3~s. Phones reach the server over HTTPS through a Cloudflare Tunnel. MQTT keeps the server independent of the USB port, and each box has its own topics.
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=\columnwidth]{column/gateway}
@@ -128,7 +128,7 @@ The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on
 \subsection{Cognition and User Interface}
 % 100-150 字。住戶、送貨員、門口、戰情室四個畫面各做什麼？
 % 檢核表要的：網頁、瀏覽器版本、前端語言、登入方式。
-All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. The \textit{resident} page shows the item and the door camera and takes the signature. The \textit{courier} page lists the items and scans the QR code. The \textit{door} page has the bell, the QR code and the instructions for loading. The \textit{control panel}, behind a password, assigns the two roles and logs every signature and scan. The courier sees either the watermarked signature or only the result of the check. The videos show the pages on Android phones and a tablet.
+All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. The \textit{resident} page shows the item and the door camera and takes the signature. The \textit{courier} page lists the items and scans the QR code. The \textit{door} page has the bell, the QR code and the instructions for loading. The \textit{control panel}, behind a password, assigns the two roles and logs every signature and scan. The courier sees either the watermarked signature or only the result of the check. I used the pages on an iPhone 13 mini, two iPads (9th and 10th generation), a Samsung Galaxy A71 5G and a Galaxy S24+.
 
 \subsection{When Something Goes Wrong}
 % 120-150 字。挑三個最重要的分支寫：不是住戶的手機、沒放東西、超過 90 秒。
@@ -148,7 +148,7 @@ I tested the finished box in three ways, and the server logged every step.
 
 \textit{Attacks.} The script then sent 158 forged signatures and invalid scans to the running system through its public address. All were refused and the box stayed locked (Table~\ref{tab:attacks}).
 
-\textit{Videos.} Table~\ref{tab:log} sets the server log of one filmed delivery beside the video. Three videos are in the ZIP file, and the demo page shows a short clip next to each step: \demo. Video~1 shows false phones: a false resident signs first, and no QR code appears until the genuine phone signs. Video~2 shows the failure cases: nobody signs and the request expires; no item is found and the red light turns on. Video~3 shows what the courier sees: the watermarked handwriting, or only the result of the check.
+\textit{Videos.} Table~\ref{tab:log} sets the server log of one filmed delivery beside the video. The demo page shows a short clip next to each step: \demo. The three full videos are online and in the ZIP file. Video~1 (\url{https://youtu.be/hzGaMZJl6j4}) shows false phones: a false resident signs first, and no QR code appears until the genuine phone signs. Video~2 (\url{https://youtu.be/4C2aD_EirHs}) shows the failure cases: nobody signs and the request expires; no item is found and the red light turns on. Video~3 (\url{https://youtu.be/nZIEdZ_aJvE}) shows what the courier sees: the watermarked handwriting, or only the result of the check.
 
 Each test answers one question. \textit{Can people use it?} Yes; loading the box took the longest, so clearer loading instructions would save the most time. \textit{Does it ever report a delivery that did not happen?} Not in these tests: both incomplete deliveries ended with the red light and were not recorded as delivered. \textit{Can someone else sign or open the box?} None of the 158 attempts succeeded.
 
@@ -189,6 +189,7 @@ Delivered on this visit & No, unless an eligible person can receive it~\cite{mai
 Bell to locked & Not applicable & 45 s on average (27--64 s)\\
 Getting the item & Post office, within 15 days~\cite{mailrules} & Box at home\\
 Extra trip & 1 & 0\\
+Leave used & Half a day (assumed) & 0\\
 Signature & On the courier's slip & Bound to item, door and time\\
 \bottomrule
 \end{tabularx}
@@ -249,9 +250,11 @@ Total & 9{,}459 & \\
 % 第 1 段：做到了什麼，一句話。第 2 段：哪些情況會失敗、怎麼改（要具體）。第 3 段：Valuation，對誰有價值。
 A resident can now sign for a parcel from anywhere and have it locked in a box at the door. The signature itself opens the box, so the courier cannot complete a delivery that the resident has not accepted.
 
-Two limits remain. First, the system checks the phone, not the person: anyone who holds the resident's unlocked phone can sign. The handwriting is therefore kept with each record, so that the delivery company can compare it in a dispute. Sending the records to the company is not built yet. Second, the light sensor shows that something was put in the box, not that it is the right parcel. A camera inside the box could photograph the item and its label before the box locks.
+Two limits remain. First, the system checks the phone, not the person: anyone who holds the resident's unlocked phone can sign. The handwriting is therefore kept with each record, so that the delivery company can compare it in a dispute. Sending the records to the company is not built yet. Second, the light sensor shows that something was put in the box, not that it is the right parcel.
 
-\textit{Valuation.} One box costs about NT\$9{,}500 at retail prices (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses five parcels a year. The box then saves 25 trips, or NT\$19{,}600 a year, and pays for itself in about six months. A household that buys its own box saves NT\$3{,}920 a year and needs about two and a half years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day; a larger building needs several compartments, which can share one computer.
+\textit{Valuation.} One box costs about NT\$9{,}500 at retail prices (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses six parcels a year. The box then saves 30 trips, or NT\$23{,}520 a year, and pays for itself in about five months. A household that buys its own box saves NT\$4{,}704 a year and needs about two years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day.
+
+\textit{Outlook.} Two improvements come next. The first is a camera inside the box that photographs the item and its label before the latch locks, so that the record shows which parcel was delivered. The second is a group of boxes served by one system, for example all the boxes of a community. The messages already carry a box number; the server handles one box today and would have to assign each parcel to a box.
 
 % ===== 工具聲明：公告 Note 1、Note 3 要求 =====
 \section*{Tools and AI Assistance}

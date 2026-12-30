@@ -20,7 +20,7 @@ Introduction to IoT, 2026 Term Project}}
 % ===== 摘要：最後才寫，120-150 字，一段 =====
 % 一句問題、兩句做法、一句最重要的結果（要有數字）、一句限制。
 \begin{abstract}
-Parcels and registered mail often need a signature while the recipient is at work, and after two failed attempts the recipient has to collect them from a post office. This project lets residents sign from anywhere. The courier rings a smart doorbell, the resident checks the item and signs on a phone, and the signature creates a one-time QR code that opens a parcel box at the door. The box is recorded as delivered only after a light sensor finds an item and the latch locks. The prototype uses an Arduino UNO and a Raspberry Pi 4 connected by MQTT. In tests, 14 of 16 deliveries were completed, and those made by people took 45~s on average. All 158 forged signatures and invalid scans were refused. The system checks the resident's phone, not the person holding it.
+Parcels and registered mail often need a signature while the recipient is at work, and after two failed attempts the recipient has to collect them from a post office. This project lets residents sign from anywhere. The courier rings a smart doorbell, the resident checks the item and signs on a phone, and the signature creates a one-time QR code that opens a parcel box at the door. The delivery is recorded only after a light sensor finds an item and the latch locks. The prototype uses an Arduino UNO and a Raspberry Pi 4 connected by MQTT. In tests, 14 of 16 deliveries were completed, and those made by people took 45~s on average. All 158 forged signatures and invalid scans were refused. The system checks the resident's phone, not the person holding it.
 \end{abstract}
 
 % ===== 1 Need：150-200 字，2 段 =====
@@ -61,11 +61,11 @@ Table~\ref{tab:comp} compares public product descriptions; none of the products 
 \begin{table}[!htb]
 \caption{Comparison from public descriptions. ``Not stated'': the description does not mention it.}\label{tab:comp}
 \centering\footnotesize
-\begin{tabularx}{\columnwidth}{@{}p{1.5cm}p{1.55cm}Xp{1.45cm}@{}}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright}p{1.6cm}>{\raggedright}p{1.5cm}>{\raggedright}X>{\raggedright\arraybackslash}p{1.5cm}@{}}
 \toprule
 Product & Delivered to the home & Who can open it & Recipient signs for this item\\
 \midrule
-i-Postbox~\cite{mailrules,ipostbox} & No, public locker & Anyone with the texted code & Not stated\\
+\mbox{i-Postbox}~\cite{mailrules,ipostbox} & No, public locker & Anyone with the texted code & Not stated\\
 Ring~\cite{ring} & Yes, no box & Nothing to open & Not stated\\
 Amazon Key~\cite{amazon} & Yes, garage & The driver who scans the parcel & Not stated\\
 Gainwise~\cite{gainwise} & Yes & Anyone with the password & Not stated\\
@@ -88,7 +88,7 @@ Fig.~\ref{fig:arch} shows the four layers. An Arduino UNO reads the sensors and 
 \subsection{Connected Things}
 % 120-150 字。感測器和致動器各做什麼？怎麼判斷有沒有放東西？
 % 檢核表要的：裝置、作業系統、語言（C++）、感測器、致動器、子架構圖。
-The UNO runs a state machine in C++ and has no operating system. Two microswitches report whether the inner lid and the outer door are closed, and a key switch lets the resident release the latch. An SG90 servo drives the latch; LEDs show progress and faults, and a buzzer sounds the bell. The Raspberry Pi adds a camera and a 7-inch touchscreen.
+Fig.~\ref{fig:endpoint} shows the box. The UNO runs a state machine in C++ and has no operating system. Two microswitches report whether the inner lid and the outer door are closed, and a key switch lets the resident release the latch. An SG90 servo drives the latch; LEDs show progress and faults, and a buzzer sounds the bell. The Raspberry Pi adds a camera and a 7-inch touchscreen.
 
 The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid. The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
 
@@ -100,7 +100,7 @@ The box detects an item by light. A red LED sits under the clear floor and a lig
 \subsection{Conversion}
 % 120-150 字。閘道做什麼轉換？為什麼用 MQTT 而不直接讀 USB？
 % 檢核表要的：南向（USB）、北向（MQTT、HTTPS）、閘道裝置與語言、網路拓樸圖。
-The south-bound link is USB serial at 9600~baud. Every 0.3~s the UNO sends one line with nine fields. The gateway, written in Python with pyserial and paho-mqtt, converts it to JSON and publishes it to a Mosquitto broker. MQTT runs over TLS on port 8883, and the gateway and the server each hold their own certificate.
+Fig.~\ref{fig:gateway} shows the links. The south-bound link is USB serial at 9600~baud. Every 0.3~s the UNO sends one line with nine fields. The gateway, written in Python with pyserial and paho-mqtt, converts it to JSON and publishes it to a Mosquitto broker. MQTT runs over TLS on port 8883, and the gateway and the server each hold their own certificate.
 
 In the other direction the gateway passes on an unlock command only if it is well formed, belongs to the current session, has not been used and has not expired; a command lives for 3~s. Phones reach the server over HTTPS through a Cloudflare Tunnel. MQTT keeps the server independent of the USB port, so a second box would need only its own topics.
 
@@ -112,7 +112,7 @@ In the other direction the gateway passes on an unlock command only if it is wel
 \subsection{Cyber}
 % 150-200 字。開箱前的三道檢查，每道擋下什麼人？
 % 檢核表要的：平台（on-premise）、伺服器作業系統、語言、資料庫、子架構圖。
-The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on the Raspberry Pi (Debian~13). Three checks stand between a scan and an open box.
+The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on the Raspberry Pi (Debian~13). Three checks stand between a scan and an open box (Fig.~\ref{fig:backend}).
 
 \textit{Assignment.} The item must be assigned to this courier and this door. This stops other couriers.
 

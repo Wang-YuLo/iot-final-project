@@ -7,10 +7,8 @@
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{../figures/}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
-% YouTube 連結：上傳後把 \todo{...} 換成 \url{https://youtu.be/...}
-\newcommand{\videoA}{\todo{link 1}} % 01_real_and_false_residents.mp4
-\newcommand{\videoB}{\todo{link 2}} % 02_failure_cases.mp4
-\newcommand{\videoC}{\todo{link 3}} % 03_what_the_courier_sees.mp4
+% 展示頁網址：建好後把 \todo{...} 換成 \url{https://github.com/...}
+\newcommand{\demo}{\todo{link to the demo page}}
 
 \begin{document}
 \title{Smart Doorbell for Remote Delivery Signatures}
@@ -144,14 +142,14 @@ I tested the finished box in three ways, and the server logged every step.
 
 \textit{Attacks.} The script then sent 158 forged signatures and invalid scans to the running system through its public address. All were refused and the box stayed locked (Table~\ref{tab:attacks}).
 
-\textit{Videos.} Video~1 shows a real and a false resident (\videoA). Video~2 shows the failure cases: nobody signs until the request expires, and no item is found after the box opens, so the red light turns on and the delivery is not recorded (\videoB). Video~3 shows the two views of the signature that the courier can get: the watermarked handwriting, or only the result of the check (\videoC).
+\textit{Videos.} Table~\ref{tab:log} sets the server log of one filmed delivery beside the video. Three videos are in the ZIP file, and the demo page shows a short clip next to each step: \demo. Video~1 shows false phones: a false resident signs first, and no QR code appears until the genuine phone signs. Video~2 shows the failure cases: nobody signs and the request expires; no item is found and the red light turns on. Video~3 shows what the courier sees: the watermarked handwriting, or only the result of the check.
 
 % 你寫：這些數字說明什麼？例如最花時間的是哪一步、兩次失敗有沒有誤報成功。
 \todo{What the numbers show.}
 
 \textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so the cause of the restarts is unknown; a loss of power is likely.
 % 你寫：學到什麼、先改哪一個（固定網址、紀錄存檔、換電源）。
-\todo{What I would change first, and why.}
+I would change three things first. The Raspberry Pi should run from a battery pack, so that a loose power cable cannot restart it. It should use a network cable instead of Wi-Fi, which was its only link to the phones. The start-up script also needs to be finished. I wanted the doorbell to start by itself when the Raspberry Pi boots, but when the new public address does not open in time, the script starts the whole system again and gets another address.
 
 
 % 數字從 trial.py attack 印出的表照抄。沒做的那一列刪掉。
@@ -184,6 +182,25 @@ Bell to locked & Not applicable & 45 s on average (27--64 s)\\
 Getting the item & Post office, within 15 days~\cite{mailrules} & Box at home\\
 Extra trip & 1 & 0\\
 Signature & On the courier's slip & Bound to item, door and time\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\caption{One filmed delivery (Video 3): server log and video time}\label{tab:log}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Xrr@{}}
+\toprule
+Event in the server log & After bell & In video\\
+\midrule
+Item chosen, bell pressed & 0 s & 0:05\\
+Signature accepted, QR code shown & 14 s & 0:19\\
+Scan accepted, latch released & 40 s & 0:45\\
+Outer door opened & 47 s & 0:52\\
+Inner lid closed & 54 s & 0:59\\
+Item found by the light sensor & 55 s & 1:00\\
+Outer door closed, latch locks & 56 s & 1:01\\
+Recorded as delivered & 57 s & 1:02\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -221,7 +238,7 @@ Working hours & \todo{h} & \\
 % 第 1 段：做到了什麼，一句話。第 2 段：哪些情況會失敗、怎麼改（要具體）。第 3 段：Valuation，對誰有價值。
 \todo{What was achieved.}
 
-\todo{When it fails, and how to fix it.}
+Two limits remain. First, the system checks the phone, not the person: anyone who holds the resident's unlocked phone can sign. The handwriting is therefore kept with each record, so that the delivery company can compare it in a dispute. Sending the records to the company is not built yet. Second, the light sensor shows that something was put in the box, not that it is the right parcel. A camera inside the box could photograph the item and its label before the box locks.
 
 \todo{Valuation.}
 

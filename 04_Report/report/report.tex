@@ -3,7 +3,7 @@
 \documentclass[conference,a4paper]{IEEEtran}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{cite,graphicx,booktabs,tabularx,xcolor,url}
+\usepackage{amssymb,cite,graphicx,booktabs,tabularx,xcolor,url}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{../figures/}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
@@ -50,27 +50,29 @@ The point of using IoT is that the resident can sign from anywhere. The resident
 Residents keep their leave. A worker in the second year of a job has seven days of annual leave~\cite{laborleave}, and so does a civil servant after one full year~\cite{civilleave}. If each trip to the post office takes half a day, five parcels a year use 2.5 of those seven days, more than a third. Couriers finish in one visit instead of coming back, and the post office has fewer items to store and hand out at the counter.
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{column/flow}
+\centering\includegraphics[width=.9\columnwidth]{column/flow}
 \caption{One delivery, from choosing the item to locking the box. Italics: checks made by the server.}\label{fig:flow}
 \end{figure}
 
 % ===== 3 Competition：100-150 字，1 段＋表 =====
 \section{Competition}
-Table~\ref{tab:comp} compares public product descriptions; none of the products was tested. The other boxes answer ``may this person open it?'' with a password or a code. A password shows that someone knew it, not that the recipient accepted this parcel. Here the resident's signature creates the code, so a courier cannot open the box before the resident signs, and the record shows which item was accepted, at which door and when.
+Table~\ref{tab:comp} follows one parcel from the door to the receipt. Between them, the other products solve the first half: they get the parcel to the home and lock it away. What remains afterwards is a video, an alert or an opening log. For mail that must be signed for, that is not enough. A one-time password shows that someone knew it, not that the recipient accepted this parcel. This project covers the second half as well: the resident's signature creates the code that opens the box, and the box confirms that an item is inside.
 
 \begin{table}[!htb]
-\caption{Comparison from public descriptions. ``Not stated'': the description does not mention it.}\label{tab:comp}
-\centering\footnotesize
-\begin{tabularx}{\columnwidth}{@{}>{\raggedright}p{1.6cm}>{\raggedright}p{1.5cm}>{\raggedright}X>{\raggedright\arraybackslash}p{1.5cm}@{}}
+\caption{What each product covers, from its public description (\checkmark: yes, $\times$: no, --: not mentioned). None of the products was tested.}\label{tab:comp}
+\centering\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xcccccc@{}}
 \toprule
-Product & Delivered to the home & Who can open it & Recipient signs for this item\\
+ & i-Post- & Ring & Amazon & Gain- & Yale & \textbf{This}\\
+ & box~\cite{ipostbox} & \cite{ring} & Key~\cite{amazon} & wise~\cite{gainwise} & \cite{yale} & \textbf{project}\\
 \midrule
-\mbox{i-Postbox}~\cite{mailrules,ipostbox} & No, public locker & Anyone with the texted code & Not stated\\
-Ring~\cite{ring} & Yes, no box & Nothing to open & Not stated\\
-Amazon Key~\cite{amazon} & Yes, garage & The driver who scans the parcel & Not stated\\
-Gainwise~\cite{gainwise} & Yes & Anyone with the password & Not stated\\
-Yale~\cite{yale} & Yes & Anyone while it is left unlocked, or with a one-time code & Not stated\\
-\textbf{This project} & \textbf{Yes} & \textbf{The assigned courier, after the resident signs} & \textbf{Yes}\\
+Delivered to the home & $\times$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+Locked after the drop & \checkmark & $\times$ & \checkmark & \checkmark & \checkmark & \checkmark\\
+One-time access for the courier & -- & $\times$ & \checkmark & \checkmark & \checkmark & \checkmark\\
+\midrule
+Recipient signs for this item & -- & -- & -- & -- & -- & \checkmark\\
+Item detected before it counts as delivered & -- & -- & -- & -- & -- & \checkmark\\
+Receipt can be checked again later & -- & -- & -- & -- & -- & \checkmark\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -81,7 +83,7 @@ Yale~\cite{yale} & Yes & Anyone while it is left unlocked, or with a one-time co
 Fig.~\ref{fig:arch} shows the four layers. An Arduino UNO reads the sensors and moves the latch. A gateway program turns its serial messages into MQTT. A server decides whether the box may open and keeps the records. Web pages serve the resident, the courier, the door and the operator. Everything except the phones runs in or beside the box on one Raspberry Pi~4.
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{column/overall}
+\centering\includegraphics[width=.9\columnwidth]{column/overall}
 \caption{Overall hardware and software architecture.}\label{fig:arch}
 \end{figure}
 
@@ -93,7 +95,7 @@ Fig.~\ref{fig:endpoint} shows the box. The UNO runs a state machine in C++ and h
 The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid. The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
 
 \begin{figure}[!htb]
-\centering\includegraphics[width=\columnwidth]{column/endpoint}
+\centering\includegraphics[width=.9\columnwidth]{column/endpoint}
 \caption{Endpoint subsystem.}\label{fig:endpoint}
 \end{figure}
 
@@ -105,7 +107,7 @@ Fig.~\ref{fig:gateway} shows the links. The south-bound link is USB serial at 96
 In the other direction the gateway passes on an unlock command only if it is well formed, belongs to the current session, has not been used and has not expired; a command lives for 3~s. Phones reach the server over HTTPS through a Cloudflare Tunnel. MQTT keeps the server independent of the USB port, and each box has its own topics.
 
 \begin{figure}[!htb]
-\centering\includegraphics[width=\columnwidth]{column/gateway}
+\centering\includegraphics[width=.9\columnwidth]{column/gateway}
 \caption{Network topology and gateway.}\label{fig:gateway}
 \end{figure}
 
@@ -116,12 +118,14 @@ The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on
 
 \textit{Assignment.} The item must be assigned to this courier and this door. This stops other couriers.
 
-\textit{Signature.} The resident's phone signs with an ECDSA P-256 key, and the server stores only the public key. The signed record contains the item, door, courier, session, issue time, deadline, a random number and the SHA-256 hash of the handwriting. A signature made on another phone, or moved to another item, fails.
+\textit{Signature.} The resident's phone signs with an ECDSA P-256 key, and the server stores only the public key. The signed record contains the item, door, courier, session, issue time, deadline, a random number and the SHA-256 hash of the handwriting. A signature made on another phone, or moved to another item, fails. The key stops forgery; the handwriting is the signature that people can read, and drawing it is harder to do by accident than pressing a button.
 
-\textit{One-time code.} The QR code carries 128 random bits. The database stores only its hash, and the code works once, within 180~s of the bell (300~s when a whole class takes part). This stops reused and late codes.
+\textit{Privacy.} The key signs a hash of the handwriting, not the image. The delivery company can therefore check a receipt with the hash, the signature and the public key, and never needs the image. A zero-knowledge proof could also hide who signed, but registered mail has to show who received it, so the simpler method fits better.
+
+\textit{One-time code.} The QR code carries 128 random bits. The database stores only its hash, and the code works once, within 180~s of the bell (300~s when a whole class takes part). This stops reused and late codes. Signing and opening are two steps because the courier may not be standing at the box when the resident signs.
 
 \begin{figure}[!htb]
-\centering\includegraphics[width=\columnwidth]{column/backend}
+\centering\includegraphics[width=.9\columnwidth]{column/backend}
 \caption{Backend subsystem.}\label{fig:backend}
 \end{figure}
 
@@ -134,9 +138,9 @@ All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. 
 % 120-150 字。挑三個最重要的分支寫：不是住戶的手機、沒放東西、超過 90 秒。
 \textit{Wrong phone signs.} No QR code is made and the box stays locked. The genuine resident can still sign.
 
-\textit{No item is found.} The box asks the courier to reopen the inner lid. If the outer door is closed anyway, the red light comes on and the delivery is marked for checking, not as delivered.
+\textit{No item is found.} The box asks the courier to reopen the inner lid. Opening the inner lid again cancels the last check, so an item cannot be shown to the sensor and then taken out. If the outer door is closed without an item, the red light comes on and the delivery is marked for checking, not as delivered.
 
-\textit{Loading takes more than 90~s.} The box stops with the red light on. The latch does not lock by itself, because a lid may still be open. In both stopped cases the resident's key resets the box.
+\textit{Loading takes more than 90~s.} The box stops with the red light on. The latch does not lock by itself, because a lid may still be open. Nothing is recorded as delivered, so the item is still in the courier's hands. In both stopped cases the resident's key resets the box.
 
 % ===== 5 Results：300-400 字 =====
 \section{Results}
@@ -223,7 +227,7 @@ Recorded as delivered & 57 s & 1:02\\
 % ===== 6 Plan and Resources：120-150 字＋表 =====
 \section{Plan and Resources}
 % 階段怎麼排、哪些是現成的套件和零件。
-The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. The program, the box drawings for the laser cutter and Figs.~\ref{fig:hours}--\ref{fig:backend} were made with code written with the help of AI tools~\cite{claude,codex}. Table~\ref{tab:cost} lists the material cost at retail prices.
+The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. The program, the box drawings for the laser cutter and Figs.~\ref{fig:hours}--\ref{fig:backend} were made with code written with the help of AI tools~\cite{claude,codex}. Table~\ref{tab:cost} lists the material cost.
 
 \begin{table}[!htb]
 \caption{Material cost of one box}\label{tab:cost}
@@ -239,9 +243,9 @@ Arduino UNO R3 & 1{,}011 & Shop~\cite{priceuno}\\
 SG90 servo & 70 & Shop~\cite{priceservo}\\
 Memory card, power supply & 500 & Estimate\\
 Switches, key, light sensor, LEDs, buzzer, wires & 300 & Estimate\\
-3-mm board and laser cutting & 600 & Estimate\\
+3-mm board and laser cutting & 220 & Paid\\
 \midrule
-Total & 9{,}459 & \\
+Total & 9{,}079 & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -253,9 +257,9 @@ A resident can now sign for a parcel from anywhere and have it locked in a box a
 
 Two limits remain. First, the system checks the phone, not the person: anyone who holds the resident's unlocked phone can sign. The handwriting is therefore kept with each record, so that the delivery company can compare it in a dispute. Sending the records to the company is not built yet. Second, the light sensor shows that something was put in the box, not that it is the right parcel.
 
-\textit{Valuation.} One box costs about NT\$9{,}500 at retail prices (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses five parcels a year. The box then saves 25 trips, or leave worth NT\$19{,}600 a year, and pays for itself in about six months. A household that buys its own box saves leave worth NT\$3{,}920 a year and needs about two and a half years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day.
+\textit{Valuation.} One box costs about NT\$9{,}100 (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses five parcels a year. The box then saves 25 trips, or leave worth NT\$19{,}600 a year, and pays for itself in about six months. A household that buys its own box saves leave worth NT\$3{,}920 a year and needs a little over two years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day.
 
-\textit{Outlook.} Two improvements come next. The first is a camera inside the box that records from the moment the item goes in until the latch has locked. A single photo before locking would leave time to swap the item; a recording up to the lock does not. The second is a group of boxes served by one system, for example all the boxes of a community. The messages already carry a box number; the server handles one box today and would have to assign each parcel to a box.
+\textit{Outlook.} Two improvements come next. The first is a camera inside the box that records from the moment the item goes in until the latch has locked. A single photo before locking would leave time to swap the item; a recording up to the lock does not. The second is a group of boxes served by one system, for example all the boxes of a community. The messages already carry a box number; the server handles one box today and would have to assign each parcel to a box. Cash on delivery should come last: an item accepted by mistake can be returned, but a payment is hard to get back.
 
 \begin{thebibliography}{19}
 \bibitem{mailrules} Ministry of Transportation and Communications, Taiwan, ``Mail Handling Rules,'' Arts. 48 and 50. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021}
@@ -275,7 +279,7 @@ Two limits remain. First, the system checks the phone, not the person: anyone wh
 \bibitem{pricecam} iCShop, ``Raspberry Pi cameras.'' [Online]. Available: \url{https://www.icshop.com.tw/categories/raspberry-pi-cameras}
 \bibitem{priceuno} RS Components, ``Arduino Uno Rev 3.'' [Online]. Available: \url{https://twcn.rs-online.com/web/p/arduino/7697409}
 \bibitem{priceservo} Jin Hua, ``SG90 servo.'' [Online]. Available: \url{https://jin-hua.com.tw/webc/html/product/show.aspx?num=23060}
-\bibitem{claude} Anthropic, ``Claude Code,'' AI tool, used Dec. 2026 for the program, the tests, the figures, the price search, and to draft and translate the text of this report from my notes, the source code and the server log. [Online]. Available: \url{https://claude.com/claude-code}
-\bibitem{codex} OpenAI, ``Codex,'' AI tool, used Dec. 2026 for the program. [Online]. Available: \url{https://openai.com/codex/}
+\bibitem{claude} Anthropic, ``Claude Code,'' AI tool, used for code, figures and text, Dec. 2026. [Online]. Available: \url{https://claude.com/claude-code}
+\bibitem{codex} OpenAI, ``Codex,'' AI tool, used for code, Dec. 2026. [Online]. Available: \url{https://openai.com/codex/}
 \end{thebibliography}
 \end{document}

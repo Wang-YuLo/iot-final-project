@@ -9,7 +9,7 @@
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 
 \begin{document}
-\title{\todo{Title}}
+\title{Smart Doorbell for Remote Delivery Signatures}
 \author{\IEEEauthorblockN{Hang-Wu Lin (b09605011)}
 \IEEEauthorblockA{School of Forestry and Resource Conservation, National Taiwan University\\
 Introduction to IoT, 2026 Term Project}}
@@ -24,20 +24,17 @@ Introduction to IoT, 2026 Term Project}}
 % ===== 1 Need：150-200 字，2 段 =====
 \section{Need}
 % 第 1 段：誰、什麼時候不在家、現在會怎樣。引用 \cite{mailrules}
-\todo{Who is not at home, and what happens to the item now?}
+Office workers and students who live in apartments without a building manager are away on weekdays, when parcels and registered mail arrive. After two failed attempts the post office leaves a notice, and the resident has 15 days to collect the item in person~\cite{postclaim}. That trip defeats the purpose of home delivery. Convenience-store pickup is no substitute when an item is too heavy to carry home, which is often why the resident chose home delivery.
 
-% 第 2 段：新聞個案說明簽收紀錄少了什麼。引用 \cite{ettoday}。最後一句寫出目標。
-\todo{What did the forged signature show? End with the goal in one sentence.}
+The trip is harder in rural areas. Only 274 of Taiwan's 1276 post offices open on Saturday, almost all from 9:00 to 12:00~\cite{postoffices}. In the 30 mountain townships, none of the 33 post offices opens on weekends or extends its weekday hours, and those that list their mail hours close by 17:00~\cite{postoffices}. A resident who works on weekdays has to take leave to collect one parcel.
 
-\begin{figure}[t]
-\centering\includegraphics[width=.85\columnwidth]{08_post_offices}
-\caption{Share of post offices never open outside weekdays 08:00--18:00, from the listed hours of 1264 offices~\cite{postoffices}.}\label{fig:offices}
-\end{figure}
+% 新聞個案：只有這一件，不要寫成常常發生。
+The signature itself also proves little. In April 2026 a driver in New Taipei did not deliver a parcel but forged the recipient's electronic signature, so the record read ``signed by the recipient''~\cite{ettoday}. The record showed that a signature existed, but not who made it or whether the parcel arrived. The goal of this project is to let residents sign for an item while away from home, in a way that nobody else can sign for them.
 
 % ===== 2 Approach and Benefit：250-300 字，3 段 =====
 \section{Approach and Benefit}
 % 第 1 段：從按鈴到上鎖的流程，配合圖 1 講。
-\todo{One delivery from the bell to the lock.}
+Fig.~\ref{fig:flow} shows one delivery. The courier chooses the item and presses the bell. The resident's phone shows the item and a live view of the door, and the resident signs on the phone. The door screen then shows a one-time QR code. The courier scans it, the box unlocks, and the courier puts the item in and closes both lids. The box locks, and the delivery is recorded as complete only if the sensor finds an item inside.
 
 % 第 2 段：為什麼一定要用 IoT？只有 App 或只有鎖，各缺什麼？
 \todo{Why does this need IoT?}
@@ -52,21 +49,23 @@ Introduction to IoT, 2026 Term Project}}
 
 % ===== 3 Competition：100-150 字，1 段＋表 =====
 \section{Competition}
-% 表格已填好查過的資料。你寫：我們和它們最大的一個差別是什麼。沒有實測過這些產品，要寫明。
+% 你寫：最大的一個差別是什麼。提示：別人的開箱權限由誰給、憑什麼給？本專題的由誰產生？
+Table~\ref{tab:comp} compares public product descriptions. None of these products was tested.
 \todo{The one difference that matters most.}
 
-\begin{table}[t]
-\caption{Comparison from public product descriptions}\label{tab:comp}
+\begin{table}[!htb]
+\caption{Comparison from public descriptions. None of the other pages mentions a recipient signature for each item.}\label{tab:comp}
 \centering\footnotesize
-\begin{tabularx}{\columnwidth}{@{}p{1.75cm}X X@{}}
+\begin{tabularx}{\columnwidth}{@{}p{1.55cm}X X@{}}
 \toprule
-Product & How the courier opens it & Signed record per item\\
+Product & How the item is handed over & What is recorded\\
 \midrule
-Ring~\cite{ring} & No box; answers the door & Not mentioned\\
-Amazon Key~\cite{amazon} & One-time garage access & Not mentioned\\
-Gainwise~\cite{gainwise} & QR code and password & Not mentioned\\
-Yale~\cite{yale} & One-time code & Not mentioned\\
-This project & One-time QR code made by the resident's signature & Yes: item, door and time\\
+i-Postbox~\cite{mailrules,ipostbox} & Public locker; the recipient collects it within 3 days with a texted code & Text message with item number\\
+Ring~\cite{ring} & No box; answers the courier for the resident & Video of the visit\\
+Amazon Key~\cite{amazon} & Driver scans the parcel and gets one-time garage access & Parcel and driver location are checked\\
+Gainwise~\cite{gainwise} & Resident sends a one-time password; courier enters it at the box & Opening log\\
+Yale~\cite{yale} & Box left open for the drop, or a one-time code & Delivery alert\\
+This project & One-time QR code, made only after the resident signs for this item & Signature tied to item, door, courier and time\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -74,7 +73,7 @@ This project & One-time QR code made by the resident's signature & Yes: item, do
 % ===== 4 Design：700-900 字，全篇最長 =====
 \section{Design}
 % 開頭 1 段 60-80 字：四層各是什麼，配合圖 2。
-\todo{Overview of the four layers.}
+Fig.~\ref{fig:arch} shows the four layers. An Arduino UNO reads the sensors and moves the latch. A gateway program turns its serial messages into MQTT. A server decides whether the box may open and keeps the records. Web pages serve the resident, the courier, the door and the operator. Everything except the phones runs in or beside the box on one Raspberry Pi~4.
 
 \begin{figure*}[t]
 \centering\includegraphics[width=.8\textwidth]{01_overall_architecture}
@@ -84,7 +83,9 @@ This project & One-time QR code made by the resident's signature & Yes: item, do
 \subsection{Connected Things}
 % 120-150 字。感測器和致動器各做什麼？怎麼判斷有沒有放東西？
 % 檢核表要的：裝置、作業系統、語言（C++）、感測器、致動器、子架構圖。
-\todo{Sensors, actuators, and how the box knows an item is inside.}
+The UNO runs a state machine in C++ and has no operating system. Two microswitches report whether the inner lid and the outer door are closed, and a key switch lets the resident release the latch. An SG90 servo drives the latch; LEDs show progress and faults, and a buzzer sounds the bell. The Raspberry Pi adds a camera and a 7-inch touchscreen.
+
+The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid. The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{02_endpoint}
 \caption{Endpoint subsystem.}\label{fig:endpoint}
@@ -93,7 +94,9 @@ This project & One-time QR code made by the resident's signature & Yes: item, do
 \subsection{Conversion}
 % 120-150 字。閘道做什麼轉換？為什麼用 MQTT 而不直接讀 USB？
 % 檢核表要的：南向（USB）、北向（MQTT、HTTPS）、閘道裝置與語言、網路拓樸圖。
-\todo{What the gateway converts, and why MQTT.}
+The south-bound link is USB serial at 9600~baud. Every 0.3~s the UNO sends one line with nine fields. The gateway, written in Python with pyserial and paho-mqtt, converts it to JSON and publishes it to a Mosquitto broker. MQTT runs over TLS on port 8883, and the gateway and the server each hold their own certificate.
+
+In the other direction the gateway passes on an unlock command only if it is well formed, belongs to the current session, has not been used and has not expired; a command lives for 3~s. Phones reach the server over HTTPS through a Cloudflare Tunnel. MQTT keeps the server independent of the USB port, so a second box would need only its own topics.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{03_gateway_network}
 \caption{Network topology and gateway.}\label{fig:gateway}
@@ -102,7 +105,13 @@ This project & One-time QR code made by the resident's signature & Yes: item, do
 \subsection{Cyber}
 % 150-200 字。開箱前的三道檢查，每道擋下什麼人？
 % 檢核表要的：平台（on-premise）、伺服器作業系統、語言、資料庫、子架構圖。
-\todo{The three checks, and who each one stops.}
+The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on the Raspberry Pi (Debian~13). Three checks stand between a scan and an open box.
+
+\textit{Assignment.} The item must be assigned to this courier and this door. This stops other couriers.
+
+\textit{Signature.} The resident's phone signs with an ECDSA P-256 key, and the server stores only the public key. The signed record contains the item, door, courier, session, issue time, deadline, a random number and the SHA-256 hash of the handwriting. A signature made on another phone, or moved to another item, fails.
+
+\textit{One-time code.} The QR code carries 128 random bits. The database stores only its hash, and the code works once, within 180~s of the bell (300~s when a whole class takes part). This stops reused and late codes.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{04_backend}
 \caption{Backend subsystem.}\label{fig:backend}
@@ -111,30 +120,36 @@ This project & One-time QR code made by the resident's signature & Yes: item, do
 \subsection{Cognition and User Interface}
 % 100-150 字。住戶、送貨員、門口、戰情室四個畫面各做什麼？
 % 檢核表要的：網頁、瀏覽器版本、前端語言、登入方式。
-\todo{The four screens.}
+All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. The \textit{resident} page shows the item and the door camera and takes the signature. The \textit{courier} page lists the items and scans the QR code. The \textit{door} page has the bell, the QR code and the instructions for loading. The \textit{control panel}, behind a password, assigns the two roles and logs every signature and scan. The courier sees either the watermarked signature or only the result of the check. \todo{Phone model, browser and version.}
 
 \subsection{When Something Goes Wrong}
 % 120-150 字。挑三個最重要的分支寫：不是住戶的手機、沒放東西、超過 90 秒。
-\todo{Three failure branches and what follows.}
+\textit{Wrong phone signs.} No QR code is made and the box stays locked. The genuine resident can still sign.
+
+\textit{No item is found.} The box asks the courier to reopen the inner lid. If the outer door is closed anyway, the red light comes on and the delivery is marked for checking, not as delivered.
+
+\textit{Loading takes more than 90~s.} The box stops with the red light on. The latch does not lock by itself, because a lid may still be open. In both stopped cases the resident's key resets the box.
 
 % ===== 5 Results：300-400 字 =====
 \section{Results}
-% 第 1 段：怎麼測的（日期、箱子、網路、次數怎麼算）。
-\todo{How I tested.}
+I tested the finished box in three ways, and the server logged every step.
 
-% 第 2 段：數字說明什麼。只寫有紀錄的次數。
+\textit{Deliveries by people.} On December 24, before the class, people made eight deliveries. Seven were completed, in 41~s on average from the bell to the lock (27--64~s): 15~s to sign, 9~s to scan and 17~s to load and lock. One stopped at the 90-s limit. The testers already knew the steps.
+
+\textit{Deliveries by one person.} On December 30 I rang the bell and loaded the box five times while a script played the phones. Four were completed. In the first, the sensor did not find the item and the outer door was closed, so the box refused to record a delivery. An empty box was refused as well\todo{, and a code scanned after the time limit did not open the box}.
+
+\textit{Attacks.} The script then sent 158 forged signatures and invalid scans to the running system through its public address. All were refused and the box stayed locked (Table~\ref{tab:attacks}).
+
+% 你寫：這些數字說明什麼？例如最花時間的是哪一步、兩次失敗有沒有誤報成功。
 \todo{What the numbers show.}
 
-% 第 3 段：12/24 展示當天哪裡壞了、原因、之後怎麼修、修好後的測試結果。
-\todo{What broke in the class demonstration, why, and the result after the fix.}
+\textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so the cause of the restarts is unknown; a loss of power is likely.
+% 你寫：學到什麼、先改哪一個（固定網址、紀錄存檔、換電源）。
+\todo{What I would change first, and why.}
 
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{09_deliveries}
-\caption{Eight deliveries made by people on December 24, 2026.}\label{fig:deliveries}
-\end{figure}
 
 % 數字從 trial.py attack 印出的表照抄。沒做的那一列刪掉。
-\begin{table}[t]
+\begin{table}[!htb]
 \caption{Attacks on a live delivery}\label{tab:attacks}
 \centering\footnotesize
 \begin{tabularx}{\columnwidth}{@{}Xll@{}}
@@ -151,14 +166,14 @@ Code after the resident cancelled & One-time code & 20/20\\
 \end{tabularx}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[!htb]
 \caption{Before and after, when nobody is home}\label{tab:results}
 \centering\footnotesize
 \begin{tabularx}{\columnwidth}{@{}p{2.1cm}X X@{}}
 \toprule
  & Before & After\\
 \midrule
-Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & 7 of 8 trials\\
+Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & 11 of 13 trials\\
 Bell to locked & Not applicable & 41 s on average (27--64 s)\\
 Getting the item & Post office, within 15 days~\cite{mailrules} & Box at home\\
 Extra trip & 1 & 0\\
@@ -176,9 +191,9 @@ Signature & On the courier's slip & Bound to item, door and time\\
 % ===== 6 Plan and Resources：120-150 字＋表 =====
 \section{Plan and Resources}
 % 階段怎麼排、哪些是現成的套件和零件。
-\todo{Stages, and the ready-made parts I used.}
+The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. Table~\ref{tab:cost} lists the cost.
 
-\begin{table}[t]
+\begin{table}[!htb]
 \caption{Resources}\label{tab:cost}
 \centering\footnotesize
 \begin{tabular}{@{}lrl@{}}
@@ -208,15 +223,16 @@ Working hours & \todo{h} & \\
 % ===== 工具聲明：公告 Note 1、Note 3 要求 =====
 \section*{Tools and AI Assistance}
 % 照實寫：哪些程式、圖、文字是 AI 協助的，哪些是自己做的。
-\todo{Which tools made the code, figures and text.}
+% 請確認這段符合實際情況。
+Claude Code and Codex helped write the program, the tests and the scripts that draw the figures. Claude Code also put my notes for Section I into English and drafted the technical text in Sections II, IV, V and VI from the source code and the server log, and I checked it. The box drawings were generated with a Python script and laser-cut. \todo{Confirm, and add any other tool.}
 
 % 沒有在內文 \cite 到的就刪掉。
-\begin{thebibliography}{9}
+\begin{thebibliography}{10}
 \bibitem{mailrules} Ministry of Transportation and Communications, Taiwan, ``Mail Handling Rules,'' Arts. 48 and 50. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021}
 \bibitem{postclaim} Chunghwa Post, ``Unclaimed and held mail'' (in Chinese). [Online]. Available: \url{https://www.post.gov.tw/post/internet/Customer_service/index.jsp?ID=16020314}
 \bibitem{postoffices} Chunghwa Post, ``Post offices in Taiwan'' (in Chinese), open data set 5950. [Online]. Available: \url{https://data.gov.tw/dataset/5950}
-\bibitem{postdelivery} Chunghwa Post, ``Delivery post offices'' (in Chinese), open data set 8392. [Online]. Available: \url{https://data.gov.tw/dataset/8392}
 \bibitem{ettoday} ETtoday, ``Courier forged a recipient's electronic signature'' (in Chinese), Nov. 2, 2026. [Online]. Available: \url{https://www.ettoday.net/news/20261102/3264586.htm}
+\bibitem{ipostbox} Chunghwa Post, ``i-Postbox questions and answers: pickup'' (in Chinese). [Online]. Available: \url{https://ezpost.post.gov.tw/ibox/qa.aspx?cid=8}
 \bibitem{ring} Ring, ``Alexa+ Greetings.'' [Online]. Available: \url{https://ring.com/support/articles/kc57h/alexa-plus-greetings}
 \bibitem{amazon} Amazon, ``Key In-Garage Delivery.'' [Online]. Available: \url{https://www.aboutamazon.com/news/amazon-prime/what-is-amazon-key-in-garage-delivery}
 \bibitem{gainwise} Gainwise, ``SS2508-BOX.'' [Online]. Available: \url{https://www.gainwise.com.tw/zh-TW/product/SS2508-BOX.html}

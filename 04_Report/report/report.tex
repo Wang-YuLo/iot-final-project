@@ -120,8 +120,31 @@ This project & One-time QR code made by the resident's signature & Yes: item, do
 % 第 2 段：數字說明什麼。只寫有紀錄的次數。
 \todo{What the numbers show.}
 
-% 第 3 段：12/24 全班展示，發生了什麼。
-\todo{The class demonstration.}
+% 第 3 段：12/24 展示當天哪裡壞了、原因、之後怎麼修、修好後的測試結果。
+\todo{What broke in the class demonstration, why, and the result after the fix.}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.95\textwidth]{08_pickup_hours}
+\caption{When a resident who is away from 08:00 to 18:00 on weekdays can collect an item. Post office hours from~\cite{postoffices}.}\label{fig:hours}
+\end{figure*}
+
+% 數字從 trial.py attack 印出的表照抄。沒做的那一列刪掉。
+\begin{table}[t]
+\caption{Attacks on a live delivery}\label{tab:attacks}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Xll@{}}
+\toprule
+Attack & Stopped by & Blocked\\
+\midrule
+Signed with another phone & Signature & \todo{n/N}\\
+Another drawing under a genuine signature & Signature & \todo{n/N}\\
+Genuine signature of an earlier item & Signature & \todo{n/N}\\
+Code scanned by another courier & Assignment & \todo{n/N}\\
+Code of an earlier item & One-time code & \todo{n/N}\\
+Code after the resident cancelled & One-time code & \todo{n/N}\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \begin{table}[t]
 \caption{Before and after, when nobody is home}\label{tab:results}

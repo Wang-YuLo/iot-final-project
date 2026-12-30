@@ -22,4 +22,4 @@
 | [trial.py](src/trial.py) | 實機測試：一個人按鈴、放東西，程式扮演所有手機並記錄結果；加 `attack` 是不用動手的攻擊測試 |
 | [draw_figures.py](manual/figures/draw_figures.py)、[build_pdf.py](manual/build_pdf.py) | 重畫手冊的圖、重做 PDF |
 
-三個階段用同一套程式：`bash start.sh 1`、`2`、`3`，展示用 3。只用假名和假簽名。Pi 上的 `~/.bell` 有密碼、私鑰和簽名，不要複製出來。報告資料在 [04_Report](../04_Report/README.md)。
+三個階段用同一套程式：`bash start.sh 1`、`2`、`3`，展示用 3。只用假名和假簽名。Pi 上的 `~/.bell` 有密碼、私鑰和簽名，不要複製出來。報告在 [04_Report/report](../04_Report/report/)。

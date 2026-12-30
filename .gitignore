@@ -35,3 +35,20 @@ __pycache__/
 # 影片（放進繳交的 ZIP，不進 Git）
 04_Report/video/
 *.MOV
+
+# 只留在本機的工作檔（完整版本在標籤 archive-2026-12-30）
+.claude/
+AGENTS.md
+99_Abandoned/
+00_Course/
+01_Research/README.md
+01_Research/notes/
+04_Report/README.md
+04_Report/0*.md
+04_Report/report/寫作提示.md
+04_Report/slides/*.md
+04_Report/figures/*
+!04_Report/figures/column/
+!04_Report/figures/photos/
+!04_Report/figures/08_photos.jpg
+!04_Report/figures/draw_column.py

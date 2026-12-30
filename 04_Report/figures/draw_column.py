@@ -66,6 +66,17 @@ f.box(180,358,280,42,"Unlock command over MQTT",(),True)
 f.text(1,430,"SQLite tables",18,G,700)
 for i,(t,l) in enumerate((("dispatch",("who delivers",)),("orders",("purchases",)),("keys",("public keys",)),("tasks",("signatures",)),("events",("step times",)))):f.box(1+i*129.5,444,120,66,t,l)
 
+f=figs["hours"]=Fig(178)
+X=lambda h:150+(h-8)*43.5
+f.text(1,24,"Monday to Friday",17,G,700)
+for h in range(8,20):f.b.append(f'<path d="M{X(h)} 36V138" stroke="{LINE}" stroke-width=".8" stroke-dasharray="3 4"/>');f.text(X(h),156,str(h),15.5,SUB,400,"middle")
+f.text(1,64,"Office job",17,INK,700);f.text(1,116,"Post office",17,INK,700)
+def bar(a,b,y,c):f.b.append(f'<rect x="{X(a)}" y="{y}" width="{X(b)-X(a)}" height="30" fill="{c}"/>')
+for a,b in ((8,9),(18,19)):bar(a,b,43,"#cfd5d1");f.text((X(a)+X(b))/2,62,"travel",13,INK,400,"middle")
+bar(9,18,43,"#6b736e");f.text(X(13.5),64,"at work",16,"#fff",700,"middle")
+for a,b in ((8,11.5),(12.5,16)):bar(a,b,95,G);f.text((X(a)+X(b))/2,116,"open",16,"#fff",700,"middle")
+f.text(639,24,"Saturday, Sunday: post office closed",16,RED,700,"end");f.text(1,156,"Hour",15.5,SUB)
+
 if __name__=="__main__":
     from playwright.sync_api import sync_playwright
     OUT.mkdir(exist_ok=True)

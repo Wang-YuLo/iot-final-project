@@ -29,6 +29,11 @@ Introduction to IoT, 2026 Term Project}}
 % 第 2 段：新聞個案說明簽收紀錄少了什麼。引用 \cite{ettoday}。最後一句寫出目標。
 \todo{What did the forged signature show? End with the goal in one sentence.}
 
+\begin{figure}[t]
+\centering\includegraphics[width=.85\columnwidth]{08_post_offices}
+\caption{Share of post offices never open outside weekdays 08:00--18:00, from the listed hours of 1264 offices~\cite{postoffices}.}\label{fig:offices}
+\end{figure}
+
 % ===== 2 Approach and Benefit：250-300 字，3 段 =====
 \section{Approach and Benefit}
 % 第 1 段：從按鈴到上鎖的流程，配合圖 1 講。
@@ -123,10 +128,10 @@ This project & One-time QR code made by the resident's signature & Yes: item, do
 % 第 3 段：12/24 展示當天哪裡壞了、原因、之後怎麼修、修好後的測試結果。
 \todo{What broke in the class demonstration, why, and the result after the fix.}
 
-\begin{figure*}[t]
-\centering\includegraphics[width=.95\textwidth]{08_pickup_hours}
-\caption{When a resident who is away from 08:00 to 18:00 on weekdays can collect an item. Post office hours from~\cite{postoffices}.}\label{fig:hours}
-\end{figure*}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{09_deliveries}
+\caption{Eight deliveries made by people on December 24, 2026.}\label{fig:deliveries}
+\end{figure}
 
 % 數字從 trial.py attack 印出的表照抄。沒做的那一列刪掉。
 \begin{table}[t]
@@ -153,8 +158,8 @@ Code after the resident cancelled & One-time code & \todo{n/N}\\
 \toprule
  & Before & After\\
 \midrule
-Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & \todo{n of N}\\
-Bell to locked & Not applicable & \todo{mean, min--max s}\\
+Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & 7 of 8 trials\\
+Bell to locked & Not applicable & 41 s on average (27--64 s)\\
 Getting the item & Post office, within 15 days~\cite{mailrules} & Box at home\\
 Extra trip & 1 & 0\\
 Signature & On the courier's slip & Bound to item, door and time\\

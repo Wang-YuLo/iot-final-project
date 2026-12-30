@@ -1,5 +1,5 @@
 """Print how long each finished delivery took:  python timing.py"""
-import sqlite3
+import sqlite3,time
 from statistics import mean
 from gateway import HOME
 
@@ -22,6 +22,11 @@ def main():
     done=list(rows(db))
     ends=dict(db.execute("SELECT status,COUNT(*) FROM tasks GROUP BY status"))
     print("All tasks by final status:",ends)
+    days={}
+    for ts,status in db.execute("SELECT MIN(e.ts),t.status FROM tasks t JOIN events e ON e.sid=t.sid GROUP BY t.sid ORDER BY 1"):
+        day=days.setdefault(time.strftime("%Y-%m-%d",time.localtime(ts)),{})
+        day[status]=day.get(status,0)+1
+    for day,count in days.items():print(day,count)
     print(f"Completed deliveries: {len(done)}")
     if not done:return
     print("| Step (seconds) | mean | fastest | slowest |\n|---|---|---|---|")

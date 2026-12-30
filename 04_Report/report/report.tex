@@ -7,6 +7,10 @@
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{../figures/}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+% YouTube 連結：上傳後把 \todo{...} 換成 \url{https://youtu.be/...}
+\newcommand{\videoA}{\todo{link 1}} % 01_real_and_false_residents.mp4
+\newcommand{\videoB}{\todo{link 2}} % 02_failure_cases.mp4
+\newcommand{\videoC}{\todo{link 3}} % 03_what_the_courier_sees.mp4
 
 \begin{document}
 \title{Smart Doorbell for Remote Delivery Signatures}
@@ -42,10 +46,10 @@ Fig.~\ref{fig:flow} shows one delivery. The courier chooses the item and presses
 % 第 3 段：住戶、送貨員各得到什麼。
 \todo{Who benefits, and how?}
 
-\begin{figure*}[t]
-\centering\includegraphics[width=.8\textwidth]{05_ui_core_flow}
-\caption{One delivery, from choosing the item to locking the box.}\label{fig:flow}
-\end{figure*}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{column/flow}
+\caption{One delivery, from choosing the item to locking the box. Red: checks made by the server.}\label{fig:flow}
+\end{figure}
 
 % ===== 3 Competition：100-150 字，1 段＋表 =====
 \section{Competition}
@@ -75,10 +79,10 @@ This project & One-time QR code, made only after the resident signs for this ite
 % 開頭 1 段 60-80 字：四層各是什麼，配合圖 2。
 Fig.~\ref{fig:arch} shows the four layers. An Arduino UNO reads the sensors and moves the latch. A gateway program turns its serial messages into MQTT. A server decides whether the box may open and keeps the records. Web pages serve the resident, the courier, the door and the operator. Everything except the phones runs in or beside the box on one Raspberry Pi~4.
 
-\begin{figure*}[t]
-\centering\includegraphics[width=.8\textwidth]{01_overall_architecture}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{column/overall}
 \caption{Overall hardware and software architecture.}\label{fig:arch}
-\end{figure*}
+\end{figure}
 
 \subsection{Connected Things}
 % 120-150 字。感測器和致動器各做什麼？怎麼判斷有沒有放東西？
@@ -87,7 +91,7 @@ The UNO runs a state machine in C++ and has no operating system. Two microswitch
 
 The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid. The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{02_endpoint}
+\centering\includegraphics[width=\columnwidth]{column/endpoint}
 \caption{Endpoint subsystem.}\label{fig:endpoint}
 \end{figure}
 
@@ -98,7 +102,7 @@ The south-bound link is USB serial at 9600~baud. Every 0.3~s the UNO sends one l
 
 In the other direction the gateway passes on an unlock command only if it is well formed, belongs to the current session, has not been used and has not expired; a command lives for 3~s. Phones reach the server over HTTPS through a Cloudflare Tunnel. MQTT keeps the server independent of the USB port, so a second box would need only its own topics.
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{03_gateway_network}
+\centering\includegraphics[width=\columnwidth]{column/gateway}
 \caption{Network topology and gateway.}\label{fig:gateway}
 \end{figure}
 
@@ -113,7 +117,7 @@ The server uses Python~3.13, Flask, Waitress and SQLite, and runs on premises on
 
 \textit{One-time code.} The QR code carries 128 random bits. The database stores only its hash, and the code works once, within 180~s of the bell (300~s when a whole class takes part). This stops reused and late codes.
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{04_backend}
+\centering\includegraphics[width=\columnwidth]{column/backend}
 \caption{Backend subsystem.}\label{fig:backend}
 \end{figure}
 
@@ -134,11 +138,13 @@ All screens are web pages in HTML, CSS and JavaScript, so nothing is installed. 
 \section{Results}
 I tested the finished box in three ways, and the server logged every step.
 
-\textit{Deliveries by people.} On December 24, before the class, people made eight deliveries. Seven were completed, in 41~s on average from the bell to the lock (27--64~s): 15~s to sign, 9~s to scan and 17~s to load and lock. One stopped at the 90-s limit. The testers already knew the steps.
+\textit{Deliveries by people.} On December 24, before the class, people made eight deliveries. Seven were completed and one stopped at the 90-s limit. Three more were completed on December 30 while the videos were filmed. The ten completed deliveries took 45~s on average from the bell to the lock (27--64~s): 14~s to sign, 11~s to scan and 20~s to load and lock. The testers already knew the steps. Fig.~\ref{fig:photo} shows the box in use.
 
 \textit{Deliveries by one person.} On December 30 I rang the bell and loaded the box five times while a script played the phones. Four were completed. In the first, the sensor did not find the item and the outer door was closed, so the box refused to record a delivery. An empty box was refused as well, and a code scanned after the time limit did not open the box. In these seven rounds the script also played six impostors each time, and all 42 attempts were refused.
 
 \textit{Attacks.} The script then sent 158 forged signatures and invalid scans to the running system through its public address. All were refused and the box stayed locked (Table~\ref{tab:attacks}).
+
+\textit{Videos.} Video~1 shows a real and a false resident (\videoA). Video~2 shows the failure cases: nobody signs until the request expires, and no item is found after the box opens, so the red light turns on and the delivery is not recorded (\videoB). Video~3 shows the two views of the signature that the courier can get: the watermarked handwriting, or only the result of the check (\videoC).
 
 % 你寫：這些數字說明什麼？例如最花時間的是哪一步、兩次失敗有沒有誤報成功。
 \todo{What the numbers show.}
@@ -173,8 +179,8 @@ Code after the resident cancelled & One-time code & 20/20\\
 \toprule
  & Before & After\\
 \midrule
-Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & 11 of 13 trials\\
-Bell to locked & Not applicable & 41 s on average (27--64 s)\\
+Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & 14 of 16 trials\\
+Bell to locked & Not applicable & 45 s on average (27--64 s)\\
 Getting the item & Post office, within 15 days~\cite{mailrules} & Box at home\\
 Extra trip & 1 & 0\\
 Signature & On the courier's slip & Bound to item, door and time\\
@@ -182,11 +188,10 @@ Signature & On the courier's slip & Bound to item, door and time\\
 \end{tabularx}
 \end{table}
 
-% 實機照片：放進 ../figures/ 後拿掉下面的 %
-%\begin{figure}[t]
-%\centering\includegraphics[width=\columnwidth]{photo_box}
-%\caption{The finished box.}\label{fig:photo}
-%\end{figure}
+\begin{figure}[t]
+\centering\includegraphics[width=.9\columnwidth]{08_photos}
+\caption{The box in use: (a) scanning the one-time code, (b) the item inside, with the light sensor on the inner lid, (c) delivery recorded, green light, (d) no item found, red light.}\label{fig:photo}
+\end{figure}
 
 % ===== 6 Plan and Resources：120-150 字＋表 =====
 \section{Plan and Resources}

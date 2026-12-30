@@ -1,6 +1,7 @@
 """One person at the box, this program plays every phone. Run on the Pi while start.sh is running:
   python trial.py          10 deliveries, then one empty box, then one late scan (about 5 minutes, no hands)
   python trial.py 5        5 deliveries instead of 10
+  python trial.py attack   20 rounds of attacks. No hands: the box has to stay locked all the time
 The phones use the public address when it answers. The bell, box, item and lids are real."""
 import base64, csv, io, json, re, secrets, sqlite3, sys, time, urllib.error, urllib.request
 from http.cookiejar import CookieJar
@@ -40,15 +41,16 @@ class Phone:
         self.n=self.state(role=role,spki=b64(spki))["n"]
     def state(self,**d):return self.web.json("/join/state",dict(d,pid=self.pid))
     def attempt(self,**d):return self.web.json("/join/try",dict(d,pid=self.pid))
-    def sign(self,ink):
+    def signature(self,ink):
         digest=hashes.Hash(hashes.SHA256());digest.update(ink)
         text=self.state()["prefix"]+digest.finalize().hex()
         r,s=utils.decode_dss_signature(self.key.sign(text.encode(),ec.ECDSA(hashes.SHA256())))
-        return self.attempt(ink=b64(ink),sig=b64(r.to_bytes(32,"big")+s.to_bytes(32,"big")))
+        return dict(ink=b64(ink),sig=b64(r.to_bytes(32,"big")+s.to_bytes(32,"big")))
+    def sign(self,ink):return self.attempt(**self.signature(ink))
 
-def drawing():
+def drawing(tilt=20):
     im=Image.new("RGBA",(500,170),(0,0,0,0))
-    ImageDraw.Draw(im).line([(60+i*38,85+(-1)**i*(20+i*3)) for i in range(11)],fill=(20,20,20,255),width=6)
+    ImageDraw.Draw(im).line([(60+i*38,85+(-1)**i*(tilt+i*3)) for i in range(11)],fill=(20,20,20,255),width=6)
     out=io.BytesIO();im.save(out,"PNG")
     return out.getvalue()
 
@@ -130,8 +132,46 @@ def play(kind,turn,phones,door,panel,ink):
     print(f"   {'符合預期' if good and held else '不符合預期'}：{s['status']}，箱子 {s['phase']}，冒用 {fakes} 次擋下 {blocked} 次，按鈴到上鎖 {bell or '-'} 秒\n")
     return [time.strftime("%H:%M:%S"),kind,"yes" if good else "no",s["status"],s["phase"],fakes,blocked,"yes" if held else "no",bell,scan]
 
+def attack(rounds,phones,door,panel,resident_password):
+    """Every kind of attack against a live delivery, which the resident then cancels. Counts what moved the task or the box."""
+    count={}
+    old=None
+    def tell(name,status,act):
+        act()
+        time.sleep(.7)   # the box reports three times a second
+        s=door.json("/state")
+        n=count.setdefault(name,[0,0]);n[0]+=1
+        held=s["status"]==status and s["phase"]=="READY"
+        n[1]+=held
+        if not held:raise RuntimeError(f"{name}: {s['status']}, box {s['phase']}")
+    for i in range(rounds):
+        k=i%EACH
+        (a,*fr),(c,*fc)=(p[k:]+p[:k] for p in phones)
+        for p in (a,c):panel.api("pick",n=p.n)
+        door.api("ring")
+        s=until(door,lambda s:s["status"]=="待簽名",10)
+        if not s:raise RuntimeError("the bell did not start a delivery")
+        good=a.signature(drawing())
+        tell("signed with another phone",s["status"],lambda:fr[0].sign(drawing()))
+        tell("another drawing under a genuine signature",s["status"],lambda:fr[1].attempt(ink=b64(drawing(9)),sig=good["sig"]))
+        if old:tell("genuine signature of an earlier item",s["status"],lambda:fr[2].attempt(**old[0]))
+        a.attempt(**good)
+        if door.json("/state")["status"]!="待核銷":raise RuntimeError("the genuine signature was not accepted")
+        code=read_qr(door.raw("/media/qr?sid="+s["sid"]))
+        for p in (c,*fc):p.state(item="721603584192")
+        for p in fc:tell("code scanned by another courier","待核銷",lambda:p.attempt(code=code))
+        if old:tell("code of an earlier item","待核銷",lambda:c.attempt(code=old[1]))
+        Client(LOCAL).login("U01",resident_password).api("reject",sid=s["sid"],item=s["item"])
+        time.sleep(1.1)
+        tell("code after the resident cancelled","已拒收",lambda:c.attempt(code=code))
+        old=(good,code)
+        print(f"第 {i+1}／{rounds} 輪，箱子一直鎖著")
+    return count
+
 def main():
-    rounds=int(sys.argv[1]) if len(sys.argv)>1 else 10
+    attacks="attack" in sys.argv
+    number=[int(v) for v in sys.argv[1:] if v.isdigit()]
+    rounds=number[0] if number else 20 if attacks else 10
     codes=json.loads((HOME/"codes.json").read_text())
     door=Client(LOCAL).login("B01",codes["B01"])
     panel=Client(LOCAL).login("H01","0304")
@@ -147,6 +187,17 @@ def main():
     mine=not lock.exists()
     lock.touch()   # no update in the middle of a round
     table=[]
+    if attacks:
+        try:
+            if door.json("/state")["phase"]!="READY":print("箱子要先空著、關好、上鎖");until(door,lambda s:s["phase"]=="READY")
+            count=attack(rounds,phones,door,panel,codes["U01"])
+        finally:
+            if mine:lock.unlink(missing_ok=True)
+        path=path.with_name(path.name.replace("trial","attack"))
+        with path.open("w",newline="",encoding="utf-8") as f:
+            csv.writer(f).writerows([("attack","attempts","blocked"),*((k,*v) for k,v in count.items())])
+        print("整份貼給 Claude："+str(path)+"\n"+path.read_text(encoding="utf-8"))
+        return
     try:
         with path.open("w",newline="",encoding="utf-8") as f:
             out=csv.writer(f)

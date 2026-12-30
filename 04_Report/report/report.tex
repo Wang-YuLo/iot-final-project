@@ -20,7 +20,7 @@ Introduction to IoT, 2026 Term Project}}
 % ===== 摘要：最後才寫，120-150 字，一段 =====
 % 一句問題、兩句做法、一句最重要的結果（要有數字）、一句限制。
 \begin{abstract}
-Parcels and registered mail often need a signature while the recipient is at work, and after two failed attempts the recipient has to collect them from a post office. At half a day per trip, six parcels use up the three days of annual leave that a worker gets in the first year of a job. This project lets residents sign from anywhere. The courier rings a smart doorbell, the resident checks the item and signs on a phone, and the signature creates a one-time QR code that opens a parcel box at the door. The delivery is recorded only after a light sensor finds an item and the latch locks. The prototype uses an Arduino UNO and a Raspberry Pi 4 connected by MQTT. In tests, 14 of 16 deliveries were completed, and those made by people took 45~s on average. All 158 forged signatures and invalid scans were refused. The system checks the resident's phone, not the person holding it.
+Parcels and registered mail often need a signature while the recipient is at work, and after two failed attempts the recipient has to collect them from a post office. At half a day per trip, five parcels a year take more than a third of the seven days of annual leave that a worker has in the second year of a job. This project lets residents sign from anywhere. The courier rings a smart doorbell, the resident checks the item and signs on a phone, and the signature creates a one-time QR code that opens a parcel box at the door. The delivery is recorded only after a light sensor finds an item and the latch locks. The prototype uses an Arduino UNO for the box and a Raspberry Pi~4 for the MQTT gateway, the server and the door screen. In tests, 14 of 16 deliveries were completed, and those made by people took 45~s on average. All 158 forged signatures and invalid scans were refused. The system checks the resident's phone, not the person holding it.
 \end{abstract}
 
 % ===== 1 Need：150-200 字，2 段 =====
@@ -36,7 +36,7 @@ The trip is harder in rural areas. Only 274 of Taiwan's 1276 post offices open o
 \end{figure}
 
 % 新聞個案：只有這一件，不要寫成常常發生。
-The signature itself also proves little. In April 2026 a driver in New Taipei did not deliver a parcel but forged the recipient's electronic signature, so the record read ``signed by the recipient''~\cite{ettoday}. The record showed that a signature existed, but not who made it or whether the parcel arrived. The goal of this project is to let residents sign for an item while away from home, in a way that nobody else can sign for them.
+The signature itself also proves little. In April 2026 a driver in New Taipei did not deliver a parcel but forged the recipient's electronic signature, so the record read ``signed by the recipient''~\cite{ettoday}. The record showed that a signature existed, but not who made it or whether the parcel arrived. The goal of this project is to let residents sign for an item while away from home, in a way that no other phone can sign for them.
 
 % ===== 2 Approach and Benefit：250-300 字，3 段 =====
 \section{Approach and Benefit}
@@ -47,7 +47,7 @@ Fig.~\ref{fig:flow} shows one delivery. The courier chooses the item and presses
 The point of using IoT is that the resident can sign from anywhere. The resident and the box are in different places, so the two must be connected. The bell at the door reaches the resident's phone, the signature travels back and moves a latch at the door, and the box reports that an item is inside and locked. The resident finishes the delivery without going home.
 
 % 第 3 段：住戶、送貨員各得到什麼。
-Residents keep their leave. By law, a worker gets three days of annual leave after six months in a job, and seven days after one year~\cite{laborleave}. If each trip to the post office takes half a day, six parcels use up all three days of the first year. Even with seven days, which is also what a civil servant gets after one full year~\cite{civilleave}, six parcels take almost half. Couriers finish in one visit instead of coming back, and the post office has fewer items to store and hand out at the counter.
+Residents keep their leave. A worker in the second year of a job has seven days of annual leave~\cite{laborleave}, and so does a civil servant after one full year~\cite{civilleave}. If each trip to the post office takes half a day, five parcels a year use 2.5 of those seven days, more than a third. Couriers finish in one visit instead of coming back, and the post office has fewer items to store and hand out at the counter.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{column/flow}
@@ -88,7 +88,7 @@ Fig.~\ref{fig:arch} shows the four layers. An Arduino UNO reads the sensors and 
 \subsection{Connected Things}
 % 120-150 字。感測器和致動器各做什麼？怎麼判斷有沒有放東西？
 % 檢核表要的：裝置、作業系統、語言（C++）、感測器、致動器、子架構圖。
-Fig.~\ref{fig:endpoint} shows the box. The UNO runs a state machine in C++ and has no operating system. Two microswitches report whether the inner lid and the outer door are closed, and a key switch lets the resident release the latch. An SG90 servo drives the latch; LEDs show progress and faults, and a buzzer sounds the bell. The Raspberry Pi adds a camera and a 7-inch touchscreen.
+Fig.~\ref{fig:endpoint} shows the box. The UNO runs a state machine in C++ and has no operating system. Two microswitches report whether the inner lid and the outer door are closed, and a key switch lets the resident release the latch. An SG90 servo drives the latch; a green and a red LED show success and faults, and a buzzer sounds the bell. The Raspberry Pi adds a camera and a 7-inch touchscreen.
 
 The box detects an item by light. A red LED sits under the clear floor and a light sensor sits in the inner lid. The UNO reads the sensor with the LED on and off and uses the difference, which cancels room light. An empty box must read at least 44 counts. An item is accepted only when the reading falls to 22 or less, and by at least 22, three times in a row.
 
@@ -144,19 +144,24 @@ I tested the finished box in three ways, and the server logged every step.
 
 \textit{Deliveries by people.} On December 24, before the class, people made eight deliveries. Seven were completed and one stopped at the 90-s limit. Three more were completed on December 30 while the videos were filmed. The ten completed deliveries took 45~s on average from the bell to the lock (27--64~s): 14~s to sign, 11~s to scan and 20~s to load and lock. The testers already knew the steps. Fig.~\ref{fig:photo} shows the box in use.
 
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{08_photos}
+\caption{The box in use on December 30: (a) the bell is pressed and the door screen counts down; (b) a genuine and a false resident sign at the same time; (c) the courier scans the one-time code; (d) the item is inside, with the light sensor on the inner lid; (e) the box is locked, green light; (f) both phones show the stamp; (g) the false courier is refused; (h) no item was found, red light.}\label{fig:photo}
+\end{figure*}
+
 \textit{Deliveries by one person.} On December 30 I rang the bell and loaded the box five times while a script played the phones. Four were completed. In the first, the sensor did not find the item and the outer door was closed, so the box refused to record a delivery. An empty box was refused as well, and a code scanned after the time limit did not open the box. In these seven rounds the script also played six impostors each time, and all 42 attempts were refused.
 
-\textit{Attacks.} The script then sent 158 forged signatures and invalid scans to the running system through its public address. All were refused and the box stayed locked (Table~\ref{tab:attacks}).
+\textit{Attacks.} In a separate run, the script sent 158 forged signatures and invalid scans to the running system through its public address. All were refused and the box stayed locked (Table~\ref{tab:attacks}).
 
 \textit{Videos.} Table~\ref{tab:log} sets the server log of one filmed delivery beside the video. The demo page shows a short clip next to each step: \demo. The three full videos are online and in the ZIP file. Video~1 (\url{https://youtu.be/hzGaMZJl6j4}) shows false phones: a false resident signs first, and no QR code appears until the genuine phone signs. Video~2 (\url{https://youtu.be/4C2aD_EirHs}) shows the failure cases: nobody signs and the request expires; no item is found and the red light turns on. Video~3 (\url{https://youtu.be/nZIEdZ_aJvE}) shows what the courier sees: the watermarked handwriting, or only the result of the check.
 
-Each test answers one question. \textit{Can people use it?} Yes; loading the box took the longest, so clearer loading instructions would save the most time. \textit{Does it ever report a delivery that did not happen?} Not in these tests: both incomplete deliveries ended with the red light and were not recorded as delivered. \textit{Can someone else sign or open the box?} None of the 158 attempts succeeded.
+Each test answers one question. \textit{Can people use it?} People who knew the steps completed 10 of 11 deliveries. Loading the box took the longest on average, so clearer loading instructions would save the most time. \textit{Does it ever report a delivery that did not happen?} Not in these tests: both incomplete deliveries ended with the red light and were not recorded as delivered. In one of them the sensor missed a real item, so the box errs on the safe side. \textit{Can another phone sign, or another courier open the box?} None of the 158 attempts succeeded.
 
-\textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so the trigger of each restart is unknown. I made three mistakes:
+\textit{Class demonstration.} The demonstration on December 24 failed. The last complete delivery was at 13:19. During the class the Raspberry Pi restarted three times (14:08, 14:26 and 14:57), and no delivery was started. Each restart gave the system a new public address, so the QR code that the class had scanned stopped working, and the box had to be reset with its key. The system log was kept in memory and was lost, so it cannot show what caused each restart. I made three mistakes that left the system fragile:
 \begin{itemize}
 \item \textit{Power.} I used a wall cable, and the Raspberry Pi restarts when it comes loose. I should have used a battery pack.
 \item \textit{Network.} I used Wi-Fi, and the phones lose the doorbell when it drops. I should have used a network cable.
-\item \textit{Start-up.} I did not finish the script that starts the doorbell when the Raspberry Pi boots, and it kept starting the system again with a new address. I should have tested it with a fixed address.
+\item \textit{Start-up.} I did not finish the script that starts the doorbell when the Raspberry Pi boots, and when an address did not open in time it restarted the doorbell program with a new one. I should have tested it with a fixed address.
 \end{itemize}
 
 
@@ -188,8 +193,8 @@ Code after the resident cancelled & One-time code & 20/20\\
 Delivered on this visit & No, unless an eligible person can receive it~\cite{mailrules} & 14 of 16 trials\\
 Bell to locked & Not applicable & 45 s on average (27--64 s)\\
 Getting the item & Post office, within 15 days~\cite{mailrules} & Box at home\\
-Extra trip & 1 & 0\\
-Leave used & Half a day (assumed) & 0\\
+Extra trip & 1 & 0 when completed\\
+Leave used & Half a day (assumed) & 0 when completed\\
 Signature & On the courier's slip & Bound to item, door and time\\
 \bottomrule
 \end{tabularx}
@@ -214,15 +219,11 @@ Recorded as delivered & 57 s & 1:02\\
 \end{tabularx}
 \end{table}
 
-\begin{figure}[t]
-\centering\includegraphics[width=.9\columnwidth]{08_photos}
-\caption{The box in use: (a) scanning the one-time code, (b) the item inside, with the light sensor on the inner lid, (c) delivery recorded, green light, (d) no item found, red light.}\label{fig:photo}
-\end{figure}
 
 % ===== 6 Plan and Resources：120-150 字＋表 =====
 \section{Plan and Resources}
 % 階段怎麼排、哪些是現成的套件和零件。
-The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. Table~\ref{tab:cost} lists the material cost at retail prices.
+The project was built in three stages, each of which can be shown on its own. Stage~1 is remote signing: the courier sees the watermarked signature. Stage~2 adds the key on the resident's phone, so the courier sees only that the check passed. Stage~3 adds the assignment check and refuses false residents and couriers. Ready-made parts are Flask, Waitress, Mosquitto, Cloudflare Tunnel, the jsQR library and the Arduino Servo library. The program, the box drawings for the laser cutter and Figs.~\ref{fig:hours}--\ref{fig:backend} were made with code written with the help of AI tools~\cite{claude,codex}. Table~\ref{tab:cost} lists the material cost at retail prices.
 
 \begin{table}[!htb]
 \caption{Material cost of one box}\label{tab:cost}
@@ -248,22 +249,15 @@ Total & 9{,}459 & \\
 % ===== 7 Conclusion：200-250 字，3 段 =====
 \section{Conclusion and Outlook}
 % 第 1 段：做到了什麼，一句話。第 2 段：哪些情況會失敗、怎麼改（要具體）。第 3 段：Valuation，對誰有價值。
-A resident can now sign for a parcel from anywhere and have it locked in a box at the door. The signature itself opens the box, so the courier cannot complete a delivery that the resident has not accepted.
+A resident can now sign for a parcel from anywhere and have it locked in a box at the door. The box opens only after the signature has been checked, so the courier cannot complete a delivery that the resident has not accepted.
 
 Two limits remain. First, the system checks the phone, not the person: anyone who holds the resident's unlocked phone can sign. The handwriting is therefore kept with each record, so that the delivery company can compare it in a dispute. Sending the records to the company is not built yet. Second, the light sensor shows that something was put in the box, not that it is the right parcel.
 
-\textit{Valuation.} One box costs about NT\$9{,}500 at retail prices (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses six parcels a year. The box then saves 30 trips, or NT\$23{,}520 a year, and pays for itself in about five months. A household that buys its own box saves NT\$4{,}704 a year and needs about two years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day.
+\textit{Valuation.} One box costs about NT\$9{,}500 at retail prices (Table~\ref{tab:cost}). Half a day of leave is worth at least NT\$784, four hours at the 2026 minimum wage of NT\$196~\cite{wage}. Assume five households share a box and each misses five parcels a year. The box then saves 25 trips, or leave worth NT\$19{,}600 a year, and pays for itself in about six months. A household that buys its own box saves leave worth NT\$3{,}920 a year and needs about two and a half years. The first customers are therefore small apartment buildings without a manager. The box holds one item at a time, so a shared box must be emptied the same day.
 
-\textit{Outlook.} Two improvements come next. The first is a camera inside the box that photographs the item and its label before the latch locks, so that the record shows which parcel was delivered. The second is a group of boxes served by one system, for example all the boxes of a community. The messages already carry a box number; the server handles one box today and would have to assign each parcel to a box.
+\textit{Outlook.} Two improvements come next. The first is a camera inside the box that records from the moment the item goes in until the latch has locked. A single photo before locking would leave time to swap the item; a recording up to the lock does not. The second is a group of boxes served by one system, for example all the boxes of a community. The messages already carry a box number; the server handles one box today and would have to assign each parcel to a box.
 
-% ===== 工具聲明：公告 Note 1、Note 3 要求 =====
-\section*{Tools and AI Assistance}
-% 照實寫：哪些程式、圖、文字是 AI 協助的，哪些是自己做的。
-% 請確認這段符合實際情況。
-Claude Code and Codex helped write the program, the tests and the scripts that draw the figures. Claude Code also put my notes on the need, the benefits, the mistakes and the limits into English, and drafted the rest of the text from the source code and the server log, and looked up the prices in Table~\ref{tab:cost}. I checked the text. The box drawings were generated with a Python script and laser-cut.
-
-% 沒有在內文 \cite 到的就刪掉。
-\begin{thebibliography}{15}
+\begin{thebibliography}{19}
 \bibitem{mailrules} Ministry of Transportation and Communications, Taiwan, ``Mail Handling Rules,'' Arts. 48 and 50. [Online]. Available: \url{https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=K0050021}
 \bibitem{postclaim} Chunghwa Post, ``Unclaimed and held mail'' (in Chinese). [Online]. Available: \url{https://www.post.gov.tw/post/internet/Customer_service/index.jsp?ID=16020314}
 \bibitem{postoffices} Chunghwa Post, ``Post offices in Taiwan'' (in Chinese), open data set 5950. [Online]. Available: \url{https://data.gov.tw/dataset/5950}
@@ -281,5 +275,7 @@ Claude Code and Codex helped write the program, the tests and the scripts that d
 \bibitem{pricecam} iCShop, ``Raspberry Pi cameras.'' [Online]. Available: \url{https://www.icshop.com.tw/categories/raspberry-pi-cameras}
 \bibitem{priceuno} RS Components, ``Arduino Uno Rev 3.'' [Online]. Available: \url{https://twcn.rs-online.com/web/p/arduino/7697409}
 \bibitem{priceservo} Jin Hua, ``SG90 servo.'' [Online]. Available: \url{https://jin-hua.com.tw/webc/html/product/show.aspx?num=23060}
+\bibitem{claude} Anthropic, ``Claude Code,'' AI tool, used Dec. 2026 for the program, the tests, the figures, the price search, and to draft and translate the text of this report from my notes, the source code and the server log. [Online]. Available: \url{https://claude.com/claude-code}
+\bibitem{codex} OpenAI, ``Codex,'' AI tool, used Dec. 2026 for the program. [Online]. Available: \url{https://openai.com/codex/}
 \end{thebibliography}
 \end{document}
